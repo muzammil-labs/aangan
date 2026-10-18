@@ -15,3 +15,6 @@ The app needs commercial-use hosting close to Hyderabad, low idle cost, and long
 - Scales to zero, so staging costs close to nothing; the free tier covers early production traffic.
 - Google for Startups credits apply to hosting and to Gemini on Vertex AI.
 - Cold starts add latency on the first request after idle; set a minimum of one instance on production once societies are live.
+
+## Update (2026-10-19)
+Cloud Run needs a ₹1,000 prepayment to open a billing account in India. Until the first real society signs up, development runs on Vercel Hobby, and the production host is chosen at that point ([ADR 0010](0010-hosting-until-first-society.md)). The Dockerfile stays ready for Cloud Run.

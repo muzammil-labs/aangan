@@ -16,6 +16,7 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
   - `app/api/civic/analyze/route.ts` — the CivicPulse 4-step chain; streams `classify`, `duplicate_check`, `severity_streaming`, `severity_assessment`, `final_report` SSE events. Every Gemini call has fallback models and must never break the stream.
   - `components/civic/`, `lib/civic/` — Civic Mode UI, client state (`localStorage`, no backend) and pure helpers (`lib/civic/analyze-helpers.ts`).
 - `packages/ai` (`@aangan/ai`) — shared Gemini client, model ladder, `withTimeout`, model-output parsing. All model access goes through here.
+- `packages/config` (`@aangan/config`) — `appUrl()`/`absoluteUrl()`/`emailFrom()`: the ONLY source of the public address (`APP_URL`). Never hard-code a domain; see `docs/runbooks/domain-setup.md`.
 - `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
 - `docs/` — **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
 

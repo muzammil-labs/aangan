@@ -16,7 +16,8 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "check": "turbo run lint typecheck test build"
+    "check": "turbo run lint typecheck test build",
+    "domain:check": "node scripts/check-domain.mjs"
   },
   "devDependencies": {
     "turbo": "^2.11.9"

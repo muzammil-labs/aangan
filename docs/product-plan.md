@@ -4,7 +4,7 @@ Society management for apartments and gated communities, launching in Hyderabad.
 
 **Status:** Approved by the founder. Phase 0 is done (commit `f592a38`). Next: Phase 1, **the one-week v1 build** ([one-week-build.md](one-week-build.md)), with customer discovery running alongside it.
 **Last updated:** 2026-10-19
-**Timeline:** first real society live on **day 7** of a full-time week with Claude (about 3 weeks part-time). The rest of v1 follows in weeks 2–4; the full product, including the gate module and accounting, takes about 6 months.
+**Timeline:** **sales-ready on day 7** of a full-time week with Claude (about 3 weeks part-time); a real society goes live the week it signs up. The rest of v1 follows in weeks 2–4; the full product, including the gate module and accounting, takes about 6 months.
 
 > Money, legal and tax items are marked **[VERIFY]**. Rates and rules change; confirm with a Chartered Accountant (CA), a lawyer and each vendor's current rate card before you commit. This plan is not legal or financial advice.
 
@@ -23,7 +23,9 @@ Society management for apartments and gated communities, launching in Hyderabad.
 | Society's UPI ID | Must be the society's **business UPI ID / bank QR on its current account**, tested from GPay, PhonePe and Paytm at onboarding | §2.3, [payments.md](specs/payments.md) |
 | Product style | A real working service from day one; no demo mode | §4 |
 | Look | "Courtyard teal" palette, Plus Jakarta Sans, light + dark, WCAG 2.2 AA | [ui-ux.md](specs/ui-ux.md) |
-| Stack | Next.js 16 · Supabase (Mumbai, free tier until first payment) · Cloud Run (Mumbai) · Gemini through `@aangan/ai` · npm workspaces + Turborepo | §3, [database.md](specs/database.md), [architecture.md](specs/architecture.md) |
+| Hosting | **Vercel Hobby while building** (no card, no clients); production host chosen at the first society (Cloud Run with its ₹1,000 prepayment, or Vercel Pro) | [ADR 0010](adr/0010-hosting-until-first-society.md) |
+| Domain | Optional until the first society; one setting (`APP_URL`) + a 30-minute runbook | [domain-setup.md](runbooks/domain-setup.md) |
+| Stack | Next.js 16 · Supabase (Mumbai, free tier until first payment) · host-neutral (Dockerfile + `APP_URL`) · Gemini through `@aangan/ai` · npm workspaces + Turborepo | §3, [database.md](specs/database.md), [architecture.md](specs/architecture.md) |
 
 ## Specs
 
@@ -376,7 +378,7 @@ Full spec: [ui-ux.md](specs/ui-ux.md).
 
 The checklist, with the day-by-day table and the "done when" test for each day, is **[one-week-build.md](one-week-build.md)**. In short:
 
-- **Goal:** one real pilot society live on day 7. Residents join, raise complaints and pay dues by UPI; the treasurer confirms and receipts go out.
+- **Goal:** sales-ready on day 7 (no clients yet); a real society's trial starts the week one signs up. Residents join, raise complaints and pay dues by UPI; the treasurer confirms and receipts go out.
 - **Week 1 scope:**
   - email + Google login
   - society setup with Excel import of flats **and opening balances**, invite QR, join approval
@@ -494,7 +496,7 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 | By | Target |
 |---|---|
 | End of week 2 | 15 discovery conversations; 2 pilot letters |
-| Day 7 (full-time) | First society live ([one-week-build.md](one-week-build.md)) |
+| Day 7 (full-time) | Sales-ready on staging ([one-week-build.md](one-week-build.md)) |
 | Month 2 | 3 societies live; first 2 paying |
 | Month 3 | 5–8 paying; iPhone app; Razorpay Route live |
 | Month 4 | Gate module live; first gated community fully on Aangan |

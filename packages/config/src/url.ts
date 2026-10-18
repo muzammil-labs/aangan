@@ -1,0 +1,48 @@
+// The app's public address lives in ONE variable: APP_URL (e.g. https://aangan.in).
+// Every absolute link — login redirects, invite links, QR codes, email links, metadata — is built from it,
+// so switching to a custom domain later is a single environment-variable change (docs/runbooks/domain-setup.md).
+
+type Env = Record<string, string | undefined>;
+
+const LOCAL_URL = "http://localhost:3000";
+
+function normalise(url: string): string {
+  const withScheme = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  return withScheme.replace(/\/+$/, "");
+}
+
+/**
+ * Resolves the public base URL, in order:
+ * 1. APP_URL (set this once a domain exists)
+ * 2. The host's production URL (Vercel sets VERCEL_PROJECT_PRODUCTION_URL; NEXT_PUBLIC_ copy for the browser)
+ * 3. The current deployment URL (VERCEL_URL, preview deployments)
+ * 4. http://localhost:3000
+ */
+export function appUrl(env: Env = process.env): string {
+  const candidate =
+    env.APP_URL ||
+    env.NEXT_PUBLIC_APP_URL ||
+    env.VERCEL_PROJECT_PRODUCTION_URL ||
+    env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ||
+    env.VERCEL_URL;
+  return candidate ? normalise(candidate) : LOCAL_URL;
+}
+
+/** Absolute URL for a path on this app, e.g. absoluteUrl("/join/abc") → https://aangan.in/join/abc */
+export function absoluteUrl(path: string, env: Env = process.env): string {
+  const suffix = path.startsWith("/") ? path : `/${path}`;
+  return `${appUrl(env)}${suffix}`;
+}
+
+/** Hostname only, e.g. "aangan.in" — used for cookies and email "from" defaults. */
+export function appHost(env: Env = process.env): string {
+  return new URL(appUrl(env)).host;
+}
+
+/**
+ * Sender for transactional email. Until a domain is verified in Resend, this falls back to Resend's
+ * shared test sender, which can only deliver to the account owner's own address (fine while building).
+ */
+export function emailFrom(env: Env = process.env): string {
+  return env.EMAIL_FROM || "Aangan <onboarding@resend.dev>";
+}

@@ -2,7 +2,7 @@
 
 The execution checklist for building Aangan v1 with Claude in 7 days. The full product, its reasons and its later phases are in [product-plan.md](product-plan.md); the specs in [specs/](specs/) are the reference for weeks 2+.
 
-**Goal:** by day 7, **one real pilot society** is using a working, secure service. Residents join, raise complaints and pay dues by UPI; the treasurer confirms payments and residents get receipts.
+**Goal:** by day 7, a working, secure, **sales-ready** service on staging, ready to start a real society's trial the week they sign up. Residents join, raise complaints and pay dues by UPI; the treasurer confirms payments and residents get receipts.
 
 **Assumes:** you're full-time this week and answer questions quickly. Claude writes the code and you test on your phone each evening. If any prerequisite below arrives late, launch slips a day rather than cutting security.
 
@@ -13,25 +13,36 @@ The execution checklist for building Aangan v1 with Claude in 7 days. The full p
 
 ---
 
-## Before day 1 (from you)
+## Before day 1 (from you): all free, no card needed
 
-- [ ] **Private GitHub repo**: tell me its name.
-- [ ] **Two Supabase projects** (Mumbai, free tier): `aangan-staging`, `aangan-prod`. Put keys in `apps/web/.env.local`, never in chat.
-- [ ] **Domain** + a **Resend** account with the domain verified (login emails can't be sent without it).
-- [ ] **Google Cloud project with billing enabled.** Cloud Run's free tier needs a billing account but doesn't charge within its limits.
-- [ ] **Google sign-in client** (OAuth client ID) in that project.
-- [ ] **Pilot society data:**
-  - flat list
-  - current dues and advances per flat
-  - billing rule (fixed or per sq ft)
-  - their **business UPI ID or bank QR** on the society's current account
-  - committee names and emails
+There are **no clients yet**, so anything that only matters for a real society is deferred to the first sign-up (list below).
+
+- [x] **Private GitHub repo:** `muzammil-labs/aangan` (connected and pushed).
+- [ ] **Supabase:** one free project, `aangan-staging`, in **Mumbai** (sign in with GitHub). Put its URL and keys in `apps/web/.env.local`, never in chat.
+- [ ] **Vercel:** sign in with GitHub → import `muzammil-labs/aangan` → Root Directory `apps/web` → add the same env vars. Free Hobby plan, for building only ([ADR 0010](adr/0010-hosting-until-first-society.md)).
+- [ ] **Google sign-in client:**
+  - Google Cloud Console → new project → APIs & Services → OAuth consent screen + Credentials → OAuth client ID (Web).
+  - **No billing account is needed.**
+  - Paste the client ID and secret into Supabase → Authentication → Providers → Google.
+
+**Not needed now:**
+- **Domain:** later, in ~30 minutes, with [runbooks/domain-setup.md](runbooks/domain-setup.md). Everything reads one setting, `APP_URL`.
+- **Resend:** comes with the domain. Until then, email-code login uses Supabase's built-in sender (2 emails an hour, fine for testing), and Google sign-in works fully.
+- **Google Cloud billing / ₹1,000 prepayment:** not needed. The production host is chosen when the first society signs up.
+- **Pilot society data:** not needed. A seeded test society ("Lakeview Residency", 120 flats) stands in until a real one signs up.
+
+**Deferred to the first real sign-up:**
+- Production Supabase project and production host ([ADR 0010](adr/0010-hosting-until-first-society.md)).
+- Domain + Resend (runbook).
+- Importing the society's flats and opening balances.
+- ₹1 UPI tests from GPay, PhonePe and Paytm.
+- Committee walkthrough and lobby QR poster.
 
 ## In scope (week 1)
 
 | Area | Included | Kept simple |
 |---|---|---|
-| Login | Email code (Supabase Auth via Resend SMTP), Google sign-in | WhatsApp login comes after Meta verification |
+| Login | Google sign-in + email code (Supabase's built-in sender until the domain and Resend exist) | WhatsApp login comes after Meta verification |
 | Society setup | Admin page to create a society; Excel import of flats **and opening balances**; invite QR/link; join request → committee approval | No self-serve society signup yet |
 | Roles | Resident, committee admin, treasurer | The full permission matrix comes later |
 | Complaints | Photo or text; category; assign to a staff member by name; status (open → assigned → in progress → resolved → closed); timeline; resident sees updates | Keyword-based categories. The existing Gemini AI sits behind a switch, **off until Google startup credits arrive**, so trials stay ₹0. Staff don't log in yet |
@@ -39,19 +50,19 @@ The execution checklist for building Aangan v1 with Claude in 7 days. The full p
 | Dues | Billing rule (fixed or per sq ft) + one-off charges; monthly invoice run; double-entry ledger; opening balances posted; invoice page with **UPI link + QR to the society's business UPI**; resident submits UTR (duplicate UTRs blocked); treasurer confirms; receipt page; defaulter list; collected-vs-outstanding summary | Bank-statement auto-matching and Razorpay later |
 | Notifications | In-app inbox + email | No paid channels at all, so a trial can't cost money |
 | Security | Row-level security on every table + isolation tests; security headers and CSP; Supabase's built-in login rate limits; photos resized and location data stripped; Privacy Policy, Terms and consent at signup | Upstash rate limits and Turnstile later |
-| Running it | Staging + production on free tiers; GitHub Actions → Cloud Run; Sentry; nightly encrypted backup to R2 + one restore test; installable web app (home-screen icon, manifest, icons) | Android and iPhone apps, analytics, status page later |
+| Running it | Staging on free tiers (Supabase + Vercel Hobby); CI on GitHub; Sentry; nightly encrypted backup + one restore test; installable web app (home-screen icon, manifest, icons); everything host-neutral (`APP_URL`, Dockerfile) | Production host, Android and iPhone apps, analytics, status page at the first sign-up or later |
 
 ## Day by day
 
 | Day | Build (Claude) | Done when |
 |---|---|---|
-| **1** | `packages/db`: schema for societies, blocks, units, profiles, memberships, roles, consents; row-level security + isolation tests. Login (email code via Resend, Google). App shell: resident tabs (Home, Complaints, Dues, Notices), committee area, admin page. zod-validated config | You log in on staging; tests prove society A can't see society B |
+| **1** | `packages/db`: schema for societies, blocks, units, profiles, memberships, roles, consents; row-level security + isolation tests (run in CI with an in-process Postgres, no Docker needed). Login (Google, email code). App shell: resident tabs (Home, Complaints, Dues, Notices), committee area, admin page. zod-validated config | You log in on staging; tests prove society A can't see society B |
 | **2** | Society setup: create society, Excel import (flats + opening balances) with row-by-row error report, invite QR, join request + approval, roles | A test society with 120 flats and correct starting balances |
 | **3** | Complaints: photo upload to Supabase Storage (resized, location stripped), categories, assign, status, timeline; in-app inbox + email alerts; notices + WhatsApp-share button | A complaint raised on your phone is assigned and closed by the committee, and you're notified |
 | **4** | Billing: rules, invoice run, double-entry ledger, opening balances posted, invoice page with UPI link + QR, UTR submission | An invoice appears on your phone and is payable by UPI |
 | **5** | Treasurer: confirmation queue, receipts, defaulter list, summary page | Pay ₹1 → submit UTR → treasurer confirms → receipt appears; ledger totals balance |
-| **6** | Hardening: headers/CSP, all isolation tests green, legal pages + consent, home-screen install, Sentry, nightly backup + a restore test, production deploy, end-to-end tests of the 3 key flows (join, complaint, pay + confirm) | Production is live and the restore test passes |
-| **7** | Pilot launch: import the pilot's real data; ₹1 tests from GPay, PhonePe and Paytm to their UPI ID; walkthrough with the committee on their phones; fixes; print the lobby QR poster | First real residents have joined |
+| **6** | Hardening: headers/CSP, all isolation tests green, legal pages + consent, home-screen install, Sentry, nightly backup + a restore test, end-to-end tests of the 3 key flows (join, complaint, pay + confirm) | Staging is solid and the restore test passes |
+| **7** | **Sales-ready:** full walkthrough on your phone as resident, committee and treasurer using the seeded test society; fixes; a 2-minute screen recording and the one-page proposal for committee meetings; the "first sign-up" checklist ready to run | You can show the live app to a committee and start their trial the same week |
 
 **Each evening:** you test the day's "done when" on your own phone, and anything broken is fixed first thing the next morning.
 
@@ -95,8 +106,8 @@ The execution checklist for building Aangan v1 with Claude in 7 days. The full p
 
 ## Done means
 
-- [ ] Pilot society live on production with real flats and opening balances signed off by the treasurer
-- [ ] At least one real complaint raised and closed, and one real payment confirmed with a receipt
+- [ ] All three roles (resident, committee, treasurer) work end to end on the seeded test society, on your phone
+- [ ] A test complaint raised and closed, and a ₹1 test payment confirmed with a receipt
 - [ ] Isolation tests, unit tests and end-to-end tests green in CI
 - [ ] Backup ran last night and a restore was tested
 - [ ] Trial cost so far: ₹0
