@@ -1,0 +1,73 @@
+import type { PGlite } from "@electric-sql/pglite";
+
+// Two societies (A and B) and a cast of users, inserted as the database owner (bypassing RLS),
+// the way the platform admin / service role creates societies.
+
+export const ids = {
+  societyA: "a0000000-0000-4000-8000-000000000001",
+  societyB: "b0000000-0000-4000-8000-000000000001",
+  blockA: "a0000000-0000-4000-8000-0000000000b1",
+  blockB: "b0000000-0000-4000-8000-0000000000b1",
+  unitA101: "a0000000-0000-4000-8000-000000000101",
+  unitA102: "a0000000-0000-4000-8000-000000000102",
+  unitB101: "b0000000-0000-4000-8000-000000000101",
+  presA: "a1000000-0000-4000-8000-000000000001",
+  treasA: "a1000000-0000-4000-8000-000000000002",
+  resA: "a1000000-0000-4000-8000-000000000003",
+  pendingA: "a1000000-0000-4000-8000-000000000004",
+  presB: "b1000000-0000-4000-8000-000000000001",
+  resB: "b1000000-0000-4000-8000-000000000003",
+  outsider: "c1000000-0000-4000-8000-000000000001",
+} as const;
+
+export async function seed(db: PGlite): Promise<void> {
+  const people: Array<[string, string]> = [
+    [ids.presA, "Asha (president A)"],
+    [ids.treasA, "Tariq (treasurer A)"],
+    [ids.resA, "Ravi (resident A)"],
+    [ids.pendingA, "Priya (pending A)"],
+    [ids.presB, "Bhavana (president B)"],
+    [ids.resB, "Bilal (resident B)"],
+    [ids.outsider, "Omar (no society)"],
+  ];
+  for (const [id, name] of people) {
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [id, `${id}@test.local`]);
+    await db.query("insert into public.profiles (id, full_name) values ($1, $2)", [id, name]);
+  }
+
+  await db.query(
+    `insert into public.societies (id, name, slug, upi_id) values
+       ($1, 'Lakeview Residency', 'lakeview-residency', 'lakeview@okaxis'),
+       ($2, 'Banjara Heights', 'banjara-heights', 'banjara@okhdfcbank')`,
+    [ids.societyA, ids.societyB],
+  );
+  await db.query(
+    "insert into public.blocks (id, society_id, name) values ($1, $2, 'A'), ($3, $4, 'B')",
+    [ids.blockA, ids.societyA, ids.blockB, ids.societyB],
+  );
+  await db.query(
+    `insert into public.units (id, society_id, block_id, number, area_sqft) values
+       ($1, $4, $5, '101', 1200), ($2, $4, $5, '102', 1500), ($3, $6, $7, '101', 1100)`,
+    [ids.unitA101, ids.unitA102, ids.unitB101, ids.societyA, ids.blockA, ids.societyB, ids.blockB],
+  );
+
+  const memberships: Array<[string, string, string | null, string, string, string[]]> = [
+    // profile, society, unit, relation, status, roles
+    [ids.presA, ids.societyA, ids.unitA102, "owner", "active", ["resident", "president"]],
+    [ids.treasA, ids.societyA, null, "none", "active", ["treasurer"]],
+    [ids.resA, ids.societyA, ids.unitA101, "owner", "active", ["resident"]],
+    [ids.pendingA, ids.societyA, ids.unitA101, "tenant", "pending", []],
+    [ids.presB, ids.societyB, null, "none", "active", ["president"]],
+    [ids.resB, ids.societyB, ids.unitB101, "owner", "active", ["resident"]],
+  ];
+  for (const [profile, society, unit, relation, status, roles] of memberships) {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.memberships (society_id, profile_id, unit_id, relation, status)
+       values ($1, $2, $3, $4, $5) returning id`,
+      [society, profile, unit, relation, status],
+    );
+    for (const role of roles) {
+      await db.query("insert into public.membership_roles (membership_id, role) values ($1, $2)", [rows[0].id, role]);
+    }
+  }
+}
