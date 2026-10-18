@@ -1,0 +1,36 @@
+# Secrets — only the documented template is committed
+.env*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output and caches
+.next/
+out/
+build/
+dist/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# IDE / tool settings — may contain secrets
+.kiro/settings/
+.antigravityignore
+.vercel
+
+# Local agent/browser artifacts
+.playwright-mcp/
+homepage-check.png
+
+# Keys
+*.pem
