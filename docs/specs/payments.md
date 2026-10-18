@@ -1,0 +1,171 @@
+# Payments and billing spec
+
+Part of the [Aangan plan](../product-plan.md). Pricing and the trial are in the plan's section 2. The decisions are recorded in [ADR 0004](../adr/0004-payments-direct-upi-then-razorpay-route.md) and [ADR 0007](../adr/0007-payment-gateway.md).
+
+> Every fee and legal rule here is **[VERIFY]**. Gateways rarely publish full rate cards, and RBI, GST and UPI rules change. Get written quotes and a CA's sign-off before going live.
+
+## Summary
+
+There are two separate money flows, and they must never mix:
+
+| | Flow A: maintenance dues | Flow B: Aangan's subscription |
+|---|---|---|
+| Who pays whom | Resident → **society's** bank account | Society → **Aangan's** bank account |
+| Aangan's role | Software only. **Never holds the money** | Seller |
+| v1 | **Direct UPI**: pay link + QR code to the society's own UPI ID; UTR check; bank-statement matching; treasurer confirms | GST invoice + payment link or bank transfer |
+| Later | Razorpay **Route** (society = linked account) + **Smart Collect** (a virtual account per flat) for automatic matching | Razorpay Subscriptions / UPI AutoPay for monthly Starter plans |
+
+## 1. Gateway comparison (India)
+
+| | Razorpay | Cashfree | PayU | PhonePe PG | Juspay | Direct UPI (no gateway) |
+|---|---|---|---|---|---|---|
+| Splitting money to a third party's account | **Route** (linked accounts) | **Easy Split** | Split settlements (negotiated) | Limited | Orchestrates other gateways | n/a: money already goes to the society |
+| One virtual account / UPI ID per flat | **Smart Collect** | **Auto Collect** | Limited | No | Via the underlying gateway | No (bank-statement matching instead) |
+| Recurring (UPI AutoPay / e-mandate) | Yes | Yes | Yes | Yes | Yes | No |
+| Payment links over WhatsApp | Yes | Yes | Yes | Yes | Via the underlying gateway | UPI intent link + QR |
+| Published fees | ~2% standard plus GST; new-merchant 0% offers **[VERIFY]** | ~1.6–2% plus GST **[VERIFY]** | Negotiated, no public rate card | Not found publicly **[VERIFY]** | Enterprise pricing | **₹0** (no gateway) |
+| Developer experience | Best docs and test mode | Good | Average | Improving | Enterprise-focused | Trivial |
+| Fit for Aangan | **Primary** | **Backup** | If a large FM partner insists | Watch | Only at large scale | **v1** |
+
+**Recommendation:**
+- **v1:** direct UPI. No fees, no gateway approval, and money lands in the society's account immediately.
+- **v2 (once the company and KYC are done):** Razorpay Route + Smart Collect.
+- **Backup:** Cashfree Easy Split + Auto Collect, behind the same adapter.
+
+## 2. Flow A: maintenance dues (resident → society)
+
+### 2.1 v1: direct UPI
+
+**The resident's side**
+1. An invoice is issued, and the resident gets a WhatsApp, push or email message with a link.
+2. The invoice page shows the amount, the due date and three ways to pay, all pointing to the **society's** UPI ID:
+   - **Pay with UPI app** (mobile):
+     - Builds `upi://pay?pa=<society UPI ID>&pn=<society name>&am=<amount>&tn=<invoice no>&cu=INR`.
+     - On iPhone it shows app buttons (GPay, PhonePe, Paytm), because a generic `upi://` link is unreliable there.
+   - **QR code**: works from any phone, including when the invoice is open on a laptop.
+   - **Copy UPI ID** and amount.
+3. After paying, the resident enters the **12-digit UTR** (with a "where do I find this?" helper). A screenshot is optional.
+4. The status shows **"Payment submitted, awaiting confirmation"**. It never says "paid" until confirmed.
+
+**The treasurer's side**
+1. Uploads the society's **bank-statement CSV/XLS**. Parsers cover SBI, HDFC, ICICI, Axis and Kotak first, with a manual column-mapping fallback.
+2. The system matches by UTR (exact), then by amount + date + the invoice number in the remark (suggested).
+3. One-tap confirm for exact matches, a review list for partial matches, and a flag on submitted UTRs that never appear on the statement.
+4. On confirmation:
+   - a ledger entry is written
+   - a receipt PDF is generated and sent
+   - the invoice moves to paid or partially paid
+
+**Fraud and error guards**
+- A UTR is unique per society. A duplicate is rejected with "this reference was already used for flat B-402".
+- Screenshots never confirm anything; they're for the treasurer's reference only.
+- A submitted UTR not seen on two consecutive statements is flagged for follow-up.
+- An amount mismatch is confirmed as a partial payment, never silently rounded.
+
+**Offline payments (cash, cheque, NEFT seen in the passbook)**
+- The treasurer enters it, and a second committee member approves (maker-checker).
+- The receipt is marked "offline".
+
+### 2.2 v2: Razorpay Route + Smart Collect
+
+- The society completes KYC as a **linked account**: registration, PAN, bank proof, signatory ID.
+- Each flat gets a **virtual account + UPI ID**, so any transfer to it is matched to that flat automatically, with no UTR typing.
+- Card and netbanking payments go through Razorpay Checkout, and the money settles to the society's linked account. Aangan's platform fee, if any, is deducted by Route and shown on the receipt.
+- Webhooks confirm payments and the ledger updates without the treasurer. The manual flow stays available for cash.
+
+### 2.3 Rules for every flow
+
+| Situation | Rule |
+|---|---|
+| Partial payment | Applied to the oldest open invoice first (configurable); the invoice becomes `partially_paid` |
+| Overpayment | Becomes advance credit on the flat, used automatically against the next invoice |
+| Paid against the wrong flat | Treasurer re-allocates; both flats' ledgers show the correction; audited |
+| Late fee | Rule per society (flat amount or % per month, grace days); generated as a separate invoice line; can be waived through maker-checker |
+| Refund | Direct UPI: the society refunds from its own bank and records a credit note in Aangan. Route: refund through the gateway API |
+| Invoice mistakes | Invoices are never edited; a **credit note** corrects them |
+| GST on maintenance | Society setting: maintenance up to ₹7,500 per flat per month is exempt for RWAs; above that (and above ₹20 lakh turnover) GST applies to the whole amount **[VERIFY with CA]** |
+| Fee handling (Route) | Society setting: `absorb`, `pass_to_resident` (separate convenience-fee line for cards), or `upi_only` |
+
+## 3. Flow B: Aangan's own subscription (society → Aangan)
+
+**Plans:** Starter ₹799/month per building · Essential ₹15/flat/month · Complete ₹25/flat/month · minimum ₹1,999/month on per-flat plans · plus 18% GST. Annual prepay is 10 months for 12. Onboarding fee ₹4,999, waived on annual prepay.
+
+**Lifecycle**
+1. **Trial** for 30 days, full product with caps (plan section 2.1.1). No payment details needed.
+2. **Convert:**
+   - The president or treasurer picks a plan in **Settings → Plan and billing**.
+   - A **GST tax invoice** (Aangan's GSTIN, the society's GSTIN if any, SAC code for SaaS **[VERIFY]**) is issued with a payment link and bank details for NEFT.
+   - **"Pay after committee approval":** the society can choose "start paying from the next quarter". The account stays active, with a reminder before that quarter starts.
+3. **Renewal:** invoice at T-15 days; reminders at T-7, T-0 and T+7.
+4. **Unpaid:**
+   - Read-only after 21 days overdue, then data kept for 90 days.
+   - Deleted only after a final notice.
+   - A data export is always available.
+5. **Flat count changes:** billed on the flat count at the start of each period; flats added mid-period are billed from the next period (no proration surprises).
+6. **TDS:** some societies deduct TDS from the invoice. Record the TDS receivable, and the invoice counts as paid when net amount + TDS = total **[VERIFY with CA]**.
+7. **Cancellation and refunds:** cancel any time from Settings. Annual plans are refunded pro rata for full unused quarters if Aangan fails its uptime promise; otherwise no refund after 30 days (stated in the Terms) **[VERIFY with lawyer]**.
+
+**Billing screens**
+- **Society** (Settings → Plan and billing): current plan and flat count, next invoice date and amount, invoice and receipt PDFs, payment method or AutoPay mandate, change plan, cancel. Societies serve themselves; nobody needs to email support for an invoice copy.
+- **Platform admin:** every society's billing state at a glance (trial / active / overdue / read-only), with checks for duplicate subscriptions, unmatched payments, and trials ending in 7 days.
+
+## 4. Architecture
+
+```
+packages/payments
+  ├─ ledger.ts         double-entry posting (integer paise), balance queries
+  ├─ invoices.ts       issue, credit note, allocation (state machines below)
+  ├─ upi.ts            UPI intent/QR builders, UTR validation
+  ├─ statements/       bank-statement parsers (SBI, HDFC, ICICI, Axis, Kotak) + matcher
+  ├─ gateways/
+  │    ├─ types.ts     PaymentGateway interface
+  │    ├─ razorpay.ts
+  │    └─ cashfree.ts
+  └─ reconcile.ts      nightly settlement ↔ ledger diff
+```
+
+**Gateway adapter interface:** `createPaymentLink`, `createVirtualAccount`, `createLinkedAccount`, `verifyWebhook`, `parseWebhookEvent`, `fetchSettlements`, `refund`. Switching between Razorpay and Cashfree is a configuration change, not a rewrite.
+
+**State machines**
+- Invoice: `draft → issued → partially_paid → paid`; `issued → void` (only via a credit note); `issued → overdue` (time-based).
+- Payment: `submitted (UTR) → confirmed | rejected`; gateway payments `created → captured → settled`, `captured → refunded`.
+- Subscription: `trial → active → past_due → read_only → closed`; `trial → read_only` if not converted.
+
+**Never lose or double-count money**
+- Store amounts as integer paise (`bigint`). Never use floating point.
+- The ledger is append-only. A flat's balance is the sum of its ledger entries, never an editable field.
+- Gateway webhooks land in `payment_events` (unique on the gateway's event ID), are signature-checked, and are processed idempotently.
+- Client-side "success" screens never mark anything paid.
+- A nightly reconciliation diffs gateway settlements and statement matches against the ledger. Any mismatch alerts the treasurer and the platform admin.
+- Every money action writes to `audit_log`.
+
+## 5. Testing
+
+- **Unit tests:** ledger postings always balance (property tests); allocation rules; UTR validation; each bank-statement parser against real, anonymised samples.
+- **Integration tests:** Razorpay and Cashfree **test mode**; replay every webhook 5 times and expect no change; out-of-order webhooks.
+- **End-to-end on staging:** invoice → pay by UPI QR → UTR → statement upload → match → receipt → dashboard.
+- **Before go-live:** a CA reviews the invoice formats, GST lines and ledger reports.
+
+## 6. Billing support runbook
+
+When a society or resident says "billing is wrong", first classify the case, then take the safest reversible action:
+
+| Case | Typical action |
+|---|---|
+| Resident paid but still shows due | Find the UTR. If it's on the statement, confirm; if not, ask for a bank-app screenshot showing it; never confirm on a screenshot alone |
+| Paid twice | Confirm both; the second becomes advance credit; the society refunds directly if asked |
+| Paid to the wrong society / UPI ID | Not recoverable through Aangan; help them contact their bank; check whether the society's UPI ID shown was correct (possible fraud: escalate SEV1) |
+| Society disputes our invoice | Check flat count and plan; issue a credit note if wrong; never edit an invoice |
+| Society wants to cancel | Cancel in-app; offer an export; log the reason |
+| Failed AutoPay renewal | Send the payment link; grace period as in section 3 |
+
+Every case ends with: the customer's state, the action taken, the revenue impact, a short follow-up message, and a backlog item if the product caused it.
+
+## 7. Compliance checklist **[VERIFY]**
+
+- [ ] Aangan never receives residents' money (RBI payment-aggregator rules).
+- [ ] Gateway contracts list Aangan as a platform and societies as linked accounts (Route).
+- [ ] GST registration and invoice format (GSTIN, SAC, place of supply, tax breakup).
+- [ ] TDS handling on receipts from societies.
+- [ ] Invoices, receipts and ledger kept 8 years.
+- [ ] Terms of Service, Refund Policy and Privacy Policy pages published (gateways require them before activation).

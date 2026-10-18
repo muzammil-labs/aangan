@@ -29,7 +29,7 @@
   --color-popover: #FFFFFF;
   --color-popover-foreground: #1C1917;
   --color-border: #E7E5E4;
-  --color-input: #E7E5E4;
+  --color-input: #8F8A85; /* form-field borders need 3:1 (WCAG 1.4.11) */
   --color-ring: #0F766E;
   --color-muted: #F5F5F4;
   --color-muted-foreground: #57534E;
@@ -69,7 +69,7 @@
     --color-popover: #1C1917;
     --color-popover-foreground: #FAFAF9;
     --color-border: #292524;
-    --color-input: #292524;
+    --color-input: #78716C;
     --color-ring: #2DD4BF;
     --color-muted: #1C1917;
     --color-muted-foreground: #A8A29E;

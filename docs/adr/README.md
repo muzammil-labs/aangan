@@ -9,3 +9,5 @@ One file per decision that is expensive to reverse. Each records the context, th
 | [0003](0003-cloud-run-hosting.md) | Google Cloud Run (asia-south1) for hosting | Accepted |
 | [0004](0004-payments-direct-upi-then-razorpay-route.md) | Dues go straight to the society: direct UPI first, Razorpay Route later | Accepted |
 | [0005](0005-single-call-ai-helpdesk.md) | One structured Gemini call per ticket; duplicates and routing in SQL | Accepted |
+| [0006](0006-authentication.md) | WhatsApp reverse OTP login; 2FA for money roles | Accepted |
+| [0007](0007-payment-gateway.md) | Razorpay primary, Cashfree backup, behind a gateway adapter | Accepted |

@@ -1,727 +1,539 @@
-# Product Plan: CivicPulse → Gated-Community Platform (Hyderabad first)
+# Aangan: Product and Execution Plan
 
-**Status:** DRAFT, waiting for founder approval
-**Date:** 2026-10-19
-**Complexity:** Large (about 6 months to a full v1 for a solo founder working with AI tools; the first paying pilot comes at about week 12)
+Society management for apartments and gated communities, launching in Hyderabad. Built on the CivicPulse MVP, which lives on as **Civic Mode**.
 
-> Money, legal and tax items are marked **[VERIFY]**. Rates change often. Before you commit to any of them, confirm with a Chartered Accountant (CA) and with the vendor's current rate card. This plan is not legal or financial advice.
+**Status:** Approved by the founder. Phase 0 is done (commit `f592a38`). Next: Phase 1, the v1 build (section 6.1), with customer discovery running alongside it.
+**Last updated:** 2026-10-19
+**Timeline:** first real society live in about **3½ weeks if you work full-time** (7–9 weeks part-time). The full product, including the gate module and accounting, takes about 6 months.
+
+> Money, legal and tax items are marked **[VERIFY]**. Rates and rules change; confirm with a Chartered Accountant (CA), a lawyer and each vendor's current rate card before you commit. This plan is not legal or financial advice.
+
+## Decisions made so far
+
+| Topic | Decision | Where |
+|---|---|---|
+| Name | **Aangan**; CivicPulse stays as the name of Civic Mode | §1.1 |
+| Who we sell to first | **Standalone apartments (20–150 flats)**, plus gated communities that keep MyGate for the gate and use Aangan **alongside** it for complaints, dues and money transparency | §1.2, §7 |
+| Gate / visitor management | **Later** (Phase 3, about months 3–4). Once it ships, Aangan can fully replace MyGate | §6 |
+| Pricing | Starter ₹799/building · Essential ₹15/flat · Complete ₹25/flat, + GST; no free-forever plan | §2.1 |
+| Free trial | 30 days, full product, **capped near-zero cost** (about ₹150–300 per society) | §2.1.1 |
+| Residents' money | Goes straight to the society; v1 uses direct UPI (link + QR + UTR + bank-statement matching); Razorpay Route later; **Aangan never holds residents' money** | §2.3, [payments.md](specs/payments.md) |
+| Login | WhatsApp "reverse OTP" (free); email and Google as backups; 2FA for anyone handling money | [auth.md](specs/auth.md) |
+| Apps | Web app + **Android app at launch**; **iPhone app by month 3** | §3.1 |
+| Product style | A real working service from day one; no demo mode | §4 |
+| Look | "Courtyard teal" palette, Plus Jakarta Sans, light + dark, WCAG 2.2 AA | [ui-ux.md](specs/ui-ux.md) |
+| Stack | Next.js 16 · Supabase (Mumbai) · Cloud Run (Mumbai) · Gemini through `@aangan/ai` · npm workspaces + Turborepo | §3, [ADRs](adr/README.md) |
+
+## Specs
+
+| Spec | Covers |
+|---|---|
+| [security.md](specs/security.md) | Data held, threat model, ASVS L2 checklist, DPDP Act, CERT-In, incident response, backups |
+| [auth.md](specs/auth.md) | Login methods, WhatsApp reverse OTP, sessions, recovery, membership and joining, role × permission matrix |
+| [payments.md](specs/payments.md) | Gateway comparison, resident dues flow, Aangan's subscription billing, ledger, reconciliation, billing support runbook |
+| [ui-ux.md](specs/ui-ux.md) | Design tokens with measured contrast, typography for four scripts, navigation, key flows, accessibility, languages |
+| [platform.md](specs/platform.md) | Every other building block a complete service needs, API conventions, performance budgets |
+| [operations.md](specs/operations.md) | Customer discovery, sales pipeline, onboarding, support, releases, testing, monitoring and alerts |
 
 ---
 
-## 0. What exists today (what I found in the repo)
+## 0. Where we started (the CivicPulse MVP)
 
-This is a Next.js 16 app, not a single HTML file, and it is a reasonable base to build on.
+A Next.js 16 hackathon app for reporting road issues: a 4-step Gemini chain (classify → duplicate check → grounded severity → routed report), a bounding-box photo overlay, a Leaflet map, and state kept in `localStorage` with no login or database.
 
-| Asset | Where | Keep / Rework / Drop |
+| Kept | Reworked | Dropped |
 |---|---|---|
-| 4-step Gemini chain (classify → duplicate check → severity → routing), streamed over SSE, with fallback models and `MOCK_AI` mode | `civicpulse/app/api/analyze/route.ts` | **Keep the idea, rework it.** It becomes the AI Helpdesk engine. Society categories replace road categories. |
-| Bounding-box overlay and reasoning reveal UI | `components/BoundingBoxOverlay.tsx`, `ReasoningReveal.tsx` | **Keep.** It is a real "wow" moment for residents and in sales meetings. |
-| Upload flow (42 KB single component) | `components/upload-section.tsx` | **Split it.** It holds about 25 `useState`s in one file. Break it into hooks and steps. |
-| Leaflet map, heatmap and clustering | `components/civic-map.tsx` | **Keep for Civic Mode** (the road product as a secondary interface). |
-| State in `localStorage` (`lib/report-context.tsx`) | — | **Drop.** Replace it with the database. |
-| Seed data (Hyderabad locations) | `lib/seed-reports.ts` | **Repurpose.** It becomes the local/staging test-society seed. |
-| Tailwind v4, shadcn/radix, Framer Motion | `globals.css`, `components.json` | **Keep the stack** and replace the design tokens. |
+| Next.js 16 / TypeScript / Tailwind v4 / shadcn; the AI streaming UI and bounding-box reveal; the map (for Civic Mode) | The Gemini chain becomes the AI helpdesk (one call per ticket, [ADR 0005](adr/0005-single-call-ai-helpdesk.md)); the 42 KB upload component gets split | `localStorage` state, fake counters, base64 image uploads, Nominatim geocoding at scale |
 
-**Gaps to close:**
-- No authentication.
-- No database.
-- No multi-tenancy.
-- The rate limiter is an in-memory counter, so it resets on every cold start.
-- Images are sent as base64 JSON. This hits serverless body limits and leaks EXIF location data.
-- Nominatim geocoding has a 1 req/s usage policy, so it is not usable at production scale.
-- The README claims a "Command Center" whose stats come from fake counters (it starts at `1240`).
-
-**Decision:** restructure in place. Keep the Next.js 16 / TS / Tailwind v4 baseline and port the AI engine and the good components into a new structure. A full rewrite would waste working parts. Patching the current structure would carry the hackathon shortcuts into a paid product.
+**Phase 0 (done):**
+- The repo is now a monorepo: `apps/web`, `packages/ai`, `packages/ui`.
+- Aangan is at `/` and CivicPulse at `/civic`.
+- CI (lint, typecheck, tests, build, gitleaks), the Dockerfile and ADRs 0001–0005 are in place.
+- Next.js is upgraded to 16.4.2, with 0 production vulnerabilities.
 
 ---
 
 ## 1. The product
 
-### 1.1 Name (decision needed)
+### 1.1 Name: Aangan (decided)
 
-Indian names, easy to say in Telugu, Hindi and Urdu, that carry "home/community" without sounding like MyGate:
+"Aangan" means courtyard, the shared space of a home: warm, pan-Indian, and not a security brand. The other names considered were Basera, Darwaza, Nivaas and Mohalla.
 
-| Name | Meaning | Feel |
-|---|---|---|
-| **Aangan** *(recommended)* | Courtyard, the shared space of a home | Warm, pan-Indian, community-first, not a security brand |
-| **Basera** | Abode, a place you settle (Urdu/Hindi) | Soft, Hyderabadi-friendly |
-| **Darwaza** | Gate/door, very Hyderabadi | Strong local identity, but sounds security-only |
-| **Nivaas** | Residence (Sanskrit/Telugu usage) | Formal, trustworthy |
-| **Mohalla** | Neighbourhood | Friendly, but may feel "not premium" to gated communities |
-
-**[VERIFY] before you commit to a name:**
-1. Search the IP India trademark registry (class 9 for software and class 42 for SaaS).
-2. Check that the `.in` and `.com` domains are available, or a variant such as `getaangan.in` or `aangan.app`.
-3. Check Play Store name collisions.
-4. Check that the Instagram and X handles are free.
-
-Keep "CivicPulse" as the brand name for **Civic Mode**, the road-issue product.
+**Before buying the domain or printing anything:**
+1. Search the IP India trademark registry (classes 9 and 42), then **file** the trademark.
+2. Check the `.in`/`.com` domains (or `getaangan.in`, `aangan.app`), the Play Store and the social handles.
 
 ### 1.2 Positioning
 
 > **"Your society, run transparently. Complaints fixed, dues collected, money accounted for, in English, తెలుగు, हिंदी and اردو."**
 
-The incumbents and where they are weak:
+**Who we sell to, in order:**
+1. **Standalone apartments (20–150 flats)**, for example in Tolichowki, Mehdipatnam, Masab Tank, Kukatpally, Ameerpet, Himayatnagar and Manikonda.
+   - Most have no app: WhatsApp groups and Excel only.
+   - Dues chasing and complaint tracking are their daily pain.
+   - The big apps ignore them.
+2. **Gated communities already on MyGate/NoBrokerHood**, selling Aangan **alongside** them:
+   - "Keep MyGate at the gate. Use Aangan for what it does badly: complaints that actually get fixed, dues and money transparency."
+   - No switching cost, so the decision is easier.
+3. **Builders at handover and facility-management companies**, after the gate module ships and Aangan can be the only app.
 
-| Incumbent | Strength | Weakness you exploit |
+**What makes Aangan different:**
+1. **An AI helpdesk that closes tickets.** Photo → category, priority, assignee and deadline → staff close it with a photo → the resident rates it.
+2. **Money transparency.** Residents see what was collected and spent, which ends the most common fight in RWAs.
+3. **Built around WhatsApp.** Login, alerts and pay links all work without "learning a new app".
+4. **Local languages,** including Urdu (right-to-left), which competitors do poorly.
+5. **No ads and no data selling,** written into the contract, and **the society owns its data** and can export it any time.
+
+| Incumbent | Strength | Weakness Aangan exploits |
 |---|---|---|
-| MyGate | Gate and visitor management, brand | Ads in the app, privacy concerns, pricey for mid-size societies, weak on helpdesk and accounting |
-| NoBrokerHood | Free | Pushes NoBroker's own services, and committees distrust the "free" model |
+| MyGate | Gate and visitor management, brand | Ads, privacy concerns, weak helpdesk and accounting, pricey for small buildings |
+| NoBrokerHood | Free | Pushes NoBroker's own services; committees distrust "free" |
 | ADDA / ApnaComplex | Accounting | Dated UI, poor resident experience |
-| WhatsApp groups and Excel | Everyone already uses them | No accountability, no audit trail, dues chased by hand |
-
-**Your wedge (what makes you different):**
-1. **An AI helpdesk that actually closes tickets.** A resident photographs a leak. The AI classifies it, de-duplicates it against other reports, sets priority, assigns it to the society plumber, starts an SLA timer and escalates to the committee when the timer runs out. You already have 70% of this engine.
-2. **Money transparency.** Every rupee collected and spent is visible to residents (the committee configures how much). This kills committee-trust fights, the #1 RWA pain point.
-3. **Built around WhatsApp.** Notifications, reminders and payment links go to WhatsApp, with deep links into the app. Residents don't need to "learn a new app" to pay dues.
-4. **Local languages,** including **Urdu (RTL)**, which no major competitor does well. That is a big edge in old-city and central Hyderabad.
-5. **No ads, no data selling,** written into the contract. Committees care about this.
-6. **Standalone apartments (up to 50 flats)** get an affordable flat-price Starter plan (₹799/month for the whole building). The big apps ignore this huge Hyderabad segment (Tolichowki, Mehdipatnam, Kukatpally, Ameerpet).
+| WhatsApp + Excel | Everyone already uses them | No accountability, no audit trail, dues chased by hand |
 
 ### 1.3 Users and roles
 
-| Role | Device | Core jobs |
-|---|---|---|
-| **Platform super-admin** (you) | Web | Onboard societies, support, billing, abuse handling |
-| **Committee** (President, Secretary, Treasurer, Members) | Web dashboard and mobile | Approve residents, set dues, approve expenses (maker-checker), notices, AGM voting, reports |
-| **Facility Manager** (often from an FM company, may run several societies) | Web | Assign tickets, manage staff, vendors, amenities |
-| **Resident**: Owner, Tenant, Family member | Mobile PWA / Android app | Raise tickets, pay dues, book amenities, approve visitors, polls |
-| **Staff**: Guard, Plumber, Electrician, Housekeeping, Lift tech | Android (guard tablet, staff phone) | Gate logs, ticket work-orders with photo proof |
-| **Vendor** (external AMC companies) | Web link or WhatsApp | Receive work orders and update status (no login needed, signed link) |
-| **Civic Mode user** | Web | Report road and outside-the-gate issues (the old CivicPulse) |
+Residents (owners, tenants, family), committee (president, secretary, treasurer, members), facility managers, society staff, guards (with the gate module), external vendors (signed links, no account), auditors, and Aangan's platform admins. Each role's permissions are in [auth.md §7](specs/auth.md).
 
-### 1.4 Complete feature map
+### 1.4 Feature map
 
-**Tiers:** All = every paid plan (Starter, Essential, Complete); E = Essential and up (Starter gets these too); C = Complete only. **Phases** refer to section 6.
+**Tiers:** All = every paid plan · E = Essential and up (Starter gets these too) · C = Complete only.
+**Phase:** v1 = launch (§6.1) · 2 = v1.x · 3 = gate module · 4 = accounting, vendors and Civic Mode · 5 = growth.
 
 | # | Module | Features | Tier | Phase |
 |---|---|---|---|---|
-| 1 | **Society onboarding** | Setup wizard, towers/blocks/flats import (CSV/Excel, with a template that copes with MyGate/ADDA exports), flat area (sq ft), parking slots, invite links/QR | All | 1 |
-| 2 | **Residents and households** | Join request → admin approval (prevents strangers joining), owner/tenant/family, move-in/move-out, vehicles, pets, emergency contacts, privacy controls (hide my number) | All | 1 |
-| 3 | **AI Helpdesk** ⭐ | Photo/voice/text complaint; AI category (plumbing, electrical, lift, water supply, STP, housekeeping, security, parking, noise, garden, pest, civil, other); common-area vs in-flat; duplicate merge ("12 others reported this"); priority; auto-assign by category and staff roster; SLA timers with escalation; staff close with "after" photo; resident rating; reopen | All | 2 |
-| 4 | **Notices and communication** | Notices with read receipts, WhatsApp push, attachments, emergency broadcast, auto-translation | All | 2 |
-| 5 | **Polls and AGM e-voting** | One vote per flat (owner only, if configured), anonymous or named, quorum tracking, results PDF | All (polls) / C (AGM) | 2 |
-| 6 | **Documents** | Bylaws, minutes, NOCs, audit reports, access by role | All | 2 |
-| 7 | **Maintenance billing** ⭐ | Billing rules (flat rate / per sq ft / per BHK / custom); periodic invoice generation; one-off charges (corpus, event); late fees; GST on maintenance where it applies; credit notes; advance credit; PDF invoices | E | 3 |
-| 8 | **Online payments** ⭐ | UPI/cards/netbanking **paid directly into the society's bank account**; per-flat virtual accounts/UPI IDs for auto-reconciliation; WhatsApp payment links; auto receipts; offline entry (cash/cheque) with maker-checker | E | 3 |
-| 9 | **Expenses and accounting** | Vendor bills, approvals (maker-checker), categories, bank reconciliation, income-vs-expense, defaulter list, Tally export, auditor read-only login | C | 6 |
-| 10 | **Transparency dashboard** | Resident-facing: collections, spends by category, corpus balance, open complaints and SLA performance | E | 3 |
-| 11 | **Amenity booking** | Clubhouse/courts/party hall, slots, rules, deposits and fees, cancellations | C | 5 |
-| 12 | **Gate and visitor management** | Guard app; pre-approved guests (OTP/QR); deliveries (leave at gate); cabs; daily help with attendance; parcels; vehicle log; frequent-visitor passes; overstay alerts | C | 5 |
-| 13 | **Staff management** | Roster, attendance (gate-logged), work orders, performance from ticket SLAs | C | 5 |
-| 14 | **Vendors and AMCs** | Vendor directory, AMC contracts with renewal reminders (lift, DG, fire, STP, WTP), work orders over signed links | C | 6 |
-| 15 | **SOS and safety** | Panic button → guards and committee; fire/medical contacts; incident log | All | 5 |
-| 16 | **Community** | Events, classifieds/marketplace, lost and found, helpers directory with ratings | All | 7 |
-| 17 | **Civic Mode** (CivicPulse) | Report outside-the-gate issues (roads, streetlights, drains); map; aggregate by locality; auto-formatted complaint for GHMC/HMWSSB with copy and share; a society can "adopt" its approach road | All | 6 |
-| 18 | **Analytics** | Committee: collection %, ageing, ticket SLA, staff performance, resident engagement. Platform: usage, AI cost per society | E/C | 3–6 |
-| 19 | **Platform admin** | Tenants, plans, subscriptions, feature flags, impersonation (audited), support inbox, AI usage and cost | — | 1–6 |
+| 1 | Society onboarding | Setup wizard, towers and flats import (Excel template that copes with MyGate/ADDA exports), invite QR/link | All | v1 |
+| 2 | Residents and households | Join → approval (auto if the phone matches the flat list), owner/tenant/family, tenancy end dates, vehicles, privacy controls | All | v1 |
+| 3 | **AI helpdesk** | Photo/voice/text; AI category, priority, common-area vs in-flat; duplicate merge; auto-assign; deadlines + escalation; close with photo; rating; reopen | All | v1 |
+| 4 | Notices | Read receipts, WhatsApp/push/email, attachments, emergency broadcast | All | v1 |
+| 5 | Polls / AGM e-voting | One vote per flat, anonymous or named / quorum tracking, results PDF | All / C | v1 / 3 |
+| 6 | Documents | Bylaws, minutes, NOCs, audit reports, access by role | All | v1 |
+| 7 | **Maintenance billing** | Billing rules (flat / per sq ft / per BHK / custom), invoice runs, one-off charges, late fees, GST where applicable, credit notes, advance credit, PDF invoices | E | v1 |
+| 8 | **Dues collection** | v1: UPI link + QR to the society, UTR check, bank-statement matching, offline entries with maker-checker, receipts. Later: Razorpay Route + per-flat virtual accounts | E | v1 / 2 |
+| 9 | Transparency page | Collections, spending by category, corpus balance, complaint performance | E | v1 |
+| 10 | Defaulter list and reminders | Ageing buckets, polite reminders, committee view | E | v1 |
+| 11 | Expenses and accounting | Vendor bills with approvals, bank reconciliation, income vs expense, Tally export, auditor login | C | 4 |
+| 12 | Amenity booking | Slots, rules, deposits and fees | C | 3 |
+| 13 | **Gate and visitors** | Guard tablet app, pre-approved guests, deliveries, daily help attendance, parcels, vehicle log | C | 3 |
+| 14 | Staff management | Roster, attendance, work orders, performance from complaint data | C | 3 |
+| 15 | Vendors and AMCs | Vendor directory, AMC renewals, signed-link work orders | C | 4 |
+| 16 | SOS and safety | Panic button → guards and committee; emergency contacts | All | 3 |
+| 17 | Community | Events, classifieds, lost and found, helpers directory | All | 5 |
+| 18 | Civic Mode | Outside-the-gate reports, map, GHMC-ready complaint export | All | 4 |
+| 19 | Analytics | Collection %, ageing, complaint deadlines, engagement; platform usage and cost | E/C | v1 → 4 |
+| 20 | Platform admin | Societies, plans, trials, billing state, feature flags, audited "act as", usage and cost | — | v1 |
 
 ---
 
-## 2. Business model and payment plan
+## 2. Business model and payments
 
-### 2.1 Your revenue: pricing (SaaS charged to the society)
+### 2.1 Pricing (charged to the society)
 
-There is no free-forever plan. Every society gets a **30-day free trial**, then pays. All prices are **plus 18% GST [VERIFY with CA]**.
+No free-forever plan. Every society gets a **30-day free trial**, then pays. All prices **+ 18% GST [VERIFY with CA]**.
 
-| Plan | Price | Who | Includes |
+| Plan | Price | For | Includes |
 |---|---|---|---|
-| **Free trial** | ₹0 for **30 days** | Any society (see 2.1.1) | **Everything in Complete**, on the real product, with cost caps |
-| **Starter** | **₹799/month flat** | Standalone buildings, up to 50 flats | Everything in Essential, with lower WhatsApp/AI quotas |
-| **Essential** | **₹15/flat/month** | Societies of 51+ flats that want the core | Residents and households, AI helpdesk, notices, polls, documents, SOS, maintenance billing, online dues, transparency dashboard, WhatsApp notifications, Civic Mode |
-| **Complete** | **₹25/flat/month** | Gated communities | Everything in Essential, plus gate/visitor management and guard app, amenity booking, staff management, AGM e-voting, accounting and Tally export, vendors/AMC, advanced analytics, priority support |
-| **FM Partner** | 25% off list (minimum 5 societies) | Facility-management companies | Multi-society console, white-label option |
+| **Free trial** | ₹0 for 30 days | Any society | Everything in Complete that has shipped, with cost caps (§2.1.1) |
+| **Starter** | ₹799/month for the whole building | Up to 50 flats | Essential features, lower WhatsApp/AI quotas |
+| **Essential** | ₹15/flat/month | 51+ flats | Residents, AI helpdesk, notices, polls, documents, billing, dues collection, transparency, WhatsApp alerts |
+| **Complete** | ₹25/flat/month | Gated communities | Essential + gate/guard app, amenities, staff, AGM e-voting, accounting + Tally, vendors/AMC, advanced analytics, priority support |
+| **FM Partner** | 25% off list (min. 5 societies) | Facility-management companies | Multi-society console, white-label option |
 
 **Billing terms:**
-- **Billable flats** = every flat in the society, occupied or vacant. This is the industry norm, and it stops month-to-month haggling.
-- **Minimum invoice** on per-flat plans: **₹1,999/month**.
-- **Annual prepay:** pay for 10 months, get 12 (about 17% off). **Quarterly:** list price. **Monthly:** Starter only, through UPI AutoPay.
-- **Onboarding fee:** ₹4,999 one-time. It covers data migration from Excel/MyGate, a committee training session and lobby QR standees. It is **waived on annual prepay**, which pushes societies toward paying a year upfront.
-- **Founding-society offer:** the first 10 paying societies get 25% off, locked for 24 months, in exchange for a case study and testimonial. Discount through offers, not through a low list price. Raising list prices later is hard; dropping a discount is easy.
-- **Price lock:** the annual price is fixed for the term. Increases are capped at 10% a year with 60 days' notice.
+- Billable flats = every flat, occupied or vacant.
+- Minimum ₹1,999/month on per-flat plans.
+- **Annual prepay:** pay 10 months, get 12.
+- **Quarterly:** list price. **Monthly:** Starter only, through UPI AutoPay.
+- **Onboarding fee:** ₹4,999, which includes data migration, committee training and lobby QR standees. Waived on annual prepay.
+- **Pay after committee approval:** a society can start paying from the next quarter after its committee approves (§7.2).
+- **Founding offer:** the first 10 paying societies get 25% off, locked for 24 months, for a case study.
+- **Price lock:** the price is fixed for the term; increases are capped at 10% a year with 60 days' notice.
 
-**Why these numbers (and why the earlier ₹9/₹16 was too low):**
-- **Relative to the money involved.** A 400-flat Hyderabad gated community collecting ~₹3,500/flat/month in maintenance moves about **₹14 lakh a month**. Complete costs it **₹10,000/month (₹1.2 lakh/yr)**, about 0.7% of the money the platform helps it collect and track. Better collection rates alone pay for it many times over.
-- **Relative to the market.** Incumbents reportedly charge about ₹20–25/flat/month (unofficial figures, unverified). ₹25 for Complete is at parity. You win on value (AI helpdesk, money transparency, no ads, local languages), not on being cheapest. Committees read a very low price as "this won't last" or "they'll sell our data".
-- **Room for discounts and channels.** At ₹9, a 25% FM-partner discount or a founding offer would have left almost nothing.
+**Why these prices:**
+- A 400-flat community moves about ₹14 lakh a month in maintenance; Complete (₹10,000/month) is about 0.7% of that.
+- Incumbents reportedly charge ₹20–25/flat (unofficial).
+- A low list price reads as "won't last" or "they'll sell our data", and leaves no room for discounts.
 
-**What revenue looks like (average society 300 flats at a blended ~₹20/flat):** about ₹6,000/month, or ₹72k/year per society.
+### 2.1.1 Free trial: 30 days, capped near-zero cost
 
-| Paying societies | Annual recurring revenue |
-|---|---|
-| 10 | ~₹7.2 lakh |
-| 50 | ~₹36 lakh |
-| 140 | ~₹1 crore |
+**Why 30 days:**
+- A trial has to cover one committee meeting and one full dues cycle.
+- 14 days is too short for that; 60 days lets committees postpone deciding.
+- The clock starts at **go-live** (10 residents joined), not at signup. Aangan does the setup on day 1 ([operations.md §2](specs/operations.md)).
 
-#### 2.1.1 Free trial (30 days) that costs you ₹0
+**What a trial actually costs you (corrected from the earlier "₹0" claim):**
 
-**Why 30 days is right:** RWA committees meet about once a month and collect dues monthly. A trial has to cover one committee meeting and one full dues cycle, or the committee never sees the product's main value. 14 days is too short for that. 60 days lets them postpone deciding.
-
-**The clock starts at go-live, not at signup.** Go-live is when the first 10 residents have joined. Setup and flat import happen before that and don't use up trial days.
-
-The trial is the real, full product. It is not a sandbox, and data entered during the trial is kept when the society pays. Every paid service is either replaced by a free channel during the trial or covered by credits:
-
-| Paid service | During the trial (₹0) | After they pay |
+| Item | During the trial | Cost |
 |---|---|---|
-| **Phone login (OTP)** | **WhatsApp "reverse OTP":** the resident taps "Log in with WhatsApp", which opens WhatsApp with a one-time code already typed in. They send it to your number, and the webhook verifies their phone number. Messages a user sends you are free, and so is your reply inside the 24-hour window. Email OTP and Google sign-in are backups. | Same. It is cheaper than SMS forever, so keep it. |
-| **Notifications** | Web/app push (FCM, free), email (Resend free tier), in-app inbox. For notices, a **"Share to society WhatsApp group"** button: the committee's own phone posts it for free. | Utility WhatsApp templates (≈ ₹0.115 each) for dues reminders and visitor alerts |
-| **AI helpdesk** | Gemini through **Vertex AI paid for by Google for Startups cloud credits**, with a cap of 2 AI photo analyses per flat for the trial. Vertex doesn't train on your data, which the free AI Studio tier may do. Above the cap, tickets fall back to rules and manual categorisation. | Same credits, then paid at about ₹0.10–0.30 per analysis |
-| **Online dues** | **Direct UPI pay links** (`upi://pay?pa=<society's UPI ID>&am=3500&tn=INV-0042`). Money goes straight to the society's own UPI/bank account with no gateway and no fee. The resident uploads the UTR or a screenshot, and the treasurer confirms it with one tap. | Razorpay Route + Smart Collect for automatic matching; the society pays the gateway fees |
-| **Hosting, database, storage** | Free tiers (Cloud Run, Supabase, R2, Cloudflare) plus cloud credits | Shared cost, covered by subscriptions |
+| Login | WhatsApp reverse OTP: free, because the user sends the first message | ₹0 |
+| Notifications | Push + email + in-app inbox for routine messages. **WhatsApp for the messages that matter** (invoice issued, complaint assigned/fixed, payment confirmed), capped at 2 per flat | ~₹0.115 per message → about ₹100–250 for a 100–400-flat society **[VERIFY rate card]** |
+| AI helpdesk | Gemini on Vertex AI using Google for Startups credits; capped at 2 photo analyses per flat | ₹0 cash while credits last; about ₹20–60 after |
+| Dues | Direct UPI to the society | ₹0 |
+| Hosting, storage | Shared | Small |
+| **Total per trial** | | **About ₹150–300** |
 
-- **Real cash cost per trial: ₹0.** The only cost is your time on onboarding calls, so make setup self-serve (flat import from Excel, invite QR) and keep onboarding to a single 45-minute call.
-- **Fixed costs exist whatever the number of trials:** domain (~₹1,000/yr), and Supabase Pro ($25/mo) from your first paying customer for backups and to stop the free-tier pause. One paying 100-flat society covers both.
-- **No card or mandate needed to start**, which removes friction for committees.
-- **Trial end:**
-  - Reminders to the committee at day 20, 27 and 30 (WhatsApp + email), with a usage summary: tickets resolved, dues collected, residents joined.
-  - Converting is one tap: a GST invoice plus a payment link.
-  - If they don't pay by day 30, the society goes **read-only**: residents and the committee can view and export everything, but can't raise new tickets or collect payments.
-  - Read-only data is kept for 90 days, then deleted after a final notice (DPDP data-minimisation). Paying at any point in those 90 days restores everything.
-- **Abuse guard:** one trial per society address/registration. The committee president is verified by phone (through the same WhatsApp reverse OTP) before the trial starts.
-- **Instrumentation:** a cost-per-trial dashboard in platform admin, built from `ai_usage` + `notifications.cost_paise`. The target is ₹0.
+**Fixed costs that start with the first real society (trial or paid):**
+- **Supabase Pro (about ₹2,100/month)**, because real residents' data needs backups.
+- Domain, email and the Play Store account (§8).
 
-**Add-on revenue (later):**
-- Convenience fee on card payments (pass-through).
-- Vendor marketplace commission (plumbers, pest control, painting) at 8–12%.
-- Rent agreement and police-verification services for tenants.
-- Home insurance referral.
-- Hardware such as a gate tablet and QR standees.
+One converted 150-flat Essential society (₹2,250/month) covers about 10 trials.
 
-### 2.2 Unit economics (per 400-flat society per month, Complete plan)
+**Trial end:**
+- Reminders on day 20 and 27, with a usage summary: complaints fixed, dues collected, residents joined.
+- Converting is one tap, or "pay from next quarter".
+- If they don't pay, the society goes **read-only**: everything can be viewed and exported, but nothing new is created.
+- Data is kept for 90 days, then deleted after a final notice.
 
-| Cost item | Assumption | ≈ ₹/month |
-|---|---|---|
-| AI (Gemini Flash-Lite) | ~300 tickets × ~3 calls × small tokens; cache plus a rules pre-filter | ₹30–80 |
-| WhatsApp utility messages | 400 flats × ~6 messages (dues, tickets, visitors) × ₹0.115 [VERIFY rate card] | ~₹280 |
-| SMS/WhatsApp OTP | ~100 logins × ₹0.115–0.25 | ~₹20 |
-| Infra share (DB, storage, hosting) | Shared across tenants | ~₹100–200 |
-| Payment gateway | **Paid by residents or absorbed by the society, never by you** (see 2.3) | ₹0 |
-| **Total cost** | | **~₹450–600** |
-| **Revenue** | 400 × ₹25 | **₹10,000** |
-| **Gross margin** | | **~94%** |
+**Abuse guard:** one trial per society; the committee president's phone is verified.
 
-On Essential (400 × ₹15 = ₹6,000) costs are lower (no visitor messages), so the margin is about 93%.
+### 2.2 Unit economics
 
-### 2.3 Resident → society payments: the payment system
+| Society | Revenue / month | Running cost / month | Gross margin |
+|---|---|---|---|
+| 40-flat building, Starter | ₹799 | ~₹80–120 (WhatsApp ~₹50, AI ~₹10, infra share) | ~87% |
+| 150 flats, Essential | ₹2,250 | ~₹200–300 | ~88% |
+| 400 flats, Complete (with gate) | ₹10,000 | ~₹450–700 | ~94% |
 
-This is the part that can sink you legally if you get it wrong.
+Payment-gateway fees are paid by the society or the resident, never by Aangan ([payments.md](specs/payments.md)).
 
-**Rule #1: the platform never holds residents' money.**
-If maintenance dues land in *your* bank account first and you pay them out later, you are acting as a **Payment Aggregator**, and that needs RBI authorisation. **[VERIFY with CA/lawyer.]**
-The fix: each society goes through KYC as its own **sub-merchant / linked account**, and money settles **directly into the society's bank account** through the gateway's split-settlement product. You only ever receive your own SaaS fee.
+### 2.3 Residents' money (summary)
 
-**Recommended setup:**
+- **Rule: Aangan never holds residents' money.** Holding it would make Aangan a payment aggregator, which needs RBI authorisation **[VERIFY]**.
+- **v1:** each invoice has a UPI link and a QR code to the **society's own UPI ID**. The resident enters the UTR, and the treasurer uploads the bank statement for automatic matching (with UTR-reuse and fake-screenshot guards) and confirms in one tap. No gateway, no fees, no approval wait.
+- **Later:** Razorpay **Route** (the society as a KYC'd linked account) and **Smart Collect** (a virtual account per flat) for fully automatic matching. Cashfree is the backup, behind a swappable adapter.
+- The ledger is double-entry, in integer paise, and append-only. Invoices are never edited; mistakes are fixed with credit notes.
 
-| Need | Primary | Backup |
-|---|---|---|
-| Collections into the society's account | **Razorpay Route** (linked accounts) or a sub-merchant per society | **Cashfree Easy Split** |
-| Auto-reconciliation | **Razorpay Smart Collect**: a unique virtual account and UPI ID per flat, so any transfer is auto-matched to the flat | Cashfree Auto Collect |
-| Your SaaS billing | Razorpay Subscriptions (UPI AutoPay / e-mandate) **or** plain annual invoices with a payment link (simpler; most RWAs pay annually anyway) | Bank transfer against a GST invoice |
-| Payment links over WhatsApp | Razorpay Payment Links (attach the invoice ID as a note) | — |
+Full detail: [payments.md](specs/payments.md).
 
-**Society KYC checklist (collect during onboarding):**
-- Association/society registration certificate.
-- PAN of the association.
-- Bank account in the association's name with a cancelled cheque.
-- Authorised signatory ID.
-- GSTIN, if registered.
-
-Committees in Hyderabad often have all of this. Standalone apartments sometimes don't, so they use "record offline payment" (cash/cheque/NEFT entries with receipts) until their KYC is done.
-
-**Fees:**
-- Razorpay advertises a ~2% platform fee + GST on standard plans, with promotional 0% windows for new merchants.
-- UPI from bank accounts has historically had zero MDR, but **reports conflict about a new UPI charge in late 2026 [VERIFY with NPCI/DFS before launch]**.
-
-Design for this uncertainty:
-- Fee handling is a **per-society setting**: `absorb` (the society pays), `pass_to_resident` (shown as a separate "convenience fee" line on cards, where allowed), or `upi_only_free`.
-- Default the payment page to **UPI first**.
-
-**Bulletproof payment engineering (non-negotiable):**
-1. **Money is stored as integer paise** (`bigint`). Never use floats.
-2. **Double-entry ledger.** Every invoice, payment, refund and adjustment writes balanced `ledger_entries`, and a flat's balance is always *computed* from the ledger, never stored in an editable field.
-3. **Webhooks are the source of truth.** The client "success" screen only shows pending until the verified webhook arrives.
-4. **Verify webhook signatures** (HMAC), store raw events in `payment_events`, and process them **idempotently** (unique on gateway event ID).
-5. **Nightly reconciliation job.** Pull settlements and payments from the gateway API and diff them against the ledger. Any mismatch alerts the platform admin and the treasurer.
-6. **Partial payments, over-payments and advances** are allocated oldest-invoice-first (configurable).
-7. **Refunds** only through maker-checker (Treasurer requests, President approves). Every action goes to the audit log.
-8. **Offline payments** (cash/cheque/NEFT): the treasurer records them, a second committee member approves, and a receipt is generated.
-9. **Receipts and invoices are immutable.** Mistakes are corrected with credit notes, never edits.
-10. **GST on maintenance:**
-    - Maintenance up to ₹7,500 per flat per month is exempt for RWAs.
-    - Above that, GST may apply on the whole amount, and only if the RWA's turnover is over ₹20 lakh.
-    - Model this as a society setting with per-line tax rules. **[VERIFY with CA]**
-
-### 2.4 Your own company and compliance setup (do this in parallel with the build)
+### 2.4 Company, legal and compliance (in parallel with the build)
 
 | Item | Why | When |
 |---|---|---|
-| Register a **Private Limited** company (or an LLP to start cheaper) | Razorpay KYC, B2B contracts, credibility with committees, future fundraising | Weeks 1–4 |
-| Current bank account | Settlements | After incorporation |
-| **GST registration** | B2B customers want GST invoices so they can claim credit. Register voluntarily even below the threshold | After incorporation |
-| **DPIIT Startup India recognition** | Tax benefits, credibility | Month 2 |
-| **T-Hub / Telangana startup programs** (Hyderabad) | Mentors, intro to builders and FM companies, credits | Month 2–3 |
-| Cloud credits: Google for Startups (you already use GCP), Microsoft for Startups | Months of free infrastructure | Month 2 |
-| **TRAI DLT registration** (sender ID and SMS templates) | Needed to send OTP/transactional SMS in India; takes 1–2 weeks | Week 2 |
-| **Meta Business verification** and WhatsApp Cloud API | WhatsApp notifications and OTP | Week 2 |
-| Privacy Policy, Terms, Data Processing Agreement (with societies), Refund Policy | Razorpay requires these pages, and they are needed for DPDP Act compliance | Before the pilot |
+| Domain, company email | Credibility | Week 1 |
+| **Private Limited company** (or LLP) | Razorpay KYC, contracts, fundraising | Start week 1; takes 2–4 weeks **[VERIFY]** |
+| Current account, **GST registration** | Settlements; GST invoices for societies | After incorporation |
+| **Trademark filing** (classes 9 and 42) | Protects the name | Month 1 |
+| Meta Business verification + WhatsApp Business number | Login and notifications | Week 1 (can take days to 2 weeks) |
+| Google for Startups credits; DPIIT Startup India; T-Hub | Free infrastructure, credibility, introductions | Month 1–2 |
+| Google Play account (one-time) / Apple developer ($99/yr) | Publish the apps | Week 2 / Month 2 |
+| Privacy Policy, Terms of Service (with uptime and data-ownership clauses), Data Processing Agreement, Refund Policy, Grievance Officer page | DPDP; gateways require them | Before the first society goes live |
+| CA (books, GST, TDS) and a lawyer (one-time document review) | Compliance | From incorporation |
+| TRAI DLT registration | Only if a society insists on SMS | If needed |
+
+Until the company exists, the first invoices can be issued as an individual or sole proprietor **[VERIFY with CA]**.
 
 ---
 
 ## 3. Architecture
 
-### 3.1 Stack (optimised for low cost, solo-founder speed and India latency)
+### 3.1 Stack
 
-| Layer | Choice | Why | Free tier → paid path |
-|---|---|---|---|
-| Web app | **Next.js 16 (App Router) + TypeScript strict** (existing) | Already known; route groups for each interface | — |
-| UI | **Tailwind v4 + shadcn/ui + Radix + Framer Motion** (existing) + **next-intl** | Polished, accessible, i18n with RTL | — |
-| Mobile | **PWA first** → **Capacitor** wrapper for the Play Store (resident app and guard app) | One codebase; native push and camera; Play Store presence builds trust | Play Console ₹~2,100 one-time |
-| Database | **Supabase Postgres, Mumbai region** | Postgres + Auth + Storage + Realtime + RLS in one; data stays in India | Free (pauses after 7 days idle, so keep it warm with cron) → Pro ~$25/mo at the pilot |
-| ORM / queries | **Drizzle ORM** + SQL migrations in git | Typed, light, plays well with RLS | — |
-| Auth | **Supabase Auth**: phone OTP for residents/staff; email + password + **TOTP 2FA** for committee/admin; Google sign-in optional | The norm in India; strong security for the people who handle money | OTP via **MSG91** (DLT) or WhatsApp auth template |
-| File storage | **Cloudflare R2** (zero egress) for ticket photos and documents; signed URLs | Cheapest for images | 10 GB free |
-| Hosting | **Google Cloud Run, asia-south1** (you already deploy there) behind **Cloudflare** (DNS, CDN, WAF, DDoS) | Commercial use allowed; scales to zero; Mumbai latency. ⚠️ Vercel Hobby **forbids commercial use**, so avoid it for production | 2M req/month free |
-| Background jobs | **Supabase pg_cron + Edge Functions** for schedules (invoice runs, reminders, SLA checks, reconciliation); **Inngest** if workflows grow | Free and reliable | — |
-| Rate limiting / cache | **Upstash Redis** | Real rate limits (replaces the in-memory counter) | Free tier |
-| AI | **Gemini 2.5 Flash-Lite** (default) → Flash (fallback/hard cases) through your own **AI gateway module** | Cheapest capable vision model; you already use the SDK | Free tier for local dev only; paid key on staging and production |
-| Email | **Resend** | Transactional email, invoices | 3k/month free |
-| WhatsApp | **Meta WhatsApp Cloud API directly** (no BSP markup) | Utility ≈ ₹0.115/msg; service replies free within 24h | Pay per message |
-| Push | **Firebase Cloud Messaging** / Web Push | Free | Free |
-| Payments | **Razorpay** (Route, Smart Collect, Payment Links, Subscriptions), with Cashfree as backup | See section 2.3 | Per transaction |
-| Maps (Civic Mode) | Leaflet + OSM tiles (existing); geocoding via **Ola Maps** or Google with a key and cache; never hammer Nominatim | Free or cheap within quotas | — |
-| Monitoring | **Sentry** (errors), **PostHog** (product analytics, feature flags, session replay with masking), **Better Stack / UptimeRobot** (uptime) | All have free tiers | — |
-| CI/CD | **GitHub Actions**: lint, typecheck, unit, RLS tests, e2e (Playwright), deploy | Free for private repos within minutes quota | — |
-| Backups | Nightly `pg_dump` from GitHub Actions → encrypted → R2, kept 30 days, **restore tested monthly** | The Supabase free tier has no point-in-time recovery | — |
+| Layer | Choice | Notes |
+|---|---|---|
+| Web app | Next.js 16 (App Router), TypeScript strict | Route groups: `(marketing)`, `(auth)`, `(resident)`, `(committee)`, `(staff)`, `(guard)`, `(platform)`, plus `civic/` |
+| UI | Tailwind v4, shadcn/Radix, Framer Motion, `next-intl` | Tokens in `@aangan/ui` ([ui-ux.md](specs/ui-ux.md)) |
+| **Mobile** | **Capacitor**: Android at launch, iPhone by month 3; the web app is also installable | Same code; native push and camera |
+| Database | Supabase Postgres, Mumbai; Drizzle; SQL migrations in git | RLS everywhere ([ADR 0002](adr/0002-supabase-postgres-mumbai.md)) |
+| Auth | Supabase Auth + WhatsApp reverse OTP, email codes, Google, TOTP; passkeys later | [auth.md](specs/auth.md), [ADR 0006](adr/0006-authentication.md) |
+| Files | Cloudflare R2 (private, signed URLs) | Free tier 10 GB |
+| Hosting | Cloud Run, asia-south1, behind Cloudflare | [ADR 0003](adr/0003-cloud-run-hosting.md) |
+| Jobs | Supabase `pg_cron` + Edge Functions; GitHub Actions for backups | |
+| Rate limits | Upstash Redis | |
+| AI | Gemini Flash-Lite → Flash through `@aangan/ai`; Vertex AI + startup credits | [ADR 0005](adr/0005-single-call-ai-helpdesk.md) |
+| Messaging | WhatsApp Cloud API (direct, no reseller markup), FCM push, Resend email | `packages/notify` |
+| Payments | Direct UPI (v1); Razorpay Route + Smart Collect (later); Cashfree backup | [ADR 0007](adr/0007-payment-gateway.md) |
+| Monitoring | Sentry, PostHog, Better Stack (uptime and status page) | [operations.md §6](specs/operations.md) |
+| CI/CD | GitHub Actions → Artifact Registry → Cloud Run (staging automatic, production manual) | [operations.md §4](specs/operations.md) |
 
-**Monthly cost:**
-- **Building (local + staging): ₹0–500/month.**
-- **Pilot with 3–5 societies: about ₹3–5k/month** (Supabase Pro, domain, WhatsApp, a little AI).
+**Monthly running cost:**
+- About ₹0–500 while building.
+- About ₹3–5k once the first society is live.
+- Grows slowly with societies (§8).
 
-### 3.2 Repository layout (restructured in place)
+### 3.2 Repository layout (as built in Phase 0)
 
 ```
-civicpulse-main/            → rename the repo to <brand>
-├─ apps/
-│  ├─ web/                  Next.js 16 app (all web interfaces)
-│  │  └─ app/
-│  │     ├─ (marketing)/    landing, pricing, start-free-trial, legal pages
-│  │     ├─ (auth)/         login, OTP, join-society, invite accept
-│  │     ├─ (resident)/     /home /tickets /dues /bookings /visitors /notices /polls
-│  │     ├─ (committee)/    /admin/... dashboard, billing, approvals, reports, settings
-│  │     ├─ (staff)/        /staff/... work orders, attendance
-│  │     ├─ (guard)/        /gate/... tablet UI: big buttons, offline-tolerant
-│  │     ├─ (platform)/     /platform/... super-admin
-│  │     ├─ civic/          Civic Mode (separate visual identity, reuses map + AI)
-│  │     └─ api/            webhooks/razorpay, webhooks/whatsapp, ai/*, cron/*
-│  └─ mobile/               Capacitor shell (resident + guard flavours)
-├─ packages/
-│  ├─ db/                   Drizzle schema, migrations, seed (test society for local/staging), RLS policies + tests
-│  ├─ ai/                   AI gateway: prompts, schemas (zod), model routing, cache, quotas, mocks
-│  ├─ payments/             Razorpay adapter, ledger service, reconciliation
-│  ├─ notify/               WhatsApp/SMS/email/push fan-out with templates & preferences
-│  ├─ ui/                   design system (tokens, components, icons)
-│  └─ i18n/                 en, te, hi, ur message catalogs
-└─ docs/                    this plan, ADRs, runbooks
+apps/web            Next.js app: Aangan (/) and Civic Mode (/civic)
+apps/mobile         Capacitor shell (Phase 1)
+packages/ai         @aangan/ai: Gemini client, model ladder, parsing (quotas and cache next)
+packages/ui         @aangan/ui: tokens + shadcn primitives
+packages/db         Drizzle schema, migrations, RLS policies + isolation tests (Phase 1)
+packages/payments   ledger, invoices, UPI, bank-statement parsers, gateway adapters (Phase 1)
+packages/notify     push/WhatsApp/email/in-app fan-out (Phase 1)
+packages/i18n       en, te (v1); hi, ur (v1.x)
+docs/               this plan, specs/, adr/
 ```
 
-The tooling is **npm workspaces + Turborepo** (see ADR 0001; npm instead of pnpm because it needs no extra global tooling on Windows, in CI or in Docker).
+### 3.3 Multi-tenancy
 
-### 3.3 Multi-tenancy and security model
-
-- **One database, shared schema; every tenant table has `society_id`.**
-- **Postgres Row-Level Security on every table.** A policy reads the caller's memberships from `auth.uid()`, so even an app-code bug cannot leak another society's data.
-- **Automated RLS tests** in CI: for every table, "user from society A tries to read, write or delete society B" must fail.
-- Role-based permissions (`permissions` table + `has_permission(society_id, 'billing.approve')` SQL function) instead of hardcoded role checks.
-- **Service-role key only on the server**, never shipped to the client. Webhooks and cron jobs use it with an explicit `society_id` scope.
+One database with a shared schema. Every tenant table has `society_id`, RLS is on for every table, and one `has_permission()` SQL function backs both RLS and server code. CI runs isolation tests for every table. Detail in [security.md](specs/security.md) and [auth.md](specs/auth.md).
 
 ### 3.4 Core data model (first pass)
 
 ```
-societies(id, name, slug, address, city, geo, plan, settings jsonb, kyc_status, created_at)
+societies(id, name, slug, address, city, geo, plan, settings jsonb, kyc_status, upi_id, created_at)
 blocks(id, society_id, name)
 units(id, society_id, block_id, number, floor, area_sqft, bhk, type)
-profiles(id = auth.users.id, name, phone, email, lang, avatar_url)
-memberships(id, society_id, unit_id?, profile_id, role, relation[owner|tenant|family], status[pending|active|left], approved_by, start_at, end_at)
-staff(id, society_id, profile_id?, name, phone, type, active)
-roles / permissions / role_permissions
+profiles(id = auth.users.id, name, phone_encrypted, email, lang, avatar_url)
+memberships(id, society_id, unit_id?, profile_id, relation, roles[], status, approved_by, start_at, end_at)
+staff(id, society_id, profile_id?, name, type, active)
+permissions / role_permissions
 
 ticket_categories(id, society_id?, key, label_i18n, default_assignee_type, sla_minutes)
-tickets(id, society_id, unit_id?, raised_by, area[common|unit], category_id, title, description, priority, status, ai_confidence, duplicate_of?, assigned_to?, sla_due_at, resolved_at, rating)
-ticket_events(id, ticket_id, actor_id, type, payload jsonb, created_at)      -- full timeline, immutable
-ticket_media(id, ticket_id, r2_key, kind[before|after], width, height)        -- EXIF stripped
+tickets(id, society_id, unit_id?, raised_by, area, category_id, title, description, priority, status,
+        ai_confidence, duplicate_of?, assigned_to?, sla_due_at, resolved_at, rating)
+ticket_events(id, ticket_id, actor_id, type, payload jsonb, created_at)        -- immutable timeline
+ticket_media(id, ticket_id, r2_key, kind, width, height)                       -- EXIF stripped
 
-notices(id, society_id, title, body, audience, pinned, created_by) + notice_reads
-polls(id, society_id, question, options jsonb, one_per_unit, closes_at) + poll_votes(unique poll_id+unit_id)
-documents(id, society_id, title, r2_key, visibility_roles[])
+notices + notice_reads · polls + poll_votes(unique poll_id+unit_id) · documents
 
-billing_rules(id, society_id, name, method[flat|per_sqft|per_bhk|custom], amount_paise, frequency, due_day, late_fee_rule jsonb, gst_rule jsonb)
-invoices(id, society_id, unit_id, number (sequence per society), period, due_date, status, total_paise)  -- immutable after issue
-invoice_lines(id, invoice_id, description, amount_paise, tax_paise)
-payments(id, society_id, unit_id, method, gateway, gateway_payment_id UNIQUE, amount_paise, fee_paise, status, received_at)
-payment_events(id, gateway, event_id UNIQUE, raw jsonb, processed_at)         -- idempotent webhook inbox
-ledger_entries(id, society_id, unit_id?, account, debit_paise, credit_paise, ref_type, ref_id, created_at) -- double-entry
-expenses(id, society_id, vendor_id?, category, amount_paise, bill_r2_key, status, requested_by, approved_by)
-virtual_accounts(id, society_id, unit_id, gateway_va_id, upi_id)
+billing_rules(id, society_id, method, amount_paise, frequency, due_day, late_fee_rule, gst_rule)
+invoices(id, society_id, unit_id, number, period, due_date, status, total_paise)   -- immutable once issued
+invoice_lines · credit_notes
+utr_submissions(id, society_id, unit_id, invoice_id?, utr UNIQUE per society, amount_paise, status)
+bank_statements + statement_lines + statement_matches
+payments(id, society_id, unit_id, method, source, external_id, amount_paise, status, confirmed_by)
+payment_events(id, gateway, event_id UNIQUE, raw jsonb, processed_at)            -- webhook inbox (later)
+ledger_entries(id, society_id, unit_id?, account, debit_paise, credit_paise, ref_type, ref_id, created_at)
+expenses · vendors · virtual_accounts (later)
 
-amenities + bookings
-visitors, visitor_passes(otp/qr, valid_from/to), gate_logs, daily_help, parcels, vehicles
-
-notifications(id, profile_id, channel, template, status, cost_paise) + notification_prefs
-audit_log(id, society_id, actor_id, action, entity, entity_id, before jsonb, after jsonb, ip, at) -- append-only
-consents(id, profile_id, purpose, version, granted_at, withdrawn_at)            -- DPDP
-ai_usage(id, society_id, feature, model, input_tokens, output_tokens, cost_micros, cached, at)
-
-platform_subscriptions(id, society_id, plan, units_billed, period_start/end, status, gateway_sub_id)
-civic_reports(id, society_id?, reporter_id?, geo, category, severity, status, ...)  -- Civic Mode
+entitlements · feature_overrides · notification_prefs · inbox_items · notifications(cost_paise)
+idempotency_keys · imports · exports · referrals · support_sessions
+audit_log (append-only) · consents · ai_usage
+platform_subscriptions(id, society_id, plan, units_billed, period_start, period_end, status)
+civic_reports (Civic Mode) · amenities, bookings, visitors, gate_logs, device_registrations (Phase 3)
 ```
 
 Conventions:
-- Use `uuid` primary keys.
-- Use `timestamptz` for every timestamp.
-- Index `society_id` everywhere.
-- Soft deletes (`deleted_at`) on user-facing data only. Money tables are never deleted.
+- `uuid` keys and `timestamptz` timestamps.
+- Indexes on `society_id`.
+- Money in integer paise.
+- Soft deletes only on user-facing records; money tables are never deleted.
 
-### 3.5 Security checklist
+### 3.5 Security (summary)
 
-- [ ] RLS on 100% of tables, with CI tests that prove tenant isolation.
-- [ ] Zod validation on every API input and on every AI output (the model can return garbage).
-- [ ] Rate limits per IP, per user and per society (Upstash) on OTP, AI and payment-link endpoints.
-- [ ] OTP abuse protection: cooldowns, per-number daily cap, Cloudflare Turnstile on the login page (free, invisible to the user).
-- [ ] 2FA (TOTP) required for Treasurer, President and platform admins.
-- [ ] Maker-checker for refunds, expense approvals, offline payment entries, bank-detail changes and role grants.
-- [ ] Append-only `audit_log` for every money and permission action, visible to the committee.
-- [ ] Image pipeline:
-  - Client compresses to ≤1600 px.
-  - The server strips EXIF (residents' home GPS!).
-  - Upload straight to R2 with a pre-signed URL. No base64 JSON.
-  - Validate MIME type and magic bytes.
-  - Size cap.
-- [ ] Phone-number masking: guards see "Flat B-402 resident", not the number; calls go through an in-app call/WhatsApp bridge later.
-- [ ] Security headers: strict CSP, HSTS, `frame-ancestors 'none'`, `X-Content-Type-Options`.
-- [ ] Secrets in GCP Secret Manager; `.env` never committed; secret scanning in CI (gitleaks).
-- [ ] Dependency audit (Dependabot / `pnpm audit`) and a weekly update cadence.
-- [ ] Backups: nightly, encrypted, off-site, **restore tested monthly**.
-- [ ] **DPDP Act 2023 / DPDP Rules [VERIFY current compliance timelines]:**
-  - Consent screen at signup with purpose-specific consents.
-  - Privacy notice in English and Telugu.
-  - Data export and deletion requests.
-  - Breach-notification runbook.
-  - Data stored in India (Mumbai region).
-  - A named grievance officer.
-  - Retention policy (for example, gate logs purged after 1 year).
-- [ ] Pen-test before charging large societies: run OWASP ZAP yourself first, then a paid audit after funding.
+- RLS isolation tested in CI.
+- WhatsApp reverse OTP + 2FA for money roles.
+- Maker-checker on money actions.
+- Two-person approval with a cooling-off period for bank-detail changes.
+- Upload pipeline that strips location data.
+- Masked phone numbers.
+- Append-only audit log.
+- DPDP roles: the society is the Data Fiduciary and Aangan the Data Processor.
+- CERT-In 6-hour reporting.
+- Nightly encrypted backups with monthly restore drills.
+
+Full spec: [security.md](specs/security.md).
 
 ---
 
-## 4. AI engine: cheap and reliable in production
+## 4. AI engine: a real service, cheap and reliable
 
-### 4.1 A real service from day one, not a demo
+**No demo mode.** Every feature runs on real login, data and payment rails. There are three environments ([operations.md §4](specs/operations.md)):
+- **local:** seed data, `MOCK_AI` allowed in unit tests only.
+- **staging:** synthetic data, real services in test mode.
+- **production:** real societies.
 
-There is **no demo mode**. Every feature is built against real auth, a real database and real payment rails. There are three environments:
+**Keeping AI cost near zero:**
+1. **Compress photos** to about 1024 px on the phone.
+2. **Never analyse the same photo twice** (content-hash cache).
+3. **Skip the model when typed text is clear** ("lift not working in Tower B" is matched by rules).
+4. **One structured call per ticket.** Duplicates are found in SQL and routing is a database lookup ([ADR 0005](adr/0005-single-call-ai-helpdesk.md)).
+5. **Start cheap:** Flash-Lite first, Flash only when confidence is below 0.6.
+6. **Per-plan quotas,** with every call logged in `ai_usage` and an alert at 2× the expected spend.
+7. **AI failure never blocks a complaint:** the ticket is filed as "Uncategorised".
+8. **Real residents' photos only go to Vertex AI or a paid key,** never a free tier that may train on them.
 
-| Environment | Purpose | Data | Payments | AI |
-|---|---|---|---|---|
-| **local** | Development | Seeded test society (a seed script, not a product feature) | Razorpay **test** keys | `MOCK_AI` allowed for unit tests only |
-| **staging** | Every merge to `main` deploys here; e2e tests run against it | Synthetic test data | Razorpay **test** keys | Real Gemini (paid key, low quota) |
-| **production** | Real societies | Real residents | Razorpay **live** keys | Real Gemini (paid key, per-plan quotas) |
-
-- Separate Supabase projects for staging and production. Production keys exist only in production Secret Manager.
-- Releases to production are a manual promotion of a build that passed staging.
-- Prospects get a **30-day free trial on production** with cost caps (see 2.1.1), not a fake demo. For a first meeting, walk the committee through staging, then set up their trial society on the spot.
-
-### 4.2 Keep production AI cost near zero
-
-The request goes through these layers in order:
-
-1. **Client-side compression** to ~1024 px JPEG. Fewer image tokens means lower cost and faster responses.
-2. **Content-hash cache.** The same photo is never analysed twice (hash stored in `ai_usage`).
-3. **Text-only shortcut.** If the resident typed "lift not working in Tower B", a keyword/rules classifier handles it with **no AI call**. AI runs only for photos or ambiguous text.
-4. **Collapse the 4 sequential calls into 1 structured call.** Today's chain (classify → duplicate → severity → routing) costs 4 round trips. In the new version:
-   - **Category, priority, description and bounding box** come from **one** Gemini call with JSON schema output.
-   - **Duplicate check** happens in **SQL** (same society + same category + same area/tower + open + last 72h). It needs no AI at all.
-   - **Routing** is a **database lookup** (category → assignee rules).
-   - Keep the streamed reveal by streaming that one call's reasoning.
-5. **Model ladder.** Start with Flash-Lite. Escalate to Flash only when confidence < 0.6. Pro is never needed for this.
-6. **Quotas per plan.** Trial: 3 AI analyses per flat per month. Starter and Essential: ~6. Complete: ~10 (fair use). Every call is logged to `ai_usage` with its cost, and an alert fires if a society exceeds 2× expected.
-7. **Graceful degradation.** If AI fails or the quota is hit, the ticket is still created with "Uncategorised", and the FM categorises it manually. The product never blocks on AI.
-8. **Free tier for development** only. The free tier's data may be used for model improvement, so **use a paid key for real residents' photos** (privacy). **[VERIFY Google's current data terms.]**
-
-### 4.3 More AI features (Phase 7+)
-
-- **Auto-translate** notices and tickets (en ↔ te/hi/ur).
-- **Monthly "Society Health Report"**: a plain-language summary for the AGM.
-- **Predictive maintenance:** repeated leak tickets in one stack flag a pipe-replacement need; lift-ticket frequency flags an AMC review.
-- **WhatsApp bot:** residents raise tickets and check dues by sending a WhatsApp message.
-- **Voice complaints** in Telugu/Urdu, transcribed and categorised.
-- **Bill/receipt OCR** for expense entry.
+**Later AI features:**
+- Auto-translation of notices.
+- Monthly "society health" summaries for the AGM.
+- Predictive maintenance (repeated leaks in one stack).
+- A WhatsApp bot for complaints and dues.
+- Telugu/Urdu voice complaints.
+- Bill OCR for expenses.
 
 ---
 
-## 5. UI/UX direction
+## 5. UI/UX (summary)
 
-**Principles:**
-- **Mobile-first for residents.**
-- **Dashboard-first for committees.**
-- **Glove-friendly, huge buttons for guards.**
-- **Three taps max** for the top three jobs: raise a complaint, pay dues, approve a visitor.
+- Minimal, calm and trustworthy: Courtyard teal + marigold, warm stone neutrals, Plus Jakarta Sans plus Noto fonts for Telugu, Hindi and Urdu.
+- Every text colour pair is measured at WCAG AA in light and dark mode.
+- **Three-tap rule** for raising a complaint, paying dues and approving a visitor.
+- Resident bottom tabs: Home · Helpdesk · Dues · Notices · More.
+- Committee sidebar on desktop; guard tablet with huge buttons.
+- Designed for languages and right-to-left from the start, plus a Large-text setting for elderly residents.
+- Hallway tests with 5 residents and 2 committee members before each module ships.
 
-**Design system (replacing the current serif/ivory/gold hackathon look):**
-- **Tone:** calm, trustworthy, warm. The app should feel like a well-run society office, not a security company.
-- **Typography:** **Inter** or **Plus Jakarta Sans** for Latin, with **Noto Sans Telugu**, **Noto Sans Devanagari** and **Noto Nastaliq Urdu** as language fallbacks. Test every screen in Urdu RTL.
-- **Colour: "Courtyard teal" (chosen 2026-10-19):**
-
-  | Token | Light | Dark | Use |
-  |---|---|---|---|
-  | `--brand` | `#0F766E` (teal 700) | `#2DD4BF` (teal 400) | Primary buttons, active tab, header |
-  | `--brand-strong` | `#134E4A` | `#99F6E4` | Text on brand tints, pressed states |
-  | `--brand-soft` | `#F0FDFA` | `#042F2E` | Brand-tinted surfaces and chips |
-  | `--accent` | `#F59E0B` (marigold) | `#FBBF24` | Highlights, "assigned" and "due soon" chips, celebration moments |
-  | `--accent-soft` / `--accent-strong` | `#FEF3C7` / `#92400E` | `#451A03` / `#FDE68A` | Accent chip background / text |
-  | `--page` | `#FAFAF7` (warm off-white) | `#0C0A09` | App background |
-  | `--surface` | `#FFFFFF` | `#1C1917` | Cards |
-  | `--text` / `--text-muted` | `#1C1917` / `#57534E` | `#FAFAF9` / `#A8A29E` | Body / supporting text |
-  | `--border` | `#E7E5E4` | `#292524` | Hairlines |
-  | `--success` / `--warning` / `--danger` | `#15803D` / `#B45309` / `#B91C1C` | `#4ADE80` / `#FBBF24` / `#F87171` | Status only, never decoration |
-
-  - Warm stone neutrals (not cold grey) keep it homely. Teal says trust and calm. Marigold is a familiar Indian festive colour, used sparingly.
-  - Tokens are defined on `:root` with dark-mode overrides, and every pair is checked for WCAG AA contrast.
-- **Components (shadcn-based):**
-  - Bottom tab bar on mobile: Home, Helpdesk, Dues, Gate, More.
-  - Sheet-based forms, skeleton loaders, empty states with illustrations.
-  - Optimistic updates and toasts.
-- **Delight moments:**
-  - The AI bounding-box reveal.
-  - A "Paid ✓" receipt animation.
-  - The ticket timeline with before/after photos.
-  - A society "health score" on the home screen.
-- **Accessibility:**
-  - Screen-reader labels.
-  - Large-text mode for elderly residents (a big Hyderabad demographic).
-  - Voice input (you already have the Web Speech API).
-- **Performance budget:** under 200 KB JS on resident routes, LCP under 2.5s on a mid-range Android over 4G. Lazy-load maps and charts.
-- **Offline:** the guard app queues gate entries offline and syncs later (service worker + IndexedDB), because Wi-Fi at the gate is unreliable.
-
-**Process:** before coding each module, run `ui-ux-pro-max` / `design-system` to produce tokens and key screens:
-- Resident home
-- Raise ticket
-- Pay dues
-- Committee dashboard
-- Guard home
-
-Validate them with 3 real residents and 1 committee member, then build.
+Full spec: [ui-ux.md](specs/ui-ux.md).
 
 ---
 
-## 6. Phased build plan
+## 6. Roadmap
 
-Each phase ends with working features deployed to staging. The week numbers assume one focused builder using Claude Code.
+### 6.1 Phase 1: v1, the first real society
 
-### Fast track: first real society live in about 3 weeks
+**v1 scope (option a: alongside MyGate, standalone apartments first):**
+- **Society setup:** flat import, invite QR, join with approval, membership.
+- **Login:** WhatsApp reverse OTP, email, Google, 2FA for money roles.
+- **AI helpdesk:** assignment, deadlines, photo proof, rating.
+- **Notices, polls, documents.**
+- **Billing:** invoices, UPI link + QR, UTR submission, **bank-statement matching**, offline entries with maker-checker, receipts, defaulter list, transparency page.
+- **Platform admin:** trials, entitlements, caps, billing state.
+- **Languages:** English + Telugu.
+- **Apps:** web app (installable) + **Android app (Capacitor)** on the Play Store.
+- **Security essentials from [security.md §8](specs/security.md)**, monitoring, backups and the legal pages.
 
-The phases below describe the complete product. To get it working for real users as fast as possible, launch a **narrow but fully working v1** first, then add modules every week while real societies use it.
-
-**In v1:**
-- Society onboarding, Excel flat import, resident join with approval
-- Login by WhatsApp reverse OTP and email
-- AI helpdesk with assignment, SLA and photo proof
-- Notices and polls
-- Dues: invoices, **direct UPI pay links**, offline payment entry, receipts, defaulter list, basic transparency page
-- English and Telugu
-- Installable web app (PWA)
-
-**Deferred until after launch:**
-- Gate/guard app
-- Amenities
-- Accounting and Tally export
-- Razorpay Route automatic matching
-- Hindi and Urdu
-- Play Store apps
-
-| Working days | Build | You, in parallel |
+| Working days (full-time) | Build | You, in parallel |
 |---|---|---|
-| 1–2 | Phase 0: repo, CI, staging + production, Supabase, Courtyard teal design tokens | Buy the domain; apply for Google for Startups credits; start Meta Business verification; **line up 1–2 pilot societies now** (your own, family's or friends') |
-| 3–6 | Login, tenancy + RLS, onboarding wizard, Excel flat import, resident join with approval | Get the pilot committee's flat list in Excel and their society UPI ID |
-| 7–11 | Three modules **built at the same time in separate sessions**: AI helpdesk, notices + polls, dues with UPI links and receipts | Privacy policy, terms; start company registration |
-| 12–14 | Join the three modules together, security pass, backups and restore drill, monitoring, full end-to-end test on staging | Book the pilot committee's onboarding call |
-| **15** | **Go live with the pilot society** | Lobby QR standee; first 10 residents join |
-| 16+ | Daily fixes from pilot feedback, then a new module roughly every week: Razorpay automatic matching → gate/guard app → amenities → accounting → Play Store | GST registration, Razorpay KYC |
+| 1–3 | Supabase staging + production; schema; RLS + isolation tests; login (email + Google first, WhatsApp as soon as Meta approves) | Domain, company email, Meta verification, start incorporation; **first discovery conversations** |
+| 4–7 | Society setup wizard, flat import, invite QR, join/approval, roles, app shells (resident tabs, committee sidebar, platform admin), Telugu catalogue | 5+ discovery conversations; collect a pilot's flat list and UPI ID |
+| 8–13 | Built in parallel sessions: (a) AI helpdesk; (b) notices + polls + documents; (c) billing + UPI + UTR + bank-statement matching + receipts | 5+ more conversations; proposal template; Privacy/Terms/DPA drafts |
+| 14–16 | Join everything up; notification fan-out; trial and entitlements; Android build; Play Store internal testing | Play Store listing; translations reviewed |
+| 17–18 | Security pass (ZAP + checklist), backup restore drill, monitoring, end-to-end suite on staging → **go live with the first pilot society** | Onboarding call; QR standee; **2 signed pilot letters** |
 
-**What it takes to hit about 3 weeks:**
-- You working on this full-time, quickly answering questions, and testing each piece on your phone the day it's built.
-- A pilot society already agreed before day 15. Finding one is often slower than building.
-- Running modules in parallel sessions on days 7–11. That only works once the foundation (days 1–6) is done, because every module depends on login and the database.
+**Part-time:** the same steps take about **7–9 weeks**. Parallel sessions help with code, not with conversations or approvals.
 
-**What can't be rushed:**
-- **Meta WhatsApp verification** can take from a few days to two weeks. Until it's through, login uses email OTP and Google sign-in, and notifications use push and email. WhatsApp login switches on when approved.
-- **Security, backups and the end-to-end test (days 12–14) are not skipped.** Real residents' phone numbers, flat details and dues records will be in the system from day 15.
+**What could slow it down:** Meta verification (email/Google login covers the gap), Play Store review (1–3 days), and finding the first pilot society (start conversations on day 1).
 
-**Why this is realistic:**
-- The AI flow, map and UI parts already exist.
-- Supabase gives auth, database, storage and realtime without writing a backend from scratch.
-- UPI direct links avoid waiting for gateway approval.
+### 6.2 Phases after v1
 
-Your first invoices can be issued as an individual or sole proprietor while the company registration completes. **[VERIFY with CA]**
-
-### Phase 0: Foundations and decisions (Week 1)
-- [ ] Pick the name; buy the domain; reserve social handles. (Start company incorporation, DLT and Meta verification in parallel; see 2.4.)
-- [ ] `git init` and push to a private GitHub repo. Today the folder **is not a git repository**, and the old hackathon code is in a public GitHub repo, so make sure no secrets are in its history.
-- [ ] Restructure into the layout from 3.2. Move the current app's useful parts into `packages/ai` (engine), `packages/ui` (overlay, reveal, toast) and `apps/web/app/civic` (map).
-- [ ] CI: lint, typecheck and build on every PR. Pre-commit with gitleaks.
-- [ ] Environments: local, staging and production (see 4.1), each with its own secrets. Cloud Run services for staging and production.
-- [ ] Write ADRs (architecture decision records) for:
-  - Supabase
-  - Cloud Run
-  - Razorpay Route
-  - The single-call AI design
-- **Validate:** `pnpm lint && pnpm typecheck && pnpm build` is green, and the old Civic flow still works under `/civic`.
-
-### Phase 1: Tenancy, auth and onboarding (Weeks 2–4)
-- [ ] Supabase project (Mumbai); Drizzle schema for societies/blocks/units/profiles/memberships/roles/audit_log/consents.
-- [ ] RLS policies plus the **RLS isolation test suite**.
-- [ ] Auth:
-  - Phone OTP (MSG91 or WhatsApp auth template; Supabase test OTPs in dev).
-  - Email + TOTP for committee.
-  - Turnstile on login.
-- [ ] Society setup wizard plus CSV flat import. Invite QR/link → join request → committee approval.
-- [ ] App shells: resident (mobile tabs), committee (sidebar dashboard), platform admin.
-- [ ] i18n scaffold (en + te first; hi/ur in Phase 4), with an RTL layout check.
-- [ ] Design system v1 (tokens, typography, core components).
-- **Validate:**
-  - The RLS tests pass.
-  - A new user can join a test society and is blocked until approved.
-  - Playwright e2e covers signup → approval → home.
-
-### Phase 2: AI Helpdesk and communication (Weeks 5–7)
-- [ ] Port and **rework the AI engine** in `packages/ai`:
-  - Single structured call, zod-validated.
-  - Society categories.
-  - Cache and quota.
-  - `ai_usage` logging.
-  - Mocks for unit tests only.
-- [ ] Image pipeline: client compression → pre-signed R2 upload → EXIF strip.
-- [ ] Tickets: create (photo/voice/text), SQL duplicate merge, auto-assign rules, SLA timers (pg_cron), escalation, staff work-order view, close with an "after" photo, rating, reopen.
-- [ ] Notifications package: WhatsApp utility templates (get them approved by Meta early), push and email, with per-user preferences.
-- [ ] Notices (with read receipts), polls (one-per-flat), documents.
-- **Validate (on staging, with real services):**
-  - Photo → categorised ticket → assigned → WhatsApp to the assignee → closed with a photo → resident rates it.
-  - AI cost per ticket is logged in `ai_usage` and stays under ₹0.50.
-  - AI outage drill: with the Gemini key revoked, tickets still get created as "Uncategorised".
-
-### Phase 3: Billing and payments (Weeks 8–10)
-- [ ] Ledger service (double-entry) with property tests: the sum of debits always equals the sum of credits.
-- [ ] Billing rules → scheduled invoice generation → PDF invoices → WhatsApp/email delivery with a pay link.
-- [ ] Razorpay: linked accounts/Route for each society, payment links, webhook inbox (signature + idempotency), Smart Collect virtual accounts per flat.
-- [ ] Offline payment entry with maker-checker; receipts; credit notes; late fees; advance allocation.
-- [ ] Nightly reconciliation job plus a mismatch alert.
-- [ ] Resident dues screen (UPI first); committee collections dashboard; defaulter list; transparency dashboard.
-- **Validate:**
-  - Full test-mode cycle: invoice → resident pays by UPI → webhook → ledger → receipt → dashboard.
-  - Replaying the same webhook 5× changes nothing.
-  - Reconciliation flags a deliberately injected mismatch.
-
-### Phase 4: Pilot hardening and launch (Weeks 11–12)
-- [ ] Security pass using the 3.5 checklist; run `/security-review` and OWASP ZAP; fix everything High/Critical.
-- [ ] Sentry, PostHog, uptime checks, backups plus a **restore drill**.
-- [ ] Legal pages, DPDP consent flow, grievance officer, DPA template for societies.
-- [ ] Plans and entitlements: self-serve 30-day trial signup, per-plan feature flags, usage caps from 2.1.1 (AI, WhatsApp, storage) with fallbacks, the trial-end flow (reminders at day 20/27/30 → convert, or read-only for 90 days → deletion after notice) and a cost-per-trial dashboard.
-- [ ] Hindi and Urdu translations; large-text mode.
-- [ ] Marketing site: landing, pricing, "Start free trial" (self-serve signup) plus WhatsApp click-to-chat, Telugu landing page.
-- [ ] Onboarding kit: Excel template, QR standee PDF for the lobby, a 1-page Telugu/English guide for residents, a 2-minute video.
-- [ ] **Onboard 2–3 pilot societies** (30-day trial, then the founding-society offer from 2.1 in exchange for feedback and a testimonial).
-- **Validate:**
-  - The pilot society has ≥60% of flats joined within 30 days.
-  - The first real online dues payment lands in the society's account.
-
-### Phase 5: Gate, amenities and staff (Weeks 13–18)
-- [ ] Guard app (Capacitor Android, tablet layout, offline queue): visitor entry with photo, pre-approved OTP/QR passes, delivery flow, daily-help attendance, parcels, vehicle log, SOS receive.
-- [ ] Resident: approve or deny visitors (push plus WhatsApp fallback), guest passes, frequent visitors.
-- [ ] Amenity booking with rules, fees and deposits (through the same payment rails).
-- [ ] Staff roster and attendance.
-- [ ] Publish the resident app and guard app on the Play Store.
-- **Validate:** visitor approval round-trip takes under 10 seconds; the guard app survives airplane mode and syncs later.
-
-### Phase 6: Accounting, vendors, Civic Mode, SaaS billing (Weeks 19–24)
-- [ ] Expenses with approvals, vendor bills, bank reconciliation, income/expense and balance reports, Tally export, auditor login.
-- [ ] Vendors/AMC register with renewal reminders; signed-link work orders.
-- [ ] **Civic Mode relaunch** at `civic.<brand>.in`:
-  - Old CivicPulse UI, re-skinned, sharing the AI engine.
-  - Residents report outside-the-gate issues.
-  - A society dashboard shows "issues near us".
-  - Formatted complaint export for GHMC.
-- [ ] Automate platform subscription billing (your revenue): plans, GST invoices, dunning (reminders at T-7, T-0 and T+7; read-only after 21 days overdue; data kept 90 days in read-only, then deleted after notice).
-- [ ] FM Partner multi-society console.
-
-### Phase 7+: Growth features (month 7 onward)
-- WhatsApp bot (raise tickets and pay dues inside WhatsApp).
-- AI health reports, predictive maintenance, auto-translation.
-- Vendor marketplace (commission revenue), tenant police verification, rent agreements.
-- Community: events, marketplace, helpers directory.
-- IoT integrations: water-tank level sensors, DG/STP monitoring, lift alarms.
-- iOS app.
-- City expansion: Bengaluru → Pune → Chennai, using the same playbook.
+| Phase | When (full-time) | Scope |
+|---|---|---|
+| **2: v1.x** | Weeks 5–10 | Hindi + Urdu (RTL); offline mode; vendor signed links; referral programme; Aangan's own subscription billing automated; **Razorpay Route + Smart Collect** once company KYC is done; **iPhone app** (month 3); external feedback fixes |
+| **3: Gate module** | Months 3–4 | Guard tablet app (offline), visitor pre-approval, deliveries, daily help, parcels, vehicle log, SOS, amenities, staff attendance, AGM e-voting. **Now Aangan can replace MyGate** and sell to gated communities, builders and FM companies |
+| **4: Money and Civic** | Months 4–6 | Expenses with approvals, bank reconciliation, income/expense reports, Tally export, auditor login; vendors and AMC renewals; FM multi-society console; **Civic Mode relaunch** (new map tiles, shared AI engine, GHMC-ready export) |
+| **5: Growth** | Month 7+ | WhatsApp bot, AI health reports, predictive maintenance, community features, vendor marketplace (commission), IoT (water-tank sensors, lifts), next city: Bengaluru → Pune → Chennai |
 
 ---
 
 ## 7. Go-to-market in Hyderabad
 
-**Targets, in priority order:**
-1. **Mid-size gated communities, 150–600 flats.** Gachibowli, Kondapur, Kokapet, Narsingi, Manikonda, Tellapur, Miyapur, Bachupally, Kompally. Committees there are tech-savvy, and many are unhappy with cost or ads.
-2. **Standalone apartments, 20–80 flats** (Starter plan, ₹799/month per building). Tolichowki, Mehdipatnam, Masab Tank, Kukatpally, Ameerpet, Himayatnagar. Huge volume, and Urdu/Telugu matter here.
-3. **Builders at handover.** New projects in Kokapet and Tellapur. Get bundled into the handover kit so you own the society from day 1.
-4. **Facility-management companies** as a channel: one deal can cover 10–50 societies.
+### 7.1 Customer discovery first
 
-**Playbook:**
-- **Founder-led sales.** Visit committees in person, show the live app on a phone (with the Telugu/Urdu UI), and start their free trial in the meeting. Ask for **15 minutes in the next committee meeting**.
-- **Offer:** 30-day free trial, founding-society pricing for the first 10, **you do the data migration** (Excel/MyGate export → import), and a lobby QR standee.
-- **Proof:** after 3 pilots, publish case studies with numbers, such as "dues collection went from 62% to 91% in 2 months" or "average complaint closure 4.1 days → 1.3 days".
-- **Referral:** a committee that refers another society gets 2 months free per signed society.
-- **Content:** Telugu/English Instagram Reels on "how to run your RWA AGM", "GST on maintenance explained", "how to stop dues defaulters". Committees search for these.
-- **Partnerships:** T-Hub network; Hyderabad RWA federations (for example the city's apartment owners' associations); local FM companies.
+Talk to **15 committees in the first 2 weeks**, while v1 is being built: script, pipeline and decision rules in [operations.md §1](specs/operations.md). Discovery confirms (or changes) three assumptions before they become expensive:
+- Dues and complaint tracking are the top pains.
+- ₹15/flat or ₹799/building is acceptable.
+- Committees will try Aangan alongside MyGate.
 
-**Metrics to watch weekly:**
-- Societies onboarded.
-- % flats activated by day 30.
-- % dues paid online.
-- Ticket SLA hit rate.
-- WAU/MAU of residents.
-- AI cost per society.
-- NPS of committee members.
-- Logo churn.
+### 7.2 How committees buy
+
+- Spending usually needs a **managing-committee resolution**, sometimes the **AGM**, and committees change every year.
+- A trial can succeed and still take 2–3 months to convert.
+- **Aangan's answers:**
+  - A one-page **proposal** the president can table (English + Telugu).
+  - A **"start paying from next quarter after approval"** option.
+  - Timing the trial so it ends just before a committee meeting.
+  - Mapping the decision-makers in the pipeline sheet.
+
+### 7.3 Playbook
+
+- **Founder-led:**
+  - Visit committees in person and show the live app on a phone in Telugu.
+  - Start the trial in the meeting; set-up is done for them.
+- **Offer:** 30-day trial, free data migration, lobby QR standee, founding-society pricing for the first 10.
+- **Proof:** after 3 societies, case studies with numbers ("dues on time 62% → 91%", "complaints closed 4.1 → 1.3 days").
+- **Referral:** 2 months free per referred society that pays.
+- **Content:** Telugu/English reels and posts on running an RWA, GST on maintenance, handling defaulters.
+- **Partners:** T-Hub; RWA federations; local FM companies (after Phase 3).
+
+### 7.4 When to change course
+
+Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of flats joining, or most requests being for the gate each trigger the actions in [operations.md §1.4](specs/operations.md).
+
+### 7.5 Numbers to watch weekly
+
+- Conversations held
+- Trials started
+- % of flats joined by day 30
+- % of dues paid on time
+- Complaint deadline hit rate
+- Weekly active residents
+- Trial → paid conversion
+- AI and WhatsApp cost per society
+- Committee NPS
+- Churn
 
 ---
 
-## 8. Risks
+## 8. Budget and milestones **[VERIFY all ₹ figures]**
+
+### 8.1 Cash budget, months 1–6
+
+| Item | M1 | M2 | M3 | M4 | M5 | M6 |
+|---|---|---|---|---|---|---|
+| One-time: domain ₹1k, Play ₹2.1k, trademark (2 classes) ~₹9k, incorporation ~₹10–15k, legal documents ~₹15–25k, QR standees ~₹1k | ~₹40–55k | — | — | — | — | — |
+| Apple developer ($99/yr) | — | ~₹8.3k | — | — | — | — |
+| Supabase Pro (from the first live society) | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k |
+| Company email | ₹0.2k | ₹0.2k | ₹0.2k | ₹0.2k | ₹0.2k | ₹0.2k |
+| Cloud Run, R2, Redis, monitoring (mostly free tiers) | ₹0–0.5k | ₹0.5k | ₹1k | ₹1k | ₹1.5k | ₹2k |
+| WhatsApp messages (trials + paying) | ₹0.5k | ₹1k | ₹2k | ₹3k | ₹4k | ₹5k |
+| AI (after credits) | ₹0 | ₹0 | ₹0 | ₹0.5k | ₹1k | ₹1k |
+| CA retainer | — | ₹3k | ₹3k | ₹3k | ₹3k | ₹3k |
+| Part-time onboarding/sales help (from ~5 paying) | — | — | — | ₹10k | ₹12k | ₹15k |
+| **Total** | **~₹45–60k** | **~₹15k** | **~₹8k** | **~₹20k** | **~₹24k** | **~₹28k** |
+
+**About ₹1.4–1.6 lakh over 6 months**, excluding your own living costs and any hardware for the gate module.
+
+### 8.2 Milestones
+
+| By | Target |
+|---|---|
+| End of week 2 | 15 discovery conversations; 2 pilot letters |
+| Day 18 (full-time) | First society live |
+| Month 2 | 3 societies live; first 2 paying |
+| Month 3 | 5–8 paying; iPhone app; Razorpay Route live |
+| Month 4 | Gate module live; first gated community fully on Aangan |
+| Month 6 | 20 paying societies (about ₹60k recurring revenue a month at a ~₹3k average); costs covered; case studies published |
+
+---
+
+## 9. Team and advisors
+
+| When | Who | Why |
+|---|---|---|
+| Now | You (founder) + Claude Code | Build, sell, support |
+| From incorporation | CA (retainer) | Books, GST, TDS, invoice formats |
+| Before go-live (one-time) | Lawyer | Terms, Privacy Policy, DPA, society contract |
+| Per release | Freelance Telugu/Urdu/Hindi reviewers | Translation quality |
+| ~5 paying societies | Part-time onboarding and sales person (Telugu + Urdu/Hindi speaking) | Onboarding calls, follow-ups, support; frees you to build |
+| ~₹1.5 lakh monthly revenue or funding | Second developer | Speed on the gate module and accounting |
+| ~20 societies | External penetration tester | Independent security check |
+
+---
+
+## 10. Risks
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Treated as a payment aggregator (holding resident funds) | Med if done wrong | **Severe** | Route/split settlement straight to society accounts; never pool funds; legal review before launch |
-| UPI MDR/fee changes in late 2026 | Med | Med | Fee-handling setting per society; UPI-first; pass-through option |
-| Committees distrust a new app; MyGate lock-in | High | High | Free migration, free pilot, local language, transparency features, in-person onboarding |
-| Low resident adoption | High | High | Built around WhatsApp so pay/raise works without installing; QR standees; dues reminders force adoption |
-| Cross-tenant data leak | Low with RLS | **Severe** | RLS everywhere and CI isolation tests; audit log |
-| AI cost spike or free-tier changes | Med | Low–Med | Single-call design, cache, rules pre-filter, quotas, trial caps, graceful fallback |
-| OTP/SMS abuse (SMS pumping) | Med | Med | Turnstile, per-number caps, WhatsApp OTP, monitoring |
-| DLT / Meta template approval delays | High | Med | Apply in week 1–2; email/push fallback |
-| Solo-founder bandwidth | High | High | Strict phase scope; Gate module only after billing works; hire a part-time sales/onboarding person once 5 societies pay |
-| Supabase free tier pauses or has limits | Med | Low | Keep-alive cron; move to Pro at the pilot |
-| Guard-side hardware and connectivity | Med | Med | Offline-first guard app; recommend a ₹8–10k Android tablet + 4G SIM |
+| The assumptions about pains and price are wrong | Medium | High | Customer discovery from day 1; decision rules (§7.4) |
+| Committees take months to approve spending | High | Medium | Proposal template, "pay from next quarter", trial timed to meetings |
+| Gated communities won't add a second app | Medium | Medium | Sell to standalone apartments first; gate module in Phase 3 |
+| Treated as a payment aggregator | Low (with direct-to-society design) | Severe | Never hold residents' money; legal review before Route |
+| Fake UTRs / payment disputes | Medium | Medium | UTR uniqueness, bank-statement matching, screenshots never auto-confirm |
+| Meta verification or WhatsApp policy delays | Medium | Medium | Email/Google login; push/email notifications |
+| iPhone users miss notifications before the iOS app | High (until month 3) | Medium | WhatsApp alerts for key events; iOS app by month 3 |
+| Data leak between societies | Low | Severe | RLS + isolation tests; audit log |
+| UPI/gateway fee or rule changes | Medium | Medium | Fee handling per society; adapter for switching gateways |
+| Free tiers change (Supabase, Gemini) | Medium | Low | Paid Supabase from the first society; quotas; credits |
+| Solo-founder capacity | High | High | Narrow v1; parallel build sessions; part-time help at 5 paying |
+| CARTO map tiles now need a key (Civic Mode) | Certain | Low | Switch tiles in Phase 4 |
 
 ---
 
-## 9. Decisions needed from you before Phase 0
+## 11. Open questions for you
 
-1. **Name:** Aangan / Basera / Darwaza / Nivaas / Mohalla / your own idea?
-2. **Team:** solo with Claude Code, or will someone else join (sales/onboarding or a second dev)?
-3. **Company:** have you registered a company yet? (Payments need it.)
-4. **Scope of v1 for the first pilot:** helpdesk + notices + dues (recommended), or do you need the gate module up front because a specific society asked for it?
-5. **Budget:** can you spend about ₹3–5k/month from the pilot onward, plus about ₹10–15k one-time (domain, Play Store, incorporation is extra)?
-6. **Do you already have a pilot society** (your own, family's or a friend's committee)? That changes week 11 a lot.
+1. **Time:** full-time or part-time? (This decides between ~3½ weeks and 7–9 weeks.)
+2. **Company:** started incorporation yet? (Needed for Razorpay and GST; not for v1.)
+3. **First pilot:** do you have a society in mind (your own, family's or a friend's)?
+4. **Budget:** is ~₹1.5 lakh over 6 months workable?
+5. **Languages:** who can review Telugu and Urdu translations?
 
----
+## 12. This week's actions (for you)
 
-## Acceptance (for the whole plan)
-- [ ] Name chosen, domain bought, company registration in progress
-- [ ] Phases 0–4 complete; 2–3 pilot societies live; first real dues collected into a society account
-- [ ] RLS isolation tests, payment idempotency tests and reconciliation tests all green in CI
-- [ ] Staging and production environments separated; every production release passed staging e2e first
-- [ ] Security checklist (3.5) complete; backup restore drill passed
+- [ ] Buy the domain; set up company email.
+- [ ] Create a private GitHub repo and tell me its name so I can push.
+- [ ] Create Supabase projects `aangan-staging` and `aangan-prod` (Mumbai). Put keys in `apps/web/.env.local`, not in chat.
+- [ ] Start Meta Business verification and get a WhatsApp Business number.
+- [ ] Apply for Google for Startups cloud credits.
+- [ ] Start company incorporation and trademark search/filing.
+- [ ] Book 5 committee conversations for this week ([script](specs/operations.md)).
