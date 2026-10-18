@@ -16,13 +16,13 @@ Society management for apartments and gated communities, launching in Hyderabad.
 | Who we sell to first | **Standalone apartments (20–150 flats)**, plus gated communities that keep MyGate for the gate and use Aangan **alongside** it for complaints, dues and money transparency | §1.2, §7 |
 | Gate / visitor management | **Later** (Phase 3, about months 3–4). Once it ships, Aangan can fully replace MyGate | §6 |
 | Pricing | Starter ₹799/building · Essential ₹15/flat · Complete ₹25/flat, + GST; no free-forever plan | §2.1 |
-| Free trial | 30 days, full product, **capped near-zero cost** (about ₹150–300 per society) | §2.1.1 |
+| Free trial | 30 days, free for societies and **₹0 cash cost to you**: free tiers, free WhatsApp windows, no paid channels for trials, enforced in code | §2.1.1, [ADR 0008](adr/0008-free-tier-first.md) |
 | Residents' money | Goes straight to the society; v1 uses direct UPI (link + QR + UTR + bank-statement matching); Razorpay Route later; **Aangan never holds residents' money** | §2.3, [payments.md](specs/payments.md) |
 | Login | WhatsApp "reverse OTP" (free); email and Google as backups; 2FA for anyone handling money | [auth.md](specs/auth.md) |
 | Apps | Web app + **Android app at launch**; **iPhone app by month 3** | §3.1 |
 | Product style | A real working service from day one; no demo mode | §4 |
 | Look | "Courtyard teal" palette, Plus Jakarta Sans, light + dark, WCAG 2.2 AA | [ui-ux.md](specs/ui-ux.md) |
-| Stack | Next.js 16 · Supabase (Mumbai) · Cloud Run (Mumbai) · Gemini through `@aangan/ai` · npm workspaces + Turborepo | §3, [ADRs](adr/README.md) |
+| Stack | Next.js 16 · Supabase (Mumbai, free tier until first payment) · Cloud Run (Mumbai) · Gemini through `@aangan/ai` · npm workspaces + Turborepo | §3, [database.md](specs/database.md), [architecture.md](specs/architecture.md) |
 
 ## Specs
 
@@ -32,6 +32,8 @@ Society management for apartments and gated communities, launching in Hyderabad.
 | [auth.md](specs/auth.md) | Login methods, WhatsApp reverse OTP, sessions, recovery, membership and joining, role × permission matrix |
 | [payments.md](specs/payments.md) | Gateway comparison, resident dues flow, Aangan's subscription billing, ledger, reconciliation, billing support runbook |
 | [ui-ux.md](specs/ui-ux.md) | Design tokens with measured contrast, typography for four scripts, navigation, key flows, accessibility, languages |
+| [database.md](specs/database.md) | Every table and column, RLS policies, triggers, indexes, migrations, seeds, retention, backups, free-tier sizing |
+| [architecture.md](specs/architecture.md) | Code layout and import rules, request lifecycle, errors/logging/config, AI gateway, ₹0 trial guard, notifications, files, jobs, mobile app, i18n, developer workflow |
 | [platform.md](specs/platform.md) | Every other building block a complete service needs, API conventions, performance budgets |
 | [operations.md](specs/operations.md) | Customer discovery, sales pipeline, onboarding, support, releases, testing, monitoring and alerts |
 
@@ -154,29 +156,38 @@ No free-forever plan. Every society gets a **30-day free trial**, then pays. All
 - Incumbents reportedly charge ₹20–25/flat (unofficial).
 - A low list price reads as "won't last" or "they'll sell our data", and leaves no room for discounts.
 
-### 2.1.1 Free trial: 30 days, capped near-zero cost
+### 2.1.1 Free trial: 30 days, free for societies, ₹0 for you
 
 **Why 30 days:**
 - A trial has to cover one committee meeting and one full dues cycle.
 - 14 days is too short for that; 60 days lets committees postpone deciding.
 - The clock starts at **go-live** (10 residents joined), not at signup. Aangan does the setup on day 1 ([operations.md §2](specs/operations.md)).
 
-**What a trial actually costs you (corrected from the earlier "₹0" claim):**
+**How a trial costs you nothing** ([ADR 0008](adr/0008-free-tier-first.md)):
 
-| Item | During the trial | Cost |
+| Cost | ₹0 approach for trials | When you start paying (always from revenue) |
 |---|---|---|
-| Login | WhatsApp reverse OTP: free, because the user sends the first message | ₹0 |
-| Notifications | Push + email + in-app inbox for routine messages. **WhatsApp for the messages that matter** (invoice issued, complaint assigned/fixed, payment confirmed), capped at 2 per flat | ~₹0.115 per message → about ₹100–250 for a 100–400-flat society **[VERIFY rate card]** |
-| AI helpdesk | Gemini on Vertex AI using Google for Startups credits; capped at 2 photo analyses per flat | ₹0 cash while credits last; about ₹20–60 after |
-| Dues | Direct UPI to the society | ₹0 |
-| Hosting, storage | Shared | Small |
-| **Total per trial** | | **About ₹150–300** |
+| Database | Supabase **free tier** (staging + production) + **our own nightly encrypted backups** to R2's free 10 GB | First paying society, or 400 MB / 40k monthly users ([database.md §11](specs/database.md)) |
+| Login | WhatsApp reverse OTP: the resident sends the first message, which is free | Never |
+| WhatsApp alerts | Sent **only inside the free 24-hour window** opened when the resident messages us (e.g. at login). Meta doesn't charge for alerts in that window **[VERIFY]**. Outside it, trials use **push, the in-app inbox and email**. The committee can share notices to their WhatsApp group from their own phone for free | Paid alerts switch on when the society pays |
+| AI helpdesk | Gemini on **Google for Startups credits** only; until credits are approved, trials get **rules-based categorisation** | Paid plans, within quota |
+| Email | Resend free tier (3,000/month), used for login backup and receipts | At ~80% of the free limit |
+| SMS | Not available on trials | Paid add-on only |
+| Hosting, files, cache, monitoring | Free tiers (Cloud Run, Cloudflare, R2, Upstash, Sentry, PostHog, Better Stack) | At 80% of each free limit |
+| Dues | Direct UPI to the society: no gateway, no fee | — |
 
-**Fixed costs that start with the first real society (trial or paid):**
-- **Supabase Pro (about ₹2,100/month)**, because real residents' data needs backups.
-- Domain, email and the Play Store account (§8).
+**Enforced in code, not just intended** ([architecture.md §5.2](specs/architecture.md)):
+- Every call that could cost money passes `spend.check()`, which refuses it for trial societies.
+- Every paid call writes a `cost_event`.
+- A database trigger rejects non-zero costs for trials.
+- A nightly check alerts if any trial shows a cost above ₹0.
+- The platform admin dashboard shows each society's cost this month; for trials it must read ₹0.
 
-One converted 150-flat Essential society (₹2,250/month) covers about 10 trials.
+**Capacity before the first payment:**
+- About **20–25 societies of 100 flats** fit in the free database for a year.
+- Alerts fire at 80% of any limit. If a limit is near before anyone pays, **new trials pause**; nothing is ever billed to you.
+
+**Not per-trial, but still real** (costs of being in business): the domain (~₹1,000/yr), the Play Store account (~₹2,100 one-time), and later the Apple account (~₹8,300/yr), which arrives after revenue.
 
 **Trial end:**
 - Reminders on day 20 and 27, with a usage summary: complaints fixed, dues collected, residents joined.
@@ -233,7 +244,7 @@ Until the company exists, the first invoices can be issued as an individual or s
 | Web app | Next.js 16 (App Router), TypeScript strict | Route groups: `(marketing)`, `(auth)`, `(resident)`, `(committee)`, `(staff)`, `(guard)`, `(platform)`, plus `civic/` |
 | UI | Tailwind v4, shadcn/Radix, Framer Motion, `next-intl` | Tokens in `@aangan/ui` ([ui-ux.md](specs/ui-ux.md)) |
 | **Mobile** | **Capacitor**: Android at launch, iPhone by month 3; the web app is also installable | Same code; native push and camera |
-| Database | Supabase Postgres, Mumbai; Drizzle; SQL migrations in git | RLS everywhere ([ADR 0002](adr/0002-supabase-postgres-mumbai.md)) |
+| Database | Supabase Postgres, Mumbai (free tier until first payment, own nightly backups); Drizzle; SQL migrations in git | [database.md](specs/database.md), [ADR 0002](adr/0002-supabase-postgres-mumbai.md), [ADR 0008](adr/0008-free-tier-first.md) |
 | Auth | Supabase Auth + WhatsApp reverse OTP, email codes, Google, TOTP; passkeys later | [auth.md](specs/auth.md), [ADR 0006](adr/0006-authentication.md) |
 | Files | Cloudflare R2 (private, signed URLs) | Free tier 10 GB |
 | Hosting | Cloud Run, asia-south1, behind Cloudflare | [ADR 0003](adr/0003-cloud-run-hosting.md) |
@@ -246,9 +257,11 @@ Until the company exists, the first invoices can be issued as an individual or s
 | CI/CD | GitHub Actions → Artifact Registry → Cloud Run (staging automatic, production manual) | [operations.md §4](specs/operations.md) |
 
 **Monthly running cost:**
-- About ₹0–500 while building.
-- About ₹3–5k once the first society is live.
+- **₹0 for infrastructure** while building and through trials (free tiers).
+- Paid tiers start with the first paying society and are covered by its fee.
 - Grows slowly with societies (§8).
+
+How the code is organised and how each internal system works: [architecture.md](specs/architecture.md).
 
 ### 3.2 Repository layout (as built in Phase 0)
 
@@ -268,47 +281,24 @@ docs/               this plan, specs/, adr/
 
 One database with a shared schema. Every tenant table has `society_id`, RLS is on for every table, and one `has_permission()` SQL function backs both RLS and server code. CI runs isolation tests for every table. Detail in [security.md](specs/security.md) and [auth.md](specs/auth.md).
 
-### 3.4 Core data model (first pass)
+### 3.4 Data model (summary)
 
-```
-societies(id, name, slug, address, city, geo, plan, settings jsonb, kyc_status, upi_id, created_at)
-blocks(id, society_id, name)
-units(id, society_id, block_id, number, floor, area_sqft, bhk, type)
-profiles(id = auth.users.id, name, phone_encrypted, email, lang, avatar_url)
-memberships(id, society_id, unit_id?, profile_id, relation, roles[], status, approved_by, start_at, end_at)
-staff(id, society_id, profile_id?, name, type, active)
-permissions / role_permissions
-
-ticket_categories(id, society_id?, key, label_i18n, default_assignee_type, sla_minutes)
-tickets(id, society_id, unit_id?, raised_by, area, category_id, title, description, priority, status,
-        ai_confidence, duplicate_of?, assigned_to?, sla_due_at, resolved_at, rating)
-ticket_events(id, ticket_id, actor_id, type, payload jsonb, created_at)        -- immutable timeline
-ticket_media(id, ticket_id, r2_key, kind, width, height)                       -- EXIF stripped
-
-notices + notice_reads · polls + poll_votes(unique poll_id+unit_id) · documents
-
-billing_rules(id, society_id, method, amount_paise, frequency, due_day, late_fee_rule, gst_rule)
-invoices(id, society_id, unit_id, number, period, due_date, status, total_paise)   -- immutable once issued
-invoice_lines · credit_notes
-utr_submissions(id, society_id, unit_id, invoice_id?, utr UNIQUE per society, amount_paise, status)
-bank_statements + statement_lines + statement_matches
-payments(id, society_id, unit_id, method, source, external_id, amount_paise, status, confirmed_by)
-payment_events(id, gateway, event_id UNIQUE, raw jsonb, processed_at)            -- webhook inbox (later)
-ledger_entries(id, society_id, unit_id?, account, debit_paise, credit_paise, ref_type, ref_id, created_at)
-expenses · vendors · virtual_accounts (later)
-
-entitlements · feature_overrides · notification_prefs · inbox_items · notifications(cost_paise)
-idempotency_keys · imports · exports · referrals · support_sessions
-audit_log (append-only) · consents · ai_usage
-platform_subscriptions(id, society_id, plan, units_billed, period_start, period_end, status)
-civic_reports (Civic Mode) · amenities, bookings, visitors, gate_logs, device_registrations (Phase 3)
-```
+Main groups of tables:
+- **Tenancy and people:** societies, blocks, units, profiles, memberships, roles.
+- **Helpdesk:** categories, tickets, events, media.
+- **Communication:** notices, polls, documents.
+- **Billing and ledger:** rules, invoices, credit notes, double-entry ledger.
+- **Payments:** UTR submissions, bank statements and matches, payments, allocations.
+- **Plans and cost control:** entitlements, usage counters, `cost_events`.
+- **Notifications:** inbox, deliveries, WhatsApp windows.
+- **Platform:** audit log, consents, AI usage, imports/exports, subscriptions.
+- Gate tables arrive in Phase 3.
 
 Conventions:
-- `uuid` keys and `timestamptz` timestamps.
-- Indexes on `society_id`.
-- Money in integer paise.
-- Soft deletes only on user-facing records; money tables are never deleted.
+- `uuid` v7 keys, `society_id` on every tenant table, RLS everywhere.
+- Money in integer paise; append-only ledger and audit log.
+
+**Every table, column, constraint, policy, trigger and index:** [database.md](specs/database.md).
 
 ### 3.5 Security (summary)
 
@@ -463,16 +453,16 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 |---|---|---|---|---|---|---|
 | One-time: domain ₹1k, Play ₹2.1k, trademark (2 classes) ~₹9k, incorporation ~₹10–15k, legal documents ~₹15–25k, QR standees ~₹1k | ~₹40–55k | — | — | — | — | — |
 | Apple developer ($99/yr) | — | ~₹8.3k | — | — | — | — |
-| Supabase Pro (from the first live society) | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k |
+| Supabase Pro (from the first **paying** society, about month 2) | ₹0 | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k | ₹2.1k |
 | Company email | ₹0.2k | ₹0.2k | ₹0.2k | ₹0.2k | ₹0.2k | ₹0.2k |
 | Cloud Run, R2, Redis, monitoring (mostly free tiers) | ₹0–0.5k | ₹0.5k | ₹1k | ₹1k | ₹1.5k | ₹2k |
-| WhatsApp messages (trials + paying) | ₹0.5k | ₹1k | ₹2k | ₹3k | ₹4k | ₹5k |
+| WhatsApp messages (**paying societies only**; trials cost ₹0) | ₹0 | ₹0.3k | ₹1k | ₹2k | ₹3k | ₹4k |
 | AI (after credits) | ₹0 | ₹0 | ₹0 | ₹0.5k | ₹1k | ₹1k |
 | CA retainer | — | ₹3k | ₹3k | ₹3k | ₹3k | ₹3k |
 | Part-time onboarding/sales help (from ~5 paying) | — | — | — | ₹10k | ₹12k | ₹15k |
-| **Total** | **~₹45–60k** | **~₹15k** | **~₹8k** | **~₹20k** | **~₹24k** | **~₹28k** |
+| **Total** | **~₹40–55k** (one-time items) | **~₹14k** | **~₹7k** | **~₹19k** | **~₹23k** | **~₹27k** |
 
-**About ₹1.4–1.6 lakh over 6 months**, excluding your own living costs and any hardware for the gate module.
+**About ₹1.3–1.5 lakh over 6 months**, excluding your own living costs and any hardware for the gate module. Month 1 is almost entirely one-time business setup; **trials themselves cost ₹0**, and every running cost after month 1 starts only once a society pays.
 
 ### 8.2 Milestones
 
@@ -514,7 +504,7 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 | iPhone users miss notifications before the iOS app | High (until month 3) | Medium | WhatsApp alerts for key events; iOS app by month 3 |
 | Data leak between societies | Low | Severe | RLS + isolation tests; audit log |
 | UPI/gateway fee or rule changes | Medium | Medium | Fee handling per society; adapter for switching gateways |
-| Free tiers change (Supabase, Gemini) | Medium | Low | Paid Supabase from the first society; quotas; credits |
+| Free tiers change or are hit before the first payment (Supabase, Resend, Meta's free window) | Medium | Medium | Own backups; 80% alerts; pause new trials rather than pay; trials never depend on paid WhatsApp |
 | Solo-founder capacity | High | High | Narrow v1; parallel build sessions; part-time help at 5 paying |
 | CARTO map tiles now need a key (Civic Mode) | Certain | Low | Switch tiles in Phase 4 |
 

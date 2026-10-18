@@ -91,7 +91,7 @@ There are two separate money flows, and they must never mix:
 **Plans:** Starter ₹799/month per building · Essential ₹15/flat/month · Complete ₹25/flat/month · minimum ₹1,999/month on per-flat plans · plus 18% GST. Annual prepay is 10 months for 12. Onboarding fee ₹4,999, waived on annual prepay.
 
 **Lifecycle**
-1. **Trial** for 30 days, full product with caps (plan section 2.1.1). No payment details needed.
+1. **Trial** for 30 days, full product, ₹0 cost to Aangan (plan section 2.1.1, [ADR 0008](../adr/0008-free-tier-first.md)). No payment details needed.
 2. **Convert:**
    - The president or treasurer picks a plan in **Settings → Plan and billing**.
    - A **GST tax invoice** (Aangan's GSTIN, the society's GSTIN if any, SAC code for SaaS **[VERIFY]**) is issued with a payment link and bank details for NEFT.

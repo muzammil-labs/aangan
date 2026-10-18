@@ -1,6 +1,6 @@
 # Platform spec: everything else a complete service needs
 
-Part of the [Aangan plan](../product-plan.md). Security, login, payments, design and operations have their own specs; this file covers the rest of the building blocks and how the app's interfaces are built.
+Part of the [Aangan plan](../product-plan.md). Security, login, payments, design, database, architecture and operations have their own specs; this file is the checklist of the remaining building blocks and the API conventions.
 
 **Legend:** **v1** = before the first society goes live · **v1.x** = within the first 2 months of launch · **Later** = when the need is real.
 
@@ -11,7 +11,7 @@ Part of the [Aangan plan](../product-plan.md). Security, login, payments, design
 | Capability | What it means for Aangan | Tool / approach | When |
 |---|---|---|---|
 | Multi-society data | Every record belongs to a society; one person can belong to several | Postgres + RLS ([security.md](security.md)) | v1 |
-| Notifications | One `notify()` call fans out to push, WhatsApp, email and the in-app inbox, following each person's preferences and quiet hours (10 pm–7 am, except emergencies) | `packages/notify`; FCM, WhatsApp Cloud API, Resend | v1 |
+| Notifications | One `notify()` call fans out to push, WhatsApp, email and the in-app inbox, following each person's preferences and quiet hours (10 pm–7 am, except emergencies). **Trial societies never get paid WhatsApp messages**: only the free 24-hour window, push, inbox and email ([architecture.md §5.3](architecture.md)) | `packages/notify`; FCM, WhatsApp Cloud API, Resend | v1 |
 | Email that arrives | Sending domain with SPF, DKIM and DMARC; separate subdomain for transactional email | Resend + Cloudflare DNS | v1 |
 | In-app inbox | Every notification is also listed in the app, so nothing depends on push alone | Postgres + Supabase Realtime | v1 |
 | File storage | Private buckets, pre-signed uploads, image re-encoding, signed URLs | Cloudflare R2 | v1 |
@@ -88,9 +88,9 @@ Aangan is one Next.js app talking mostly to itself, so most interactions don't n
 - **Rate-limit headers** on every `/api` response.
 - Documented with an OpenAPI file generated from the zod schemas when the first partner API ships.
 
-## 3. Data model additions
+## 3. Data model
 
-On top of the plan's core model (section 3.4), these tables cover the pieces above: `entitlements`, `feature_overrides`, `notification_prefs`, `inbox_items`, `idempotency_keys`, `imports` (with row-level error reports), `exports`, `bank_statements` + `statement_lines` + `statement_matches`, `utr_submissions`, `referrals`, `support_sessions` ("act as" log), `device_registrations` (gate tablets, later).
+Every table behind these capabilities (entitlements, usage and cost tracking, inbox, idempotency keys, imports and exports, bank-statement matching, referrals, support sessions, and the gate tables for later) is specified in [database.md](database.md).
 
 ## 4. Performance budgets
 

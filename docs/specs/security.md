@@ -150,7 +150,7 @@ The step-by-step runbook is in [operations.md](operations.md).
 
 | Target | v1 | After 20 paying societies |
 |---|---|---|
-| Max data loss (RPO) | 24 hours (Supabase daily backups + nightly `pg_dump` to R2) | 5 minutes (Supabase point-in-time recovery add-on) |
+| Max data loss (RPO) | 24 hours: our nightly encrypted `pg_dump` to R2 (the Supabase free tier has no backups; Supabase daily backups are added once on Pro) | 5 minutes (Supabase point-in-time recovery add-on) |
 | Max downtime (RTO) | 4 hours | 1 hour |
 | Restore drill | Monthly, into a scratch project, checking row counts | Monthly |
 | Backup encryption | Encrypted (age) before upload to R2 | Same |

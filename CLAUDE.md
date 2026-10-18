@@ -17,7 +17,7 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
   - `components/civic/`, `lib/civic/` — Civic Mode UI, client state (`localStorage`, no backend) and pure helpers (`lib/civic/analyze-helpers.ts`).
 - `packages/ai` (`@aangan/ai`) — shared Gemini client, model ladder, `withTimeout`, model-output parsing. All model access goes through here.
 - `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
-- `docs/` — product plan and ADRs.
+- `docs/` — product plan (`product-plan.md`), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
 
 ## Commands (from the repo root)
 
