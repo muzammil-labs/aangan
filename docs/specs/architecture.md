@@ -200,7 +200,7 @@ Supabase Realtime channels per society, subscribed only for rows the user can re
   - In-app account deletion (5.1.1(v)) plus the web deletion page.
   - An accurate Play Data safety form.
 - **Launch order:**
-  - The installable web app ships on day 18.
+  - The installable web app ships on day 7 ([one-week-build.md](../one-week-build.md)).
   - Android goes through a Play **organisation** account (D-U-N-S), or a 12-tester, 14-day closed test on a personal account.
   - iPhone ships in month 3.
 - **Deep links:** `https://<domain>/t/<ticket>` and `/i/<invoice>` open in the app when installed (App Links / Universal Links), otherwise in the browser.

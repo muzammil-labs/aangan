@@ -28,3 +28,7 @@ The plan promised an Android app on the Play Store on launch day (about day 18).
 - **The D-U-N-S number and an organisation account become paperwork items in week 1–2** (after incorporation).
 - The iPhone app needs a little native work beyond wrapping; it's budgeted in Phase 2.
 - Details: [specs/auth.md §11](../specs/auth.md), [specs/architecture.md §6](../specs/architecture.md), [specs/platform.md](../specs/platform.md).
+
+## Update (2026-10-19)
+The build was condensed to one week ([one-week-build.md](../one-week-build.md)). The installable web app now launches on **day 7**, the Android listing moves to **week 2**, and the iPhone app stays at month 3. The rest of this decision is unchanged.
+

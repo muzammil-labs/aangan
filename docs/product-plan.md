@@ -2,9 +2,9 @@
 
 Society management for apartments and gated communities, launching in Hyderabad. Built on the CivicPulse MVP, which lives on as **Civic Mode**.
 
-**Status:** Approved by the founder. Phase 0 is done (commit `f592a38`). Next: Phase 1, the v1 build (section 6.1), with customer discovery running alongside it.
+**Status:** Approved by the founder. Phase 0 is done (commit `f592a38`). Next: Phase 1, **the one-week v1 build** ([one-week-build.md](one-week-build.md)), with customer discovery running alongside it.
 **Last updated:** 2026-10-19
-**Timeline:** first real society live in about **3½ weeks if you work full-time** (7–9 weeks part-time). The full product, including the gate module and accounting, takes about 6 months.
+**Timeline:** first real society live on **day 7** of a full-time week with Claude (about 3 weeks part-time). The rest of v1 follows in weeks 2–4; the full product, including the gate module and accounting, takes about 6 months.
 
 > Money, legal and tax items are marked **[VERIFY]**. Rates and rules change; confirm with a Chartered Accountant (CA), a lawyer and each vendor's current rate card before you commit. This plan is not legal or financial advice.
 
@@ -18,8 +18,8 @@ Society management for apartments and gated communities, launching in Hyderabad.
 | Pricing | Starter ₹799/building · Essential ₹15/flat · Complete ₹25/flat, + GST; no free-forever plan | §2.1 |
 | Free trial | 30 days, free for societies and **₹0 cash cost to you**: free tiers, free WhatsApp windows, no paid channels for trials, enforced in code | §2.1.1, [ADR 0008](adr/0008-free-tier-first.md) |
 | Residents' money | Goes straight to the society; v1 uses direct UPI (link + QR + UTR + bank-statement matching); Razorpay Route later; **Aangan never holds residents' money** | §2.3, [payments.md](specs/payments.md) |
-| Login | WhatsApp "reverse OTP" (free), email code or Google as **equal choices**; Sign in with Apple on iPhone; 2FA for anyone handling money | [auth.md](specs/auth.md) |
-| Apps | **Launch day = installable web app**; Android on the Play Store about days 18–25 (organisation account, or 12-tester closed test); **iPhone by month 3** with Sign in with Apple and native features | §6.1, [ADR 0009](adr/0009-launch-channels-and-store-rules.md) |
+| Login | Week 1: **email code + Google**. Week 2: WhatsApp "reverse OTP" added as an equal choice once Meta approves. Sign in with Apple on iPhone; 2FA for anyone handling money (week 3) | [auth.md](specs/auth.md), [one-week-build.md](one-week-build.md) |
+| Apps | **Launch day = installable web app**; Android on the Play Store in week 2 (organisation account, or 12-tester closed test); **iPhone by month 3** with Sign in with Apple and native features | §6.1, [ADR 0009](adr/0009-launch-channels-and-store-rules.md) |
 | Society's UPI ID | Must be the society's **business UPI ID / bank QR on its current account**, tested from GPay, PhonePe and Paytm at onboarding | §2.3, [payments.md](specs/payments.md) |
 | Product style | A real working service from day one; no demo mode | §4 |
 | Look | "Courtyard teal" palette, Plus Jakarta Sans, light + dark, WCAG 2.2 AA | [ui-ux.md](specs/ui-ux.md) |
@@ -253,7 +253,7 @@ Until the company exists, the first invoices can be issued as an individual or s
 |---|---|---|
 | Web app | Next.js 16 (App Router), TypeScript strict | Route groups: `(marketing)`, `(auth)`, `(resident)`, `(committee)`, `(staff)`, `(guard)`, `(platform)`, plus `civic/` |
 | UI | Tailwind v4, shadcn/Radix, Framer Motion, `next-intl` | Tokens in `@aangan/ui` ([ui-ux.md](specs/ui-ux.md)) |
-| **Mobile** | **Installable web app on launch day**; **Capacitor** Android about days 18–25, iPhone by month 3 ([ADR 0009](adr/0009-launch-channels-and-store-rules.md)) | Same code; native push, camera, biometric unlock |
+| **Mobile** | **Installable web app on launch day**; **Capacitor** Android in week 2, iPhone by month 3 ([ADR 0009](adr/0009-launch-channels-and-store-rules.md)) | Same code; native push, camera, biometric unlock |
 | Database | Supabase Postgres, Mumbai (free tier until first payment, own nightly backups); Drizzle; SQL migrations in git | [database.md](specs/database.md), [ADR 0002](adr/0002-supabase-postgres-mumbai.md), [ADR 0008](adr/0008-free-tier-first.md) |
 | Auth | Supabase Auth + WhatsApp reverse OTP, email codes, Google, TOTP; passkeys later | [auth.md](specs/auth.md), [ADR 0006](adr/0006-authentication.md) |
 | Files | Cloudflare R2 (private, signed URLs) | Free tier 10 GB |
@@ -372,41 +372,43 @@ Full spec: [ui-ux.md](specs/ui-ux.md).
 
 ## 6. Roadmap
 
-### 6.1 Phase 1: v1, the first real society
+### 6.1 Phase 1: v1 in one week
 
-**v1 scope (option a: alongside MyGate, standalone apartments first):**
-- **Society setup:** flat import, invite QR, join with approval, membership.
-- **Login:** WhatsApp reverse OTP, email, Google, 2FA for money roles.
-- **AI helpdesk:** assignment, deadlines, photo proof, rating.
-- **Notices, polls, documents.**
-- **Billing:** invoices, UPI link + QR, UTR submission, **bank-statement matching**, offline entries with maker-checker, receipts, defaulter list, transparency page.
-- **Platform admin:** trials, entitlements, caps, billing state.
-- **Migration and money basics:** opening balances per flat, billing heads with split methods, corpus/sinking funds, joint owners.
-- **Society UPI check:** business UPI ID required, with a ₹1 test from GPay, PhonePe and Paytm at onboarding.
-- **NRI owners:** international phone numbers, a caretaker role, reminders in their time zone.
-- **Languages:** English + Telugu.
-- **Apps:** the **installable web app is the launch vehicle on day 18**. The Android app (Capacitor) follows on the Play Store about days 18–25 ([ADR 0009](adr/0009-launch-channels-and-store-rules.md)).
-- **Email:** Resend as the login and receipt email provider from day 1 (Supabase's built-in sender allows only 2 emails an hour).
-- **Security essentials from [security.md §8](specs/security.md)**, monitoring, backups and the legal pages.
+The checklist, with the day-by-day table and the "done when" test for each day, is **[one-week-build.md](one-week-build.md)**. In short:
 
-| Working days (full-time) | Build | You, in parallel |
-|---|---|---|
-| 1–3 | Supabase staging + production; schema; RLS + isolation tests; login (email + Google first, WhatsApp as soon as Meta approves) | Domain, company email, Meta verification, start incorporation; **first discovery conversations** |
-| 4–7 | Society setup wizard, flat import, invite QR, join/approval, roles, app shells (resident tabs, committee sidebar, platform admin), Telugu catalogue | 5+ discovery conversations; collect a pilot's flat list and UPI ID |
-| 8–13 | Built in parallel sessions: (a) AI helpdesk; (b) notices + polls + documents; (c) billing + UPI + UTR + bank-statement matching + receipts | 5+ more conversations; proposal template; Privacy/Terms/DPA drafts |
-| 14–16 | Join everything up; notification fan-out; trial and entitlements; Android build; Play Store internal testing | Play Store listing; translations reviewed |
-| 17–18 | Security pass (ZAP + checklist), backup restore drill, monitoring, end-to-end suite on staging → **go live with the first pilot society** | Onboarding call; QR standee; **2 signed pilot letters** |
+- **Goal:** one real pilot society live on day 7. Residents join, raise complaints and pay dues by UPI; the treasurer confirms and receipts go out.
+- **Week 1 scope:**
+  - email + Google login
+  - society setup with Excel import of flats **and opening balances**, invite QR, join approval
+  - complaints with photos (keyword categories; AI behind a switch until credits arrive)
+  - notices with a "Share to WhatsApp group" button
+  - dues: billing rule, invoices, double-entry ledger, UPI link + QR to the society's business UPI, UTR submission, treasurer confirmation, receipts, defaulter list
+  - in-app inbox + email
+  - row-level security with isolation tests, legal pages and consent, Sentry, nightly backups with a restore test
+  - the installable web app on staging + production
+- **Never cut:** isolation between societies, backups, correct money records. If a prerequisite is late, launch slips a day instead.
+- **Prerequisites from you before day 1:**
+  - GitHub repo
+  - two Supabase projects
+  - domain + Resend
+  - Google Cloud project with billing enabled
+  - Google sign-in client
+  - the pilot's flat list, opening balances and business UPI ID
+- **Weeks 2–4** add the rest of v1 in this order (details in [one-week-build.md](one-week-build.md)):
+  - **Week 2:** WhatsApp login and alerts, bank-statement matching, Telugu, polls/documents, offline entries with a second approver, Android app.
+  - **Week 3:** staff logins, complaint deadlines, trial automation, billing heads and funds, joint/NRI owners and caretakers, AI on.
+  - **Week 4:** Razorpay, Hindi/Urdu, analytics and status page, DPDP self-service.
+- **Assumes full-time work with Claude.** Part-time, the same scope takes about 3 weeks.
 
-**Part-time:** the same steps take about **7–9 weeks**. Parallel sessions help with code, not with conversations or approvals.
+**Store timing:**
+- The installable web app is the launch vehicle on day 7.
+- **Android:** on a Play **organisation** account (needs the company's D-U-N-S number), only the 1–3 day review applies. On a personal account, a **12-tester, 14-day closed test** comes first, so start it during week 1 with pilot residents.
+- **iPhone:** by month 3 ([ADR 0009](adr/0009-launch-channels-and-store-rules.md)).
 
 **What could slow it down:**
-- **Meta verification:** email and Google login are equal options from day 1, so it doesn't block launch.
-- **Play Store:**
-  - With an organisation account (needs the company's D-U-N-S number), only the 1–3 day review applies.
-  - With a personal account, Google requires a **closed test with 12 testers for 14 days**, so start it on day 4 with pilot residents.
-  - The web app launches on day 18 either way.
-- **WhatsApp login:** Meta restricts sending login codes to +91 numbers, and the user-sends-the-code design isn't officially documented. Test it in week 1.
-- **Finding the first pilot society:** start conversations on day 1.
+- Prerequisites arriving late.
+- A messy pilot spreadsheet.
+- WhatsApp login waiting on Meta. It isn't in week 1, so it can't block launch.
 
 ### 6.2 Phases after v1
 
@@ -492,7 +494,7 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 | By | Target |
 |---|---|
 | End of week 2 | 15 discovery conversations; 2 pilot letters |
-| Day 18 (full-time) | First society live |
+| Day 7 (full-time) | First society live ([one-week-build.md](one-week-build.md)) |
 | Month 2 | 3 societies live; first 2 paying |
 | Month 3 | 5–8 paying; iPhone app; Razorpay Route live |
 | Month 4 | Gate module live; first gated community fully on Aangan |
@@ -542,13 +544,15 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 
 ## 11. Open questions for you
 
-1. **Time:** full-time or part-time? (This decides between ~3½ weeks and 7–9 weeks.)
+1. **Time:** full-time or part-time? (This decides between a 1-week and a ~3-week v1.)
 2. **Company:** started incorporation yet? (Needed for Razorpay and GST; not for v1.)
 3. **First pilot:** do you have a society in mind (your own, family's or a friend's)?
 4. **Budget:** is ~₹1.5 lakh over 6 months workable?
 5. **Languages:** who can review Telugu and Urdu translations?
 
 ## 12. This week's actions (for you)
+
+The prerequisites for day 1 are listed in [one-week-build.md](one-week-build.md#before-day-1-from-you). Also:
 
 - [ ] Buy the domain; set up company email.
 - [ ] Create a private GitHub repo and tell me its name so I can push.
