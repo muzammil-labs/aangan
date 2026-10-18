@@ -18,8 +18,9 @@ Society management for apartments and gated communities, launching in Hyderabad.
 | Pricing | Starter ₹799/building · Essential ₹15/flat · Complete ₹25/flat, + GST; no free-forever plan | §2.1 |
 | Free trial | 30 days, free for societies and **₹0 cash cost to you**: free tiers, free WhatsApp windows, no paid channels for trials, enforced in code | §2.1.1, [ADR 0008](adr/0008-free-tier-first.md) |
 | Residents' money | Goes straight to the society; v1 uses direct UPI (link + QR + UTR + bank-statement matching); Razorpay Route later; **Aangan never holds residents' money** | §2.3, [payments.md](specs/payments.md) |
-| Login | WhatsApp "reverse OTP" (free); email and Google as backups; 2FA for anyone handling money | [auth.md](specs/auth.md) |
-| Apps | Web app + **Android app at launch**; **iPhone app by month 3** | §3.1 |
+| Login | WhatsApp "reverse OTP" (free), email code or Google as **equal choices**; Sign in with Apple on iPhone; 2FA for anyone handling money | [auth.md](specs/auth.md) |
+| Apps | **Launch day = installable web app**; Android on the Play Store about days 18–25 (organisation account, or 12-tester closed test); **iPhone by month 3** with Sign in with Apple and native features | §6.1, [ADR 0009](adr/0009-launch-channels-and-store-rules.md) |
+| Society's UPI ID | Must be the society's **business UPI ID / bank QR on its current account**, tested from GPay, PhonePe and Paytm at onboarding | §2.3, [payments.md](specs/payments.md) |
 | Product style | A real working service from day one; no demo mode | §4 |
 | Look | "Courtyard teal" palette, Plus Jakarta Sans, light + dark, WCAG 2.2 AA | [ui-ux.md](specs/ui-ux.md) |
 | Stack | Next.js 16 · Supabase (Mumbai, free tier until first payment) · Cloud Run (Mumbai) · Gemini through `@aangan/ai` · npm workspaces + Turborepo | §3, [database.md](specs/database.md), [architecture.md](specs/architecture.md) |
@@ -64,6 +65,7 @@ A Next.js 16 hackathon app for reporting road issues: a 4-step Gemini chain (cla
 **Before buying the domain or printing anything:**
 1. Search the IP India trademark registry (classes 9 and 42), then **file** the trademark.
 2. Check the `.in`/`.com` domains (or `getaangan.in`, `aangan.app`), the Play Store and the social handles.
+3. **Known clash:** an unrelated iPhone app called "Aangan — Home Manager" (household-staff manager) exists. Use the store name **"Aangan: Society Manager"**, and have the trademark search cover classes 9 and 42 before printing anything.
 
 ### 1.2 Positioning
 
@@ -85,6 +87,7 @@ A Next.js 16 hackathon app for reporting road issues: a 4-step Gemini chain (cla
 3. **Built around WhatsApp.** Login, alerts and pay links all work without "learning a new app".
 4. **Local languages,** including Urdu (right-to-left), which competitors do poorly.
 5. **No ads and no data selling,** written into the contract, and **the society owns its data** and can export it any time.
+6. **No convenience fee on UPI dues.** Residents pay the society directly, so there's nothing to add on top. MyGate users complain about in-app payment fees.
 
 | Incumbent | Strength | Weakness Aangan exploits |
 |---|---|---|
@@ -110,7 +113,7 @@ Residents (owners, tenants, family), committee (president, secretary, treasurer,
 | 4 | Notices | Read receipts, WhatsApp/push/email, attachments, emergency broadcast | All | v1 |
 | 5 | Polls / AGM e-voting | One vote per flat, anonymous or named / quorum tracking, results PDF | All / C | v1 / 3 |
 | 6 | Documents | Bylaws, minutes, NOCs, audit reports, access by role | All | v1 |
-| 7 | **Maintenance billing** | Billing rules (flat / per sq ft / per BHK / custom), invoice runs, one-off charges, late fees, GST where applicable, credit notes, advance credit, PDF invoices | E | v1 |
+| 7 | **Maintenance billing** | **Billing heads**, each with its own split (by area, equal per flat, by usage); itemised invoices; one-off assessments; contingency %; **corpus and sinking funds as separate accounts**; late fees; GST where applicable; credit notes; advance credit; **opening balances imported per flat**; joint owners and who receives the bill | E | v1 |
 | 8 | **Dues collection** | v1: UPI link + QR to the society, UTR check, bank-statement matching, offline entries with maker-checker, receipts. Later: Razorpay Route + per-flat virtual accounts | E | v1 / 2 |
 | 9 | Transparency page | Collections, spending by category, corpus balance, complaint performance | E | v1 |
 | 10 | Defaulter list and reminders | Ageing buckets, polite reminders, committee view | E | v1 |
@@ -124,6 +127,12 @@ Residents (owners, tenants, family), committee (president, secretary, treasurer,
 | 18 | Civic Mode | Outside-the-gate reports, map, GHMC-ready complaint export | All | 4 |
 | 19 | Analytics | Collection %, ageing, complaint deadlines, engagement; platform usage and cost | E/C | v1 → 4 |
 | 20 | Platform admin | Societies, plans, trials, billing state, feature flags, audited "act as", usage and cost | — | v1 |
+| 21 | Usage charges | Water-tanker cost sharing, water-meter readings, generator/electricity usage (Excel import or staff entry) | E | 2 |
+| 22 | Move-in / move-out | Tenant documents, lease dates, NOC, police-verification checklist, owner-initiated tenant onboarding | E | 2 |
+| 23 | Parking and vehicles | Slot allocation, vehicle register, visitor parking rules | E | 2 |
+| 24 | Elections and governance | Committee elections (nominations, voting, results), bye-law settings, minutes and members registers, annual filings **[VERIFY with lawyer]** | C | 3 |
+| 25 | Asset register | Lifts, pumps, generator and other assets with purchase and warranty details, linked to AMC renewals | C | 4 |
+| 26 | NRI owners and caretakers | International phone numbers, reminders in the owner's time zone, a caretaker role for a relative who manages the flat | All | v1 |
 
 ---
 
@@ -185,6 +194,7 @@ No free-forever plan. Every society gets a **30-day free trial**, then pays. All
 
 **Capacity before the first payment:**
 - About **20–25 societies of 100 flats** fit in the free database for a year.
+- Other free limits also cap how many trials can run at once: 200 simultaneous live connections, 50k monthly users, 500k background-function runs and 500k Redis commands a month. All are in the capacity table in [database.md §12](specs/database.md).
 - Alerts fire at 80% of any limit. If a limit is near before anyone pays, **new trials pause**; nothing is ever billed to you.
 
 **Not per-trial, but still real** (costs of being in business): the domain (~₹1,000/yr), the Play Store account (~₹2,100 one-time), and later the Apple account (~₹8,300/yr), which arrives after revenue.
@@ -210,7 +220,7 @@ Payment-gateway fees are paid by the society or the resident, never by Aangan ([
 ### 2.3 Residents' money (summary)
 
 - **Rule: Aangan never holds residents' money.** Holding it would make Aangan a payment aggregator, which needs RBI authorisation **[VERIFY]**.
-- **v1:** each invoice has a UPI link and a QR code to the **society's own UPI ID**. The resident enters the UTR, and the treasurer uploads the bank statement for automatic matching (with UTR-reuse and fake-screenshot guards) and confirms in one tap. No gateway, no fees, no approval wait.
+- **v1:** each invoice has a UPI link and a QR code to the **society's own business UPI ID** (the bank-issued QR on its current account, never a committee member's personal UPI). NPCI ended UPI "collect" requests (person-to-person in Oct 2025, merchants from Feb 2026), so link + QR is the supported way to be paid. The resident enters the UTR, and the treasurer uploads the bank statement for automatic matching (with UTR-reuse and fake-screenshot guards) and confirms in one tap. No gateway, no fees, no approval wait.
 - **Later:** Razorpay **Route** (the society as a KYC'd linked account) and **Smart Collect** (a virtual account per flat) for fully automatic matching. Cashfree is the backup, behind a swappable adapter.
 - The ledger is double-entry, in integer paise, and append-only. Invoices are never edited; mistakes are fixed with credit notes.
 
@@ -226,7 +236,7 @@ Full detail: [payments.md](specs/payments.md).
 | **Trademark filing** (classes 9 and 42) | Protects the name | Month 1 |
 | Meta Business verification + WhatsApp Business number | Login and notifications | Week 1 (can take days to 2 weeks) |
 | Google for Startups credits; DPIIT Startup India; T-Hub | Free infrastructure, credibility, introductions | Month 1–2 |
-| Google Play account (one-time) / Apple developer ($99/yr) | Publish the apps | Week 2 / Month 2 |
+| **D-U-N-S number** (free, from Dun & Bradstreet) → Google Play **organisation** account (exempt from the 12-tester rule) and Apple organisation account ($99/yr) | Publish the apps under the company | D-U-N-S right after incorporation (takes ~1–2 weeks); Play as soon as it arrives; Apple by month 2 |
 | Privacy Policy, Terms of Service (with uptime and data-ownership clauses), Data Processing Agreement, Refund Policy, Grievance Officer page | DPDP; gateways require them | Before the first society goes live |
 | CA (books, GST, TDS) and a lawyer (one-time document review) | Compliance | From incorporation |
 | TRAI DLT registration | Only if a society insists on SMS | If needed |
@@ -243,7 +253,7 @@ Until the company exists, the first invoices can be issued as an individual or s
 |---|---|---|
 | Web app | Next.js 16 (App Router), TypeScript strict | Route groups: `(marketing)`, `(auth)`, `(resident)`, `(committee)`, `(staff)`, `(guard)`, `(platform)`, plus `civic/` |
 | UI | Tailwind v4, shadcn/Radix, Framer Motion, `next-intl` | Tokens in `@aangan/ui` ([ui-ux.md](specs/ui-ux.md)) |
-| **Mobile** | **Capacitor**: Android at launch, iPhone by month 3; the web app is also installable | Same code; native push and camera |
+| **Mobile** | **Installable web app on launch day**; **Capacitor** Android about days 18–25, iPhone by month 3 ([ADR 0009](adr/0009-launch-channels-and-store-rules.md)) | Same code; native push, camera, biometric unlock |
 | Database | Supabase Postgres, Mumbai (free tier until first payment, own nightly backups); Drizzle; SQL migrations in git | [database.md](specs/database.md), [ADR 0002](adr/0002-supabase-postgres-mumbai.md), [ADR 0008](adr/0008-free-tier-first.md) |
 | Auth | Supabase Auth + WhatsApp reverse OTP, email codes, Google, TOTP; passkeys later | [auth.md](specs/auth.md), [ADR 0006](adr/0006-authentication.md) |
 | Files | Cloudflare R2 (private, signed URLs) | Free tier 10 GB |
@@ -293,6 +303,7 @@ Main groups of tables:
 - **Notifications:** inbox, deliveries, WhatsApp windows.
 - **Platform:** audit log, consents, AI usage, imports/exports, subscriptions.
 - Gate tables arrive in Phase 3.
+- Added after research: opening balances, billing heads and funds, meter readings, parking, move requests, terms acceptances; elections tables in Phase 3.
 
 Conventions:
 - `uuid` v7 keys, `society_id` on every tenant table, RLS everywhere.
@@ -312,6 +323,7 @@ Conventions:
 - DPDP roles: the society is the Data Fiduciary and Aangan the Data Processor.
 - CERT-In 6-hour reporting.
 - Nightly encrypted backups with monthly restore drills.
+- **DPDP timeline:** the Rules were notified on 13 Nov 2025; the main obligations (notice, consent, security, breach reporting, rights, retention, children) apply from **13 May 2027** and cover processors like Aangan. Aangan is compliant from launch, which is also a sales point, since competitors advertise DPDP compliance.
 
 Full spec: [security.md](specs/security.md).
 
@@ -369,8 +381,12 @@ Full spec: [ui-ux.md](specs/ui-ux.md).
 - **Notices, polls, documents.**
 - **Billing:** invoices, UPI link + QR, UTR submission, **bank-statement matching**, offline entries with maker-checker, receipts, defaulter list, transparency page.
 - **Platform admin:** trials, entitlements, caps, billing state.
+- **Migration and money basics:** opening balances per flat, billing heads with split methods, corpus/sinking funds, joint owners.
+- **Society UPI check:** business UPI ID required, with a ₹1 test from GPay, PhonePe and Paytm at onboarding.
+- **NRI owners:** international phone numbers, a caretaker role, reminders in their time zone.
 - **Languages:** English + Telugu.
-- **Apps:** web app (installable) + **Android app (Capacitor)** on the Play Store.
+- **Apps:** the **installable web app is the launch vehicle on day 18**. The Android app (Capacitor) follows on the Play Store about days 18–25 ([ADR 0009](adr/0009-launch-channels-and-store-rules.md)).
+- **Email:** Resend as the login and receipt email provider from day 1 (Supabase's built-in sender allows only 2 emails an hour).
 - **Security essentials from [security.md §8](specs/security.md)**, monitoring, backups and the legal pages.
 
 | Working days (full-time) | Build | You, in parallel |
@@ -383,15 +399,22 @@ Full spec: [ui-ux.md](specs/ui-ux.md).
 
 **Part-time:** the same steps take about **7–9 weeks**. Parallel sessions help with code, not with conversations or approvals.
 
-**What could slow it down:** Meta verification (email/Google login covers the gap), Play Store review (1–3 days), and finding the first pilot society (start conversations on day 1).
+**What could slow it down:**
+- **Meta verification:** email and Google login are equal options from day 1, so it doesn't block launch.
+- **Play Store:**
+  - With an organisation account (needs the company's D-U-N-S number), only the 1–3 day review applies.
+  - With a personal account, Google requires a **closed test with 12 testers for 14 days**, so start it on day 4 with pilot residents.
+  - The web app launches on day 18 either way.
+- **WhatsApp login:** Meta restricts sending login codes to +91 numbers, and the user-sends-the-code design isn't officially documented. Test it in week 1.
+- **Finding the first pilot society:** start conversations on day 1.
 
 ### 6.2 Phases after v1
 
 | Phase | When (full-time) | Scope |
 |---|---|---|
-| **2: v1.x** | Weeks 5–10 | Hindi + Urdu (RTL); offline mode; vendor signed links; referral programme; Aangan's own subscription billing automated; **Razorpay Route + Smart Collect** once company KYC is done; **iPhone app** (month 3); external feedback fixes |
-| **3: Gate module** | Months 3–4 | Guard tablet app (offline), visitor pre-approval, deliveries, daily help, parcels, vehicle log, SOS, amenities, staff attendance, AGM e-voting. **Now Aangan can replace MyGate** and sell to gated communities, builders and FM companies |
-| **4: Money and Civic** | Months 4–6 | Expenses with approvals, bank reconciliation, income/expense reports, Tally export, auditor login; vendors and AMC renewals; FM multi-society console; **Civic Mode relaunch** (new map tiles, shared AI engine, GHMC-ready export) |
+| **2: v1.x** | Weeks 5–10 | Usage charges from meter readings (water tankers, generator, electricity); move-in/move-out with tenant documents, NOC and police-verification checklist; parking slots and vehicles; Hindi + Urdu (RTL); offline mode; vendor signed links; referral programme; Aangan's own subscription billing automated; **Razorpay Route + Smart Collect** once company KYC is done; **iPhone app** (month 3, with Sign in with Apple, in-app account deletion and native features per [ADR 0009](adr/0009-launch-channels-and-store-rules.md)); external feedback fixes |
+| **3: Gate module** | Months 3–4 | Guard tablet app (offline), visitor pre-approval, deliveries, daily help, parcels, vehicle log, SOS, amenities, staff attendance, AGM e-voting, **committee elections and governance** (bye-law settings, minutes and members registers under the Telangana Apartments Act 1987 **[VERIFY with lawyer]**). **Now Aangan can replace MyGate** and sell to gated communities, builders and FM companies |
+| **4: Money and Civic** | Months 4–6 | Asset register linked to AMC renewals; DPDP readiness review (month 6); expenses with approvals, bank reconciliation, income/expense reports, Tally export, auditor login; vendors and AMC renewals; FM multi-society console; **Civic Mode relaunch** (new map tiles, shared AI engine, GHMC-ready export) |
 | **5: Growth** | Month 7+ | WhatsApp bot, AI health reports, predictive maintenance, community features, vendor marketplace (commission), IoT (water-tank sensors, lifts), next city: Bengaluru → Pune → Chennai |
 
 ---
@@ -420,7 +443,7 @@ Talk to **15 committees in the first 2 weeks**, while v1 is being built: script,
 - **Founder-led:**
   - Visit committees in person and show the live app on a phone in Telugu.
   - Start the trial in the meeting; set-up is done for them.
-- **Offer:** 30-day trial, free data migration, lobby QR standee, founding-society pricing for the first 10.
+- **Offer:** 30-day trial, free data migration (including opening balances), **no convenience fees on UPI dues**, lobby QR standee, founding-society pricing for the first 10.
 - **Proof:** after 3 societies, case studies with numbers ("dues on time 62% → 91%", "complaints closed 4.1 → 1.3 days").
 - **Referral:** 2 months free per referred society that pays.
 - **Content:** Telugu/English reels and posts on running an RWA, GST on maintenance, handling defaulters.
@@ -504,8 +527,15 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 | iPhone users miss notifications before the iOS app | High (until month 3) | Medium | WhatsApp alerts for key events; iOS app by month 3 |
 | Data leak between societies | Low | Severe | RLS + isolation tests; audit log |
 | UPI/gateway fee or rule changes | Medium | Medium | Fee handling per society; adapter for switching gateways |
-| Free tiers change or are hit before the first payment (Supabase, Resend, Meta's free window) | Medium | Medium | Own backups; 80% alerts; pause new trials rather than pay; trials never depend on paid WhatsApp |
+| Free tiers change or are hit before the first payment (Supabase database, live connections, monthly users and functions; Upstash; Resend; Meta's free window) | Medium | Medium | Own backups; 80% alerts; pause new trials rather than pay; trials never depend on paid WhatsApp |
 | Solo-founder capacity | High | High | Narrow v1; parallel build sessions; part-time help at 5 paying |
+| Play Store's 12-tester / 14-day rule for personal accounts | High (if no organisation account) | Medium | Organisation account via D-U-N-S; otherwise start the closed test on day 4; the web app launches regardless |
+| Supabase free-tier email (2/hour) and live-connection (200) limits | Certain | High if ignored | Resend for email from day 1; live updates only on active screens, polling fallback |
+| WhatsApp reverse-OTP login blocked or changed by Meta | Medium | Medium | Email and Google are equal options from day 1; paid SMS only for paying societies |
+| Residents pay to a personal UPI ID, or UPI apps limit payments | Medium | High | Business UPI ID required; ₹1 test from three apps at onboarding |
+| iPhone app rejected (wrapper, missing Sign in with Apple, no deletion) | Medium | Medium | Native features, Sign in with Apple, in-app deletion before submission (ADR 0009) |
+| Name clash with an existing "Aangan" app | Medium | Medium | Trademark search and filing in week 1; store name "Aangan: Society Manager" |
+| Wrong balances because existing arrears weren't imported | High (without the import) | High | Opening-balance import, checked with the treasurer before go-live |
 | CARTO map tiles now need a key (Civic Mode) | Certain | Low | Switch tiles in Phase 4 |
 
 ---
@@ -526,4 +556,8 @@ Fewer than 2 of the first 5 trials converting within 90 days, fewer than 40% of 
 - [ ] Start Meta Business verification and get a WhatsApp Business number.
 - [ ] Apply for Google for Startups cloud credits.
 - [ ] Start company incorporation and trademark search/filing.
+- [ ] Check classes 9 and 42 for "Aangan" (an unrelated "Aangan — Home Manager" iPhone app exists).
+- [ ] Request a free **D-U-N-S number** as soon as the company is registered (needed for organisation app-store accounts).
+- [ ] Line up **12+ pilot residents** willing to be Play Store testers, in case the personal-account route is needed.
+- [ ] Ask the pilot society for its **business UPI ID / bank QR** and its **current dues and advances per flat**.
 - [ ] Book 5 committee conversations for this week ([script](specs/operations.md)).

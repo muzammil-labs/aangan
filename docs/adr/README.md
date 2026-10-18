@@ -12,3 +12,4 @@ One file per decision that is expensive to reverse. Each records the context, th
 | [0006](0006-authentication.md) | WhatsApp reverse OTP login; 2FA for money roles | Accepted |
 | [0007](0007-payment-gateway.md) | Razorpay primary, Cashfree backup, behind a gateway adapter | Accepted |
 | [0008](0008-free-tier-first.md) | Free tiers first, upgrades paid by revenue; ₹0 trials enforced in code | Accepted |
+| [0009](0009-launch-channels-and-store-rules.md) | Launch through the installable web app; store listings follow and meet Play/Apple rules | Accepted |

@@ -67,7 +67,9 @@ Available in English and Telugu.
 | Step | Who | Time |
 |---|---|---|
 | 1. Signed trial request (WhatsApp/email is fine) | President | — |
-| 2. Collect the flat list (Excel template), society UPI ID, committee contacts | Aangan | Day 0 |
+| 2. Collect the flat list and **opening balances** (dues/advances per flat), the society's **business UPI ID / bank QR**, billing heads and funds, committee contacts | Aangan | Day 0 |
+| 2b. ₹1 test payments from GPay, PhonePe and Paytm to the society UPI ID; confirm they reach the society's current account | Aangan + treasurer | Day 0 |
+| 2c. Treasurer signs off the imported opening balances in the app | Treasurer | Day 1 |
 | 3. Import flats; set up the committee accounts and roles; billing rule; complaint categories and staff | Aangan | Day 0–1 |
 | 4. 45-minute onboarding call with the committee: approvals, posting a notice, raising and closing a complaint, issuing the first invoice, uploading a bank statement | Aangan + committee | Day 1 |
 | 5. Lobby QR standee (A4, English + Telugu) + WhatsApp invite message for the residents' group | Aangan prints, committee posts | Day 1–2 |
@@ -114,6 +116,10 @@ Release:       "Promote" workflow (manual) → migrations on production → depl
 - **Configuration** is validated with zod at startup; the server refuses to start on a missing or bad variable.
 - **Releases** go out Monday to Thursday, before 4 pm, never before a holiday, so problems are found while someone is watching.
 - Every release has a short changelog entry; user-facing changes go in an in-app "What's new".
+- **App stores:**
+  - Android builds go to the Play internal or closed track first; the store listing waits for the organisation account (or the 12-tester, 14-day closed test).
+  - iPhone builds go to TestFlight before review.
+  - Store builds are needed only for native changes; web changes reach the apps automatically.
 
 **Release checklist**
 - [ ] CI green; end-to-end suite green on staging.
@@ -146,6 +152,7 @@ Release:       "Promote" workflow (manual) → migrations on production → depl
 | Backup job | GitHub Actions | Failed, or older than 26 hours | Email |
 | AI and WhatsApp spend | `ai_usage`, `notifications.cost_paise` | A society at 2× its expected spend; daily total above budget | Email |
 | Database | Supabase | CPU > 80% for 10 minutes; storage > 80% | Email |
+| Free-tier usage (database, Auth users, live connections, functions, egress, Redis, email, error/analytics quotas) | Weekly script reading each provider's usage | Any limit above 80% | Email; pause new trials before anything costs money |
 | Login abuse | Rate-limit logs | > 100 blocked login starts in 10 minutes | WhatsApp |
 | Certificates and domains | Better Stack | Expiring within 14 days | Email |
 

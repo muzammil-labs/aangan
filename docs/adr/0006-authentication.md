@@ -18,3 +18,9 @@ Residents in Hyderabad expect phone-number login, and nobody wants another passw
 - No SMS bill and no DLT dependency for v1. SMS is a paid add-on only if a society insists.
 - Login depends on Meta Business verification. Until it's approved, email and Google cover login.
 - The reverse-OTP flow is custom code and must be tested thoroughly: nonce binding, expiry, replay and rate limits.
+
+## Update (2026-10-19, after research)
+- Meta restricts businesses from sending WhatsApp login-code templates to +91 numbers, and the user-initiated (reverse) flow isn't officially documented. So **email code and Google sign-in are shown as equal choices**, not backups, and WhatsApp login is tested in week 1.
+- The iPhone app adds **Sign in with Apple** (App Store guideline 4.8), and account deletion is offered in the app and on the web ([ADR 0009](0009-launch-channels-and-store-rules.md)).
+- Supabase's built-in email sender allows only 2 emails an hour, so Resend is the email provider from day 1.
+

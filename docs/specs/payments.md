@@ -34,6 +34,18 @@ There are two separate money flows, and they must never mix:
 
 ## 2. Flow A: maintenance dues (resident → society)
 
+### 2.0 Before collecting anything (onboarding)
+
+1. **The society's business UPI ID:**
+   - It must be the UPI ID / bank-issued QR of the **society's current account**, never a committee member's personal UPI. Personal IDs mix money, hit app limits and look like fraud to residents.
+   - NPCI ended UPI "collect" requests (person-to-person on 1 Oct 2025; merchants from 28 Feb 2026), so intent links and QR codes are the supported way to be paid.
+2. **₹1 test payments** from **GPay, PhonePe and Paytm** to that UPI ID, confirming each lands in the society's account and shows up on its statement. Do this before the first invoice.
+3. **Opening balances:**
+   - The treasurer's current dues and advances per flat are imported from Excel (flat, amount, as-of date, note) and booked as opening ledger entries (against the `opening_balance_equity` account; see [database.md §2.7](database.md)).
+   - The treasurer signs them off in the app before go-live.
+   - Without this, every balance is wrong on day 1.
+4. **Billing heads and funds:** set up as in section 2.4.
+
 ### 2.1 v1: direct UPI
 
 **The resident's side**
@@ -83,8 +95,27 @@ There are two separate money flows, and they must never mix:
 | Late fee | Rule per society (flat amount or % per month, grace days); generated as a separate invoice line; can be waived through maker-checker |
 | Refund | Direct UPI: the society refunds from its own bank and records a credit note in Aangan. Route: refund through the gateway API |
 | Invoice mistakes | Invoices are never edited; a **credit note** corrects them |
+| Joint owners | One flat can have several owners; the society picks the **billing contact** per flat (who gets invoices and reminders); any owner can pay |
+| NRI owners | Pay by UPI from NRE/NRO accounts (supported from 10 countries; ₹1 lakh/day and 20 transactions/day; ₹5,000 in the first 24 h after UPI setup) **[VERIFY]**, or by bank transfer with the invoice number as the reference. Reminders follow the owner's time zone |
+| Caretaker pays | A caretaker (a relative managing the flat) can see dues and pay; receipts go to the owner too |
 | GST on maintenance | Society setting: maintenance up to ₹7,500 per flat per month is exempt for RWAs; above that (and above ₹20 lakh turnover) GST applies to the whole amount **[VERIFY with CA]** |
 | Fee handling (Route) | Society setting: `absorb`, `pass_to_resident` (separate convenience-fee line for cards), or `upi_only` |
+
+### 2.4 Billing heads, funds and usage charges
+
+Societies split costs differently per head. A Hyderabad society doubled on-time collections after moving to itemised, mixed billing.
+
+| Head example | Split method | Notes |
+|---|---|---|
+| Common maintenance | Per sq ft | The usual default |
+| Security, housekeeping | Equal per flat | Same service for everyone |
+| Clubhouse | By usage, or excluded | Charged per booking (Phase 3) |
+| Contingency | % of other heads | e.g. 10% for emergency repairs |
+| **Sinking fund / corpus** | Per sq ft or fixed | Posted to **separate fund accounts**, never mixed with running expenses; shown separately on the transparency page |
+| One-off assessment | Any of the above | Painting, lift replacement; its own invoice line |
+| **Usage charges** (v1.x) | By meter reading or by share | Water-tanker costs (many Hyderabad apartments rely on HMWSSB tankers), water meters, generator or common electricity; readings imported from Excel or entered by staff |
+
+Each invoice lists every head separately. GST is evaluated on the flat's total monthly maintenance, per the rule below.
 
 ## 3. Flow B: Aangan's own subscription (society → Aangan)
 

@@ -36,8 +36,8 @@ Part of the [Aangan plan](../product-plan.md). Security, login, payments, design
 | Capability | What it means | Tool / approach | When |
 |---|---|---|---|
 | Installable web app (PWA) | Add to home screen, offline cache, web push (Android; iPhone only once installed) | Next.js + Serwist | v1 |
-| **Android app on the Play Store** | Trust ("is it on Play Store?"), reliable push, camera | **Capacitor** wrapper of the same app | **v1** |
-| **iPhone app on the App Store** | Reliable push for iPhone users (common in the IT corridor) | Capacitor iOS build | **Month 3** |
+| **Android app on the Play Store** | Trust ("is it on Play Store?"), reliable push, camera | **Capacitor** app with native features; Play **organisation** account (D-U-N-S) or a 12-tester, 14-day closed test on a personal account | **v1.x, about days 18–25** (the installable web app is the launch-day vehicle) |
+| **iPhone app on the App Store** | Reliable push for iPhone users (common in the IT corridor) | Capacitor iOS build that passes Apple 4.2 (native push, camera, Face ID unlock, offline screen), 4.8 (Sign in with Apple) and 5.1.1(v) (in-app deletion) | **Month 3** |
 | WhatsApp channel | Login, notifications, payment links; later a bot for complaints and dues | WhatsApp Cloud API | v1 (bot later) |
 | Deep links | A WhatsApp/push message opens the exact ticket or invoice in the app or browser | Universal Links / App Links + web URLs | v1 |
 | Marketing website | Landing, pricing, Telugu landing page, "Start free trial", legal pages, help centre | Same Next.js app, `(marketing)` group | v1 |
@@ -57,6 +57,10 @@ Part of the [Aangan plan](../product-plan.md). Security, login, payments, design
 | Company email on the domain (Google Workspace or Zoho Mail) | Credibility with committees | Week 1 |
 | Google Play developer account (one-time) and Apple developer account ($99/yr) | Needed to publish the apps | Play: week 2 · Apple: month 2 |
 | Proposal template for committee meetings | Committees approve spending in meetings | v1 |
+| **D-U-N-S number** and organisation developer accounts (Google Play, Apple) | Avoids Play's 12-tester rule; apps listed under the company | Right after incorporation |
+| Play **Data safety form** + web account-deletion page (`/account/delete`) | Required by Google Play; mirrors the privacy policy | Before the Play listing |
+| Store name "Aangan: Society Manager" + trademark search covering the existing "Aangan — Home Manager" app | Avoid a name dispute | Week 1 |
+| Free-tier capacity table and weekly usage check | Keeps the ₹0 trial true ([database.md §12](database.md)) | v1 |
 | Cyber-liability insurance | Covers breach costs | After ~20 societies |
 | Gate hardware policy (module later) | Who buys the guard tablet and SIM; Aangan can supply a ~₹8–10k Android tablet at cost | With the gate module |
 | MyGate/ADDA migration guide | What can be exported from each, and how Aangan imports it | v1 (flats/residents); later (history) |

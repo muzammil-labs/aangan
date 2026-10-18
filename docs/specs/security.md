@@ -121,6 +121,8 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 | Roles | The **society** decides why and how residents' data is used (Data Fiduciary). **Aangan** processes it on the society's instructions (Data Processor), under a **Data Processing Agreement** signed at onboarding. For its own customers (committee contacts, billing), Aangan is the fiduciary. |
 | Notice and consent | At signup, each resident sees a short notice (English and Telugu first, then Hindi and Urdu) listing what is collected and why. Optional uses (directory listing, product updates) get separate consents, versioned in the `consents` table. |
 | Residents' rights | In the app, a resident can see, download and correct their data, withdraw consent, and delete their account after leaving the society. Financial records are kept as the law requires. Requests go to the society, and Aangan fulfils them within 7 days. |
+| Timeline | DPDP Rules notified **13 Nov 2025**. Board provisions apply now; consent-manager rules from 13 Nov 2026; the main obligations (notice, consent, security safeguards, breach intimation, rights, retention, children) from **13 May 2027**. They cover processors too. Aangan complies from launch. |
+| Terms and notice acceptance | Each acceptance stored with the document version and time (`terms_acceptances`); re-asked on a new version |
 | Children | First name only (section 1). |
 | Breaches | Notify affected societies and residents and the Data Protection Board within the prescribed timelines, and CERT-In within 6 hours for reportable incidents. |
 | Where data lives | Primary data stays in India (Supabase Mumbai, Cloud Run Mumbai, logs in an India region). The R2 location hint is Asia-Pacific; review it if localisation rules tighten. |
@@ -170,3 +172,14 @@ The step-by-step runbook is in [operations.md](operations.md).
 | v1 (first society) | Later |
 |---|---|
 | RLS + isolation tests, rate limits, Turnstile, security headers and CSP, upload pipeline, audit log, encrypted and masked phone numbers, DPDP notice/consent/export/delete, nightly backups with a restore drill, incident runbook | Point-in-time recovery, external penetration test, passkeys for everyone, periodic access reviews, a responsible-disclosure page |
+
+## 9. Assurance and certifications
+
+Competitors (for example ADDA) advertise DPDP compliance and ISO 27001. Aangan's path:
+
+| When | Step |
+|---|---|
+| Launch | This spec's v1 controls; public security and privacy page |
+| Month 6 | **DPDP readiness review** by an external privacy consultant; fix findings |
+| ~20 societies / first funding | External penetration test (VAPT report, which large societies and builders ask for) |
+| When large customers ask | ISO 27001 certification |

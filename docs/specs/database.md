@@ -54,7 +54,7 @@ profiles        (id uuid pk = auth.users.id, full_name, phone_encrypted bytea, p
                  is_minor boolean default false)
 
 memberships     (id, society_id, profile_id → profiles, unit_id → units null,
-                 relation relation not null,           -- owner | tenant | family | staff | none
+                 relation relation not null,           -- owner | tenant | family | caretaker | staff | none
                  status membership_status not null default 'pending',   -- pending | active | left | rejected
                  approved_by → profiles, approved_at, start_at, end_at)
                  unique (society_id, profile_id, unit_id)
@@ -170,6 +170,32 @@ ai_usage        (id, society_id, feature, model, input_tokens, output_tokens, co
 civic_reports   (Civic Mode; society_id null)
 amenities, bookings, visitors, visitor_passes, gate_logs, parcels, vehicles, device_registrations   -- later (Phase 3)
 ```
+
+### 2.7 Additions from research (2026-10-19)
+
+```
+billing_heads   (id, society_id, name, split_method split_method,   -- per_sqft | equal | per_bhk | usage | percent_of_heads | fixed
+                 rate_paise bigint, percent numeric(5,2), fund_id → funds null, gst_applicable boolean, active)
+funds           (id, society_id, kind fund_kind, name, ledger_account_id → ledger_accounts)   -- operating | sinking | corpus | special
+opening_balances (id, society_id, unit_id, as_of date, amount_paise bigint, direction,   -- due | advance
+                 note, imported_by, signed_off_by, signed_off_at)          unique (society_id, unit_id)
+unit_billing_contacts (society_id, unit_id, profile_id)                   pk (society_id, unit_id)
+meter_readings  (id, society_id, unit_id null, meter_kind, reading numeric(12,2), read_on date, source, entered_by)   -- v1.x
+usage_charges   (id, society_id, period, kind, total_paise, split_method, invoice_run_id)                             -- v1.x
+parking_slots   (id, society_id, code, kind, unit_id null, allotted_on)                                              -- v1.x
+vehicles        (id, society_id, unit_id, reg_number, kind, sticker_no)                                              -- v1.x
+move_requests   (id, society_id, unit_id, kind move_kind, requested_by, move_date, lease_start, lease_end,
+                 status, approved_by, noc_r2_key)                                                                     -- v1.x
+move_documents  (id, society_id, move_request_id, doc_type, r2_key)   -- e.g. rental agreement, police-verification form
+terms_acceptances (id, profile_id, document, version, accepted_at, ip_hash)
+elections, nominations, ballots, governance_settings (bye-law terms, quorum), minutes, members_register   -- Phase 3
+assets          (id, society_id, name, tag, category, purchased_on, cost_paise, warranty_until, amc_vendor_id)          -- Phase 4
+```
+
+Notes:
+- Opening balances post one balanced ledger group per flat against an `opening_balance_equity` account. They're locked once signed off; corrections go through credit notes or adjustments.
+- Fund accounts are separate ledger accounts, so the transparency page can show corpus and sinking-fund balances on their own.
+- Documents in `move_documents` follow the private-bucket rules in [security.md](security.md) and the retention rules in section 9.
 
 ## 3. Row-Level Security
 
@@ -324,3 +350,25 @@ An alert fires at 80% of each limit ([operations.md §6](operations.md)).
 - **Pause after 7 idle days:** production is never idle once a society is live; staging gets a daily keep-alive ping from GitHub Actions.
 - **No backups:** our own nightly backup (section 10).
 - **2 projects maximum:** exactly staging + production.
+
+## 12. Free-tier capacity across every service
+
+The ₹0 trial depends on all of these, not just the 500 MB database. Figures are from vendor pages and third-party summaries **[VERIFY current limits]**.
+
+| Service | Free limit | What uses it | Watch at 80% → action |
+|---|---|---|---|
+| Supabase database | 500 MB | All data (about 20 MB per 100-flat society per year) | Upgrade with the first payment or at 400 MB |
+| Supabase Auth | 50,000 monthly active users | Every resident who logs in | Upgrade |
+| Supabase **built-in email** | **2 emails per hour** | Not used: login/receipt email goes through Resend (custom SMTP) from day 1 | — |
+| Supabase Realtime | **200 simultaneous connections**, 2M messages/month | Live ticket and payment updates | Live updates only on active screens, disconnect after 2 min idle, polling fallback; pause new trials if needed |
+| Supabase Edge Functions | 500,000 runs/month | Background jobs and webhooks | Combine schedules; upgrade |
+| Supabase egress | 5 GB/month | API responses (photos are served from R2) | Upgrade |
+| Supabase projects | 2 active; pause after 7 idle days | Staging + production | Staging keep-alive ping |
+| Cloudflare R2 | 10 GB, 1M writes, 10M reads/month | Photos, documents, backups | Paid R2 is cheap; upgrade |
+| Upstash Redis | 500,000 commands/month | Rate limits | Rate-limit only login, AI, UTR and create actions |
+| Resend | 3,000 emails/month, 100/day **[VERIFY]** | Login codes (email path), receipts | Push-first notifications; upgrade |
+| Cloud Run | 2M requests/month plus CPU/memory allowance | The app | Upgrade |
+| Sentry / PostHog / Better Stack | Free plans **[VERIFY]** | Errors, analytics, uptime | Sample errors; reduce events |
+| Gemini via Google for Startups | Start tier about $2,000 for unfunded startups **[VERIFY]** | AI helpdesk | Rules-based categorisation for trials when credits run out |
+
+A weekly script ([operations.md §6](operations.md)) reads these usages and alerts at 80%.

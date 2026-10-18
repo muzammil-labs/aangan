@@ -4,7 +4,7 @@ Part of the [Aangan plan](../product-plan.md). Threats and controls are in [secu
 
 ## Summary
 
-- **Residents and staff log in with their phone through WhatsApp.** No password and no SMS cost (the "reverse OTP", section 2). Email codes and Google sign-in are always available as backups.
+- **Residents and staff log in with their phone through WhatsApp.** No password and no SMS cost (the "reverse OTP", section 2). Email codes and Google sign-in sit beside it as **equal choices** (section 11); iPhone also gets Sign in with Apple.
 - **Anyone who can touch money has to use two-factor login:** treasurer, president, secretary and platform admins, using an authenticator app (TOTP) now and passkeys later. Sensitive actions also ask them to re-authenticate.
 - **Sessions are httpOnly cookies** managed by Supabase Auth through `@supabase/ssr`. Tokens rotate, and residents can log out other devices.
 - **Being logged in doesn't mean being inside a society.** Membership is separate and needs committee approval (or a match with the imported flat list).
@@ -14,7 +14,7 @@ Part of the [Aangan plan](../product-plan.md). Threats and controls are in [secu
 
 | Who | Primary | Backup | Second factor | When |
 |---|---|---|---|---|
-| Residents (owners, tenants, family 18+) | WhatsApp reverse OTP | Email code; Google | None (optional TOTP) | v1 |
+| Residents (owners, tenants, family 18+, **caretakers**), including **NRI owners with international numbers** | WhatsApp reverse OTP, email code or Google (**equal choices** on the login screen) | Sign in with Apple (iPhone app) | None (optional TOTP) | v1 |
 | Committee: president, secretary, treasurer | WhatsApp reverse OTP or email code | Google | **TOTP required** | v1 |
 | Committee members (no money role), facility manager | WhatsApp reverse OTP or email code | Google | Optional; required for facility managers who manage staff | v1 |
 | Society staff (plumber, electrician, housekeeping) | WhatsApp reverse OTP on their own phone | Committee re-sends the invite | None | v1 |
@@ -36,6 +36,11 @@ The user proves they own the number by sending us a message from it. Messages us
 5. The WhatsApp webhook (signature verified) receives the message. The **sender's number** comes from WhatsApp, not from anything the user typed. If it matches the attempt's phone and the code is valid and unused, the attempt becomes `verified`. A free reply confirms "You're logged in to Aangan. If this wasn't you, reply STOP."
 6. The waiting app (polling every 2 s, or Supabase Realtime) sees `verified`. The server then creates the Supabase session through the admin API and sets the session cookies. The nonce ensures only the browser that started the attempt gets the session.
 7. Codes are single-use. 5 bad attempts burn the code, and the rate limits in [security.md](security.md) apply.
+
+**Why this design, and its risk:**
+- Meta restricts businesses from sending WhatsApp login-code templates to Indian (+91) numbers, so codes we *send* over WhatsApp aren't dependable. Reverse OTP avoids that because the user sends the message.
+- Meta doesn't document it as an official login method, so it's tested in week 1, and email and Google sign-in are offered as equal choices from day 1, not hidden backups.
+- International numbers work the same way, because WhatsApp is global.
 
 **Fallbacks:**
 - **WhatsApp not available, or Meta verification still pending:** use an email code (Supabase email OTP through Resend) or Google sign-in.
@@ -77,7 +82,7 @@ These actions ask for a fresh TOTP code (or passkey), even when the user is alre
 auth user (Supabase)
   └─ profile (name, phone, email, language)
        └─ memberships (one per society + flat + relation)
-            ├─ society_id, unit_id?, relation: owner | tenant | family
+            ├─ society_id, unit_id?, relation: owner | tenant | family | caretaker
             ├─ role(s): resident | committee_member | president | secretary | treasurer | facility_manager | staff | guard | auditor
             └─ status: pending → active → left
 ```
@@ -149,3 +154,16 @@ Notes:
 | v1 | v1.1 | Later |
 |---|---|---|
 | WhatsApp reverse OTP, email code, Google sign-in, TOTP for money roles, sessions and the devices page, membership + approval flow, permission matrix in RLS, Turnstile, rate limits, recovery flows | Vendor signed links, new-device alerts, backup codes UI | Passkeys for everyone, gate-device login (with the gate module), SMS add-on for societies that ask |
+
+## 11. Additions from research (2026-10-19)
+
+| Topic | Rule |
+|---|---|
+| Login choices | WhatsApp, email code and Google are shown side by side; none is hidden as a backup |
+| Sign in with Apple | Required in the iPhone app wherever Google sign-in is offered (App Store guideline 4.8); Supabase Auth supports it natively |
+| Account deletion | **In the app** (Profile → Delete account) **and on the web** at `/account/delete` (Apple 5.1.1(v); Google Play account-deletion policy). Deletion removes personal data; money records stay with the flat as the law requires, and the Data safety form and privacy policy say so |
+| International numbers | Any country code accepted; reminders and quiet hours follow the person's time zone |
+| Caretaker role | A relative or agent managing a flat for an NRI owner: can see dues, pay, raise complaints and approve visitors; can't vote or change ownership details; added by the owner or committee, with an end date |
+| Joint owners | Several owners per flat; one is the **billing contact**; voting follows the society's bye-laws (one vote per flat by default) |
+| Terms acceptance | Each person's acceptance of the Terms and privacy notice is stored with the version and time (`terms_acceptances`), and re-asked when the version changes |
+| Email delivery | Login and receipt emails go through Resend (custom SMTP), because Supabase's built-in sender allows only 2 emails an hour |

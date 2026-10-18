@@ -184,10 +184,25 @@ PDFs (invoices, receipts, poll results): @react-pdf/renderer on the server → R
 
 Supabase Realtime channels per society, subscribed only for rows the user can read (RLS applies to Realtime). Used for ticket status, payment confirmations, approvals, and (later) visitor approvals at the gate.
 
+**Free-tier limit:** 200 simultaneous connections across *all* societies. So:
+- Subscribe only on screens that need it (ticket detail, payments review, approvals).
+- Disconnect after 2 minutes in the background or idle.
+- Fall back to a 30-second refresh when a connection is refused.
+- Track peak connections in the capacity check.
+
 ## 6. Mobile app (Capacitor)
 
 - **One codebase:** the Capacitor app loads the deployed web app (`server.url`) with a bundled offline fallback page, so most updates ship without a store release.
-- **Native plugins:** push notifications (FCM/APNs), camera, file picker, share sheet, app links, secure storage, status bar.
+- **Native plugins:** push notifications (FCM/APNs), camera, file picker, share sheet, app links, secure storage, status bar, **biometric unlock**.
+- **Store rules ([ADR 0009](../adr/0009-launch-channels-and-store-rules.md)):**
+  - The app must do more than show the website (Apple 4.2): native push, camera capture, Face ID / fingerprint unlock, a branded offline screen with cached Home/Dues/Notices.
+  - Sign in with Apple on iPhone (4.8).
+  - In-app account deletion (5.1.1(v)) plus the web deletion page.
+  - An accurate Play Data safety form.
+- **Launch order:**
+  - The installable web app ships on day 18.
+  - Android goes through a Play **organisation** account (D-U-N-S), or a 12-tester, 14-day closed test on a personal account.
+  - iPhone ships in month 3.
 - **Deep links:** `https://<domain>/t/<ticket>` and `/i/<invoice>` open in the app when installed (App Links / Universal Links), otherwise in the browser.
 - **Store builds** happen only for native changes (new plugin, icons, permissions), built by a GitHub Actions workflow (Android first; iOS from month 3).
 - **Guard tablet (Phase 3):** an offline queue in IndexedDB for gate entries, synced with idempotency keys when the network returns.
@@ -242,3 +257,15 @@ npm run dev
 | Exists (Phase 0) | Phase 1 adds |
 |---|---|
 | `apps/web` (Aangan home + Civic Mode), `packages/ai` (client, fallbacks, parsing), `packages/ui` (tokens, primitives), CI, Dockerfile | `packages/db`, `core`, `payments`, `notify`, `files`, `billing-plans`, `i18n`, `config`; `apps/mobile`; the `action()` wrapper; route groups for every interface; RLS tests; end-to-end suite |
+
+## 10. Constraints from research (2026-10-19)
+
+| Constraint | Design response |
+|---|---|
+| Supabase built-in email: 2 per hour | Supabase Auth uses **Resend as custom SMTP** from day 1; `packages/notify` sends receipts through Resend too |
+| Supabase Realtime: 200 simultaneous connections (free) | Screen-scoped subscriptions, idle disconnect, polling fallback (section 5.6) |
+| Upstash: 500k commands/month (free) | `rateLimit()` is applied only to login, code verify, AI, UTR submit and create actions, not to every request |
+| Meta restricts login-code templates to +91 | Reverse OTP (user-initiated) + email + Google as equal choices; no dependence on authentication templates |
+| UPI collect requests ended (P2P Oct 2025, merchants Feb 2026) | Only UPI intent links and QR codes are built; no collect flow |
+| App-store rules | Section 6 and ADR 0009 |
+| International phone numbers (NRI owners) | E.164 everywhere; `libphonenumber` validation; time-zone-aware scheduling in `notify` |
