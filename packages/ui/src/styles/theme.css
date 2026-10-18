@@ -1,0 +1,103 @@
+/*
+  Aangan design tokens: "Courtyard teal" (docs/product-plan.md §5).
+  Import from an app stylesheet right after `@import "tailwindcss";`.
+  Light values live in @theme; dark values override the same variables below,
+  so components use one set of utilities (bg-background, text-primary, …) for both modes.
+  `--font-jakarta` is provided by the app's next/font loader.
+*/
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Brand */
+  --color-brand: #0F766E;
+  --color-brand-strong: #134E4A;
+  --color-brand-soft: #F0FDFA;
+  --color-marigold: #F59E0B;
+  --color-marigold-soft: #FEF3C7;
+  --color-marigold-strong: #92400E;
+  /* Solid brand band (app headers, hero) and the text on it */
+  --color-brand-surface: #0F766E;
+  --color-on-brand-surface: #FFFFFF;
+
+  /* Semantic (shadcn names) */
+  --color-background: #FAFAF7;
+  --color-foreground: #1C1917;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #1C1917;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #1C1917;
+  --color-border: #E7E5E4;
+  --color-input: #E7E5E4;
+  --color-ring: #0F766E;
+  --color-muted: #F5F5F4;
+  --color-muted-foreground: #57534E;
+  --color-primary: #0F766E;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #F0FDFA;
+  --color-secondary-foreground: #134E4A;
+  --color-accent: #F5F5F4;
+  --color-accent-foreground: #1C1917;
+  --color-success: #15803D;
+  --color-warning: #B45309;
+  --color-destructive: #B91C1C;
+
+  --radius: 0.75rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-brand: #2DD4BF;
+    --color-brand-strong: #99F6E4;
+    --color-brand-soft: #042F2E;
+    --color-marigold: #FBBF24;
+    --color-marigold-soft: #451A03;
+    --color-marigold-strong: #FDE68A;
+    --color-brand-surface: #042F2E;
+    --color-on-brand-surface: #CCFBF1;
+
+    --color-background: #0C0A09;
+    --color-foreground: #FAFAF9;
+    --color-card: #1C1917;
+    --color-card-foreground: #FAFAF9;
+    --color-popover: #1C1917;
+    --color-popover-foreground: #FAFAF9;
+    --color-border: #292524;
+    --color-input: #292524;
+    --color-ring: #2DD4BF;
+    --color-muted: #1C1917;
+    --color-muted-foreground: #A8A29E;
+    --color-primary: #2DD4BF;
+    --color-primary-foreground: #042F2E;
+    --color-secondary: #042F2E;
+    --color-secondary-foreground: #99F6E4;
+    --color-accent: #292524;
+    --color-accent-foreground: #FAFAF9;
+    --color-success: #4ADE80;
+    --color-warning: #FBBF24;
+    --color-destructive: #F87171;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}

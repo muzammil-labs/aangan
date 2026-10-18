@@ -1,6 +1,6 @@
 {
-"name": "vibe2ship-dev",
-"image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+"name": "aangan-dev",
+"image": "mcr.microsoft.com/devcontainers/javascript-node:22",
 "customizations": {
 "vscode": {
 "extensions": [
@@ -15,5 +15,5 @@
 ]
 }
 },
-"postCreateCommand": "npm install -g vercel create-next-app"
+"postCreateCommand": "npm install"
 }

@@ -1,51 +1,42 @@
-# CivicPulse — Community Hero · Vibe2Ship 2026
+# Aangan
 
-AI-powered civic issue reporting for Indian communities. Upload a photo, and a 4-step Gemini agent chain analyzes, checks duplicates, assesses severity with live grounding, and drafts a routed municipal report — in under 30 seconds.
+**Your society, run transparently.** Complaints fixed, dues collected and money accounted for, for gated communities and apartments, in English, తెలుగు, हिंदी and اردو. Launching in Hyderabad.
 
+- **AI helpdesk:** photo → category, priority, assignee and deadline; staff close with photo proof.
+- **Dues:** UPI pay links straight to the society's account, instant receipts, defaulter list.
+- **Transparency:** residents see what was collected and spent.
+- **Notices and polls** with read receipts.
+- **Civic Mode** (`/civic`): the original [CivicPulse](docs/civicpulse.md) for reporting road and street issues to the city.
 
+Plan, pricing and roadmap: [docs/product-plan.md](docs/product-plan.md) · Decisions: [docs/adr](docs/adr/README.md)
 
-![CivicPulse screenshot](./civicpulse/public/screenshot.png)
+## Develop
 
+Requires Node 22+.
 
+```bash
+npm install
+cp .env.example apps/web/.env.local   # then fill in GEMINI_API_KEY, or set MOCK_AI=true
+npm run dev                           # http://localhost:3000
+```
 
-## Live Demo
+| Command | What it does |
+|---|---|
+| `npm run dev` | Next.js dev server for `apps/web` |
+| `npm test` | Unit tests (Vitest) in every workspace |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
+| `npm run build` | Production build |
+| `npm run check` | Everything CI runs |
 
-**[civicpulse-262178490437.asia-south1.run.app](https://civicpulse-262178490437.asia-south1.run.app/)**
+## Layout
 
-Deployed on *Google Cloud Run*.
+```
+apps/web          Next.js 16 app: Aangan (/) and Civic Mode (/civic)
+packages/ai       @aangan/ai: Gemini client, model fallback, output parsing
+packages/ui       @aangan/ui: design system (Courtyard teal tokens, shadcn primitives)
+docs/             product plan, ADRs
+```
 
-## GitHub
+## Deploy
 
-**[https://github.com/muzammil-labs/civicpulse](https://github.com/muzammil-labs/civicpulse)**
-
-## Stack
-
-Next.js 16 · TypeScript (strict) · Tailwind v4 · Gemini 2.5 Flash · Google Search Grounding · React-Leaflet · Framer Motion
-
-## Features
-
-- *4-step sequential Gemini agent chain* — classify → duplicate check → severity assessment → department routing, with a live streaming reveal of each step's reasoning
-- *Gemini bounding box overlay* — AI identifies and draws the exact issue location within the photo frame
-- *Google Search grounding* on severity assessment, with a "LIVE DATA · Grounded via Google Search" badge and cited sources when available
-- *Real-time token streaming* (generateContentStream) on the severity step, with automatic fallback to non-streaming if the connection drops
-- *Human-in-the-loop confirmation panel* — nothing is submitted without explicit user review
-- *Live community map* with severity-coded markers, heatmap layer, and marker clustering for dense areas
-- *Voice input* for issue descriptions via the Web Speech API
-- *Resolution time estimates* and department escalation chain visualization
-- *Comment threads* on individual reports for community follow-up
-- *City Command Center dashboard* — live aggregate stats, category breakdown, severity distribution, and issue pipeline tracking
-
-## Google Technologies Used
-
-- Gemini 2.5 Flash (multi-step agent chain, vision/bounding-box detection)
-- Google Search Grounding (real-world severity context)
-- Google Cloud Run (deployment)
-- Google AI Studio (prompt prototyping during development)
-
-## Architecture Note
-
-The app runs on a single shared deployment link with no per-user authentication — consistent with the hackathon's solo, anonymous-reporting use case. Dashboard and impact stats reflect activity across all visitors to the live URL.
-
-## Developer
-
-Mohammed Muzammil · Vibe2Ship 2026 · Community Hero track
+The root `Dockerfile` builds a standalone Next.js server for Google Cloud Run (asia-south1). See [ADR 0003](docs/adr/0003-cloud-run-hosting.md).

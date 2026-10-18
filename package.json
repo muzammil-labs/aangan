@@ -1,0 +1,24 @@
+{
+  "name": "aangan",
+  "private": true,
+  "packageManager": "npm@11.19.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@aangan/web",
+    "build": "turbo run build",
+    "start": "npm run start --workspace @aangan/web",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run lint typecheck test build"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.9"
+  }
+}

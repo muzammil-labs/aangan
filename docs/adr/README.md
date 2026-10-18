@@ -1,0 +1,11 @@
+# Architecture decision records
+
+One file per decision that is expensive to reverse. Each records the context, the decision and its consequences. Add a new record (next number) instead of rewriting an accepted one; mark the old one "Superseded by NNNN".
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-monorepo-npm-workspaces-turborepo.md) | Monorepo with npm workspaces and Turborepo | Accepted |
+| [0002](0002-supabase-postgres-mumbai.md) | Supabase (Postgres, Mumbai) for database, auth and storage | Accepted |
+| [0003](0003-cloud-run-hosting.md) | Google Cloud Run (asia-south1) for hosting | Accepted |
+| [0004](0004-payments-direct-upi-then-razorpay-route.md) | Dues go straight to the society: direct UPI first, Razorpay Route later | Accepted |
+| [0005](0005-single-call-ai-helpdesk.md) | One structured Gemini call per ticket; duplicates and routing in SQL | Accepted |

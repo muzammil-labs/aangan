@@ -9,15 +9,17 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: civicpulse
     env:
-      # Keeps /api/analyze off the real Gemini API in CI.
+      # Keeps /api/civic/analyze off the real Gemini API in CI.
       MOCK_AI: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -25,18 +27,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: civicpulse/package-lock.json
 
       - run: npm ci
 
-      - name: Lint
-        run: npm run lint
+      - name: Lint, typecheck, test and build
+        run: npx turbo run lint typecheck test build
 
-      - name: Typecheck
-        run: npm run typecheck
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
+      - name: Scan for committed secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

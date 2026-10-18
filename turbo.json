@@ -1,0 +1,35 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ],
+      "env": [
+        "MOCK_AI",
+        "NEXT_PUBLIC_*"
+      ]
+    },
+    "lint": {},
+    "typecheck": {},
+    "test": {
+      "env": [
+        "MOCK_AI"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "@aangan/web#typecheck": {
+      "dependsOn": [
+        "build"
+      ]
+    }
+  }
+}

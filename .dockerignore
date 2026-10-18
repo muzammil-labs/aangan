@@ -1,0 +1,14 @@
+**/node_modules
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+.git
+.github
+.claude
+.devcontainer
+.vscode
+.playwright-mcp
+civicpulse
+docs
+homepage-check.png
+**/.env*

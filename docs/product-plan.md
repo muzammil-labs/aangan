@@ -324,7 +324,7 @@ civicpulse-main/            → rename the repo to <brand>
 └─ docs/                    this plan, ADRs, runbooks
 ```
 
-The tooling is **pnpm workspaces + Turborepo**. If a monorepo feels heavy, start with a single app using the same `packages/`-style folders under `src/` and split them out later.
+The tooling is **npm workspaces + Turborepo** (see ADR 0001; npm instead of pnpm because it needs no extra global tooling on Windows, in CI or in Docker).
 
 ### 3.3 Multi-tenancy and security model
 

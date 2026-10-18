@@ -1,37 +1,45 @@
-# CivicPulse
+# Aangan
 
-AI-powered civic issue reporting for Indian cities: a photo goes through a 4-step Gemini chain (classify → duplicate check → grounded severity → routed municipal report) streamed to the UI as SSE.
+Society management for gated communities and apartments, launching in Hyderabad: AI helpdesk, notices and polls, maintenance dues, and money transparency. The original road-issue product lives on as **Civic Mode** (CivicPulse) under `/civic`.
 
-@civicpulse/AGENTS.md
+Product plan, pricing and phases: `docs/product-plan.md`. Architecture decisions: `docs/adr/`.
+
+@apps/web/AGENTS.md
 
 ## Layout
 
-The Next.js app lives in `civicpulse/` — run every npm command from there. The repo root only holds deploy config (`vercel.json`, `netlify.toml`, both pointing at `civicpulse/`), the devcontainer, and this file.
+npm workspaces + Turborepo. Run installs and scripts from the repo root.
 
-- `civicpulse/app/api/analyze/route.ts` — the agent chain; streams `classify`, `duplicate_check`, `severity_streaming`, `severity_assessment`, `final_report` events. Every Gemini call has fallback models and must never break the stream.
-- `civicpulse/lib/analyze-helpers.ts` — pure logic used by the route (distance/duplicates, model-JSON parsing, department routing, urgency/assessment parsing). Put new non-Gemini logic here so it stays testable.
-- `civicpulse/lib/report-context.tsx` — client state; confirmed reports and comments persist in `localStorage` (no backend DB, no auth).
-- `civicpulse/components/` — UI; `components/ui/` is shadcn.
-- `civicpulse/tests/` — Vitest unit tests.
+- `apps/web` — the Next.js 16 app (all web interfaces).
+  - `app/page.tsx` — Aangan landing page. New Aangan areas go in route groups: `(auth)`, `(resident)`, `(committee)`, `(staff)`, `(guard)`, `(platform)`.
+  - `app/civic/` — Civic Mode pages; `app/civic/layout.tsx` + `civic.css` keep the CivicPulse look via `.civic-root`.
+  - `app/api/civic/analyze/route.ts` — the CivicPulse 4-step chain; streams `classify`, `duplicate_check`, `severity_streaming`, `severity_assessment`, `final_report` SSE events. Every Gemini call has fallback models and must never break the stream.
+  - `components/civic/`, `lib/civic/` — Civic Mode UI, client state (`localStorage`, no backend) and pure helpers (`lib/civic/analyze-helpers.ts`).
+- `packages/ai` (`@aangan/ai`) — shared Gemini client, model ladder, `withTimeout`, model-output parsing. All model access goes through here.
+- `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
+- `docs/` — product plan and ADRs.
 
-## Commands (from `civicpulse/`)
+## Commands (from the repo root)
 
-- `npm run dev` — dev server
-- `npm test` — Vitest
-- `npm run lint` / `npm run typecheck`
-- `npm run build` — production build
+- `npm run dev` — dev server for `apps/web` on :3000
+- `npm test` / `npm run lint` / `npm run typecheck` / `npm run build`
+- `npm run check` — everything CI runs
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on every push and PR.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build, plus a gitleaks secret scan, on every push and PR.
 
 ## Environment
 
-- `GEMINI_API_KEY` — required for real analysis.
-- `MOCK_AI=true` — `/api/analyze` returns a canned 4-step stream without calling Gemini; use it for UI work and in CI.
+See `.env.example`; local values go in `apps/web/.env.local`.
 
-`.env*` files are gitignored; never commit keys.
+- `GEMINI_API_KEY` — required for real analysis.
+- `MOCK_AI=true` — `/api/civic/analyze` returns a canned stream without calling Gemini. For unit tests and CI only; the product has no demo mode.
+
+`.env*` files are gitignored (except `.env.example`); never commit keys.
 
 ## Conventions
 
-- TypeScript strict, Tailwind v4, Next.js 16 — read `civicpulse/node_modules/next/dist/docs/` before using Next APIs (see AGENTS.md).
-- Keep the SSE event names and payload shapes stable; `components/upload-section.tsx` parses them.
-- Add or update tests in `civicpulse/tests/` when changing helper logic.
+- TypeScript strict, Tailwind v4, Next.js 16. Read `node_modules/next/dist/docs/` before using Next APIs (see AGENTS.md).
+- Use theme tokens (`bg-background`, `text-muted-foreground`, `bg-brand`, `bg-brand-surface`…) rather than raw hex, so light and dark mode both work. Civic Mode is the exception and keeps its own palette.
+- Keep Civic Mode's SSE event names and payload shapes stable; `components/civic/upload-section.tsx` parses them.
+- Pure logic gets unit tests next to its package (`packages/*/tests`, `apps/web/tests`).
+- Money is integer paise; Aangan never holds residents' money (ADR 0004).

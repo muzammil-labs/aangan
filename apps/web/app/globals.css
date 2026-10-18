@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@aangan/ui/theme.css';
+
+/* Tailwind only scans this app by default; include the shared UI package. */
+@source '../../../packages/ui/src';
+
+/* Named colours used by the CivicPulse (Civic Mode) pages; see app/civic/civic.css. */
+@theme {
+  --color-ivory: #FAF7F2;
+  --color-ivory-deep: #F2EDE4;
+  --color-ink: #1A1208;
+  --color-ink-light: #3D2E1A;
+  --color-ink-muted: #7A6A58;
+  --color-gold: #C9A84C;
+  --color-teal: #5BBFBF;
+  --color-coral: #E8957A;
+  --color-irid-gold: #D4AF6A;
+}
+
+html {
+  scroll-behavior: smooth;
+}
