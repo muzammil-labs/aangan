@@ -97,4 +97,10 @@ export async function seed(db: PGlite): Promise<void> {
   await db.query(
     "insert into public.utr_submissions (society_id, unit_id, invoice_id, submitted_by, utr, amount_paise, paid_on) values ($1, $2, $3, $4, '999988887777', 300000, current_date)",
     [ids.societyB, ids.unitB101, invB[0].id, ids.resB]);
+
+  // Society B day-5 data: a confirmed payment with its allocation.
+  const { rows: payB } = await db.query<{ id: string }>(
+    "insert into public.payments (society_id, unit_id, method, amount_paise, received_on, receipt_number, confirmed_by) values ($1, $2, 'upi', 300000, current_date, 'RCPT-000001', $3) returning id",
+    [ids.societyB, ids.unitB101, ids.presB]);
+  await db.query("insert into public.payment_allocations (payment_id, invoice_id, society_id, amount_paise) values ($1, $2, $3, 300000)", [payB[0].id, invB[0].id, ids.societyB]);
 }
