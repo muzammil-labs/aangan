@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, QrCode, Shield } from "lucide-react";
+import { formatRupees } from "@aangan/core";
 import { EmptyState } from "@/components/app/empty-state";
 import { getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
 
@@ -13,6 +14,12 @@ export default async function HomePage() {
   const active = memberships.filter((m) => m.status === "active");
   const pending = memberships.filter((m) => m.status === "pending");
   const firstName = profile?.full_name.split(" ")[0] ?? "there";
+  const societyId = active[0]?.society?.id;
+  const { data: summary } = societyId
+    ? await supabase
+        .rpc("collection_summary", { p_society: societyId, p_period: new Date().toISOString().slice(0, 10) })
+        .maybeSingle<{ billed_paise: number; collected_paise: number; collection_rate: number | null }>()
+    : { data: null };
 
   return (
     <div className="space-y-6">
@@ -29,6 +36,18 @@ export default async function HomePage() {
           )}
         </section>
       ))}
+
+      {summary && Number(summary.billed_paise) > 0 && (
+        <section className="rounded-xl border bg-card p-5">
+          <p className="text-sm text-muted-foreground">This month in your society</p>
+          <p className="mt-1 text-lg font-semibold">
+            {formatRupees(Number(summary.collected_paise))} collected of {formatRupees(Number(summary.billed_paise))}
+          </p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${summary.collection_rate ?? 0}% collected`}>
+            <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, Number(summary.collection_rate ?? 0))}%` }} />
+          </div>
+        </section>
+      )}
 
       {pending.map((m) => (
         <section key={m.id} className="flex items-start gap-3 rounded-xl border bg-marigold-soft p-5 text-marigold-strong">

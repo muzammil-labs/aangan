@@ -10,6 +10,8 @@ const TABS = [
   { href: "/committee/flats", label: "Flats" },
   { href: "/committee/staff", label: "Staff" },
   { href: "/committee/billing", label: "Billing" },
+  { href: "/committee/payments", label: "Payments" },
+  { href: "/committee/dues", label: "Dues" },
 ];
 
 export function CommitteeTabs() {
