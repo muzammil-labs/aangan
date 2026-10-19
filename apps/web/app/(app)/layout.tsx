@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 import { getMemberships, getProfile, isCommittee, isPlatformAdmin, requireUser } from "@/lib/auth";
 import { flatLabel } from "@aangan/core";
 import { Logo } from "@/components/app/logo";
+import { StripAuthParams } from "@/components/app/strip-auth-params";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen pb-20 md:pb-0">
+      <StripAuthParams />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground">
         Skip to main content
       </a>
