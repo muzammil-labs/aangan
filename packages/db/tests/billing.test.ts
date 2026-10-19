@@ -20,7 +20,7 @@ async function addRules() {
   await q(ids.treasA, "insert into public.billing_rules (society_id, name, method, amount_paise, due_day) values ($1, 'Sinking fund', 'flat', 50000, 10)", [ids.societyA]);
 }
 
-const run = async (user = ids.treasA, period = "2026-10-15") =>
+const run = async (user: string = ids.treasA, period = "2026-10-15") =>
   (await q<{ run_invoices: Record<string, number> }>(user, "select public.run_invoices($1, $2::date)", [ids.societyA, period]))[0].run_invoices;
 
 async function ledgerTotals(society = ids.societyA) {
