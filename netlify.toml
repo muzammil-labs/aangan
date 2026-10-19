@@ -13,6 +13,9 @@
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
   TURBO_TELEMETRY_DISABLED = "1"
+  # These two are public by design (the browser needs them, so Next.js bakes them into the client code).
+  # Netlify's secret scanner would otherwise fail the build. Real secrets (service key, Gemini key) must never be listed here.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY"
 
 # Security headers come from next.config.ts (lib/security-headers.ts), so nothing is repeated here.
 # Netlify's Next.js runtime is installed automatically; don't add @netlify/plugin-nextjs by hand.
