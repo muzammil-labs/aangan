@@ -5,7 +5,7 @@ Everything Aangan needs from outside this repo, in the order to do it. About 60�
 | # | Step | You do | I (the scripts) do | Unlocks |
 |---|---|---|---|---|
 | 1 | **Supabase** | [supabase.com](https://supabase.com) → sign in with GitHub → **New project**, name `aangan-staging`, region **Mumbai**. Then [Account → Access tokens](https://supabase.com/dashboard/account/tokens) → Generate → paste into `SUPABASE_ACCESS_TOKEN=` | `npm run setup:supabase` finds the project, writes the URL and keys, applies every migration, sets the login email template, site URL and redirect list | Login, database, storage |
-| 2 | **Gemini key** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → Create API key → paste into `GEMINI_API_KEY=` | Complaint photos are read by AI (free tier; `AI_ENABLED=false` turns it off) | AI photo reading |
+| 2 | **Gemini key** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → Create API key → paste into `GEMINI_API_KEY=` | Complaint photos are read by AI (**enable billing before launch**: the free tier allows only ~20 reads a day per model; a read costs a fraction of a rupee; `AI_ENABLED=false` turns it off) | AI photo reading |
 | 3 | **Google sign-in** | Google Cloud Console → new project → APIs & Services → OAuth consent screen (External) → Credentials → OAuth client ID (Web). Authorised redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`. Paste `GOOGLE_CLIENT_ID=` and `GOOGLE_CLIENT_SECRET=`. **No billing account needed** | Run `npm run setup:supabase` again: it switches Google on | "Continue with Google" |
 | 4 | **Demo society** | Optional: put your own UPI ID in `DEMO_UPI_ID=` for the ₹1 test | `npm run db:seed-demo` creates Lakeview Residency (120 flats) and three logins that all reach your inbox ([demo-society.md](demo-society.md)) | Sales walkthrough |
 | 5 | **Try it** | `npm run dev`, open http://localhost:3000, log in as each demo role | I check the signed-in screens with you (forms, AI reading, payments) and write the end-to-end tests for join, complaint and pay | Confidence |
@@ -23,7 +23,7 @@ Everything Aangan needs from outside this repo, in the order to do it. About 60�
 | Item | State |
 |---|---|
 | Supabase | Project `farbvpdqhpblnrypieiz`, **Mumbai (ap-south-1)**; migrations 0001–0005 applied; Google sign-in on; stock login-link email (custom 6-digit-code email needs Resend, step 9) |
-| Gemini | Key set; `gemini-flash-lite-latest` then `gemini-flash-latest`; `AI_ENABLED=true` |
+| Gemini | Key set, `AI_ENABLED=true`. `gemini-flash-latest` first, `gemini-flash-lite-latest` as a hedge (starts on error or after 3.5 s). **Free tier is capped at 20 requests/day/model: turn on billing (Google AI Studio → Billing) before real residents use it** |
 | Demo society | Lakeview Residency seeded (`npm run db:seed-demo`) |
 | Netlify | Live at https://aangan-app.netlify.app (project `aangan-app`, deploys from `main`); production public, Deploy Previews private; "Powered by Netlify" badge off |
 | Netlify env | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public, listed in `SECRETS_SCAN_OMIT_KEYS` in `netlify.toml`), `SUPABASE_SERVICE_ROLE_KEY`, `PLATFORM_ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_ENABLED`, `APP_URL` |

@@ -62,43 +62,56 @@ export function parsePhotoClassification(raw: string, keys: readonly string[]): 
 }
 
 /**
- * Classifies a complaint photo (JPEG, already re-encoded without metadata). Tries the default model,
- * then one fallback, inside one overall time budget. Returns null if every attempt fails; callers fall back
- * to the free keyword rules. Server-only.
+ * Classifies a complaint photo (JPEG, already re-encoded without metadata). Asks the default model right away
+ * and, if it hasn't answered after `hedgeMs`, asks a second model in parallel; the first usable answer wins.
+ * One slow or overloaded model (the lite models spike to 40 s) therefore never holds the form up. Everything
+ * runs inside one time budget. Returns null if every attempt fails; callers fall back to the free keyword
+ * rules. Server-only.
  */
 export async function classifyComplaintPhoto(opts: {
   jpegBase64: string;
   categories: ComplaintCategory[];
   /** Total time allowed across all attempts. Default 8 s so a serverless function (~10 s limit) always answers. */
   budgetMs?: number;
+  /** How long the first model gets alone before the second is started. */
+  hedgeMs?: number;
 }): Promise<PhotoClassification | null> {
-  const { jpegBase64, categories, budgetMs = 8000 } = opts;
+  const { jpegBase64, categories, budgetMs = 8000, hedgeMs = 3500 } = opts;
   const deadline = Date.now() + budgetMs;
   const keys = categories.map((c) => c.key);
   const prompt = complaintPhotoPrompt(categories);
-  // The lite model is fast and accurate enough for a category; the full one is the fallback.
-  for (const model of [FALLBACK_MODELS[0], DEFAULT_MODEL]) {
+
+  let answered = false;
+  const attempt = async (model: string): Promise<PhotoClassification> => {
     const left = deadline - Date.now();
-    if (left < 2500) break; // not enough time for another attempt; the form keeps its keyword suggestion
+    if (answered || left < 1500) throw new Error("skipped");
     try {
       const res = await withTimeout(
         getGemini().models.generateContent({
           model,
           contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: jpegBase64 } }, { text: prompt }] }],
-          config: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            maxOutputTokens: 512,
-          },
+          // Room for the model's own thinking tokens as well as the short JSON answer.
+          config: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 2048 },
         }),
-        model === FALLBACK_MODELS[0] ? Math.min(left, 5500) : left,
+        left,
         `classify (${model})`,
       );
       const parsed = parsePhotoClassification(res.text ?? "", keys);
-      if (parsed) return parsed;
+      if (!parsed) throw new Error("unusable reply");
+      answered = true;
+      return parsed;
     } catch (err) {
-      console.error(`[classifyComplaintPhoto] ${model} failed:`, err instanceof Error ? err.message : err);
+      console.error(`[classifyComplaintPhoto] ${model} failed:`, err instanceof Error ? err.message.slice(0, 200) : err);
+      throw err;
     }
+  };
+
+  // The second model starts when the first fails (quota, overload) or has been silent for `hedgeMs`.
+  const first = attempt(DEFAULT_MODEL);
+  const second = Promise.race([new Promise((r) => setTimeout(r, hedgeMs)), first.catch(() => undefined)]).then(() => attempt(FALLBACK_MODELS[0]));
+  try {
+    return await Promise.any([first, second]);
+  } catch {
+    return null;
   }
-  return null;
 }
