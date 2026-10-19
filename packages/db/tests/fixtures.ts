@@ -88,4 +88,13 @@ export async function seed(db: PGlite): Promise<void> {
     "insert into public.notices (society_id, title, body, created_by) values ($1, 'Water cut Sunday', 'Tank cleaning 10am-2pm', $2) returning id", [ids.societyB, ids.presB]);
   await db.query("insert into public.notice_reads (notice_id, profile_id, society_id) values ($1, $2, $3)", [noticeB[0].id, ids.resB, ids.societyB]);
   void staffB;
+
+  // Society B day-4 data: a billing rule, an invoice (with its ledger pair) and a UTR submission.
+  await db.query("insert into public.billing_rules (society_id, name, method, amount_paise) values ($1, 'Maintenance', 'flat', 300000)", [ids.societyB]);
+  const { rows: invB } = await db.query<{ id: string }>(
+    `select app.issue_invoice($1, $2, 'maintenance', date '2026-10-01', date '2026-10-10',
+       '[{"description":"Maintenance · Oct 2026","amount_paise":300000}]'::jsonb) as id`, [ids.societyB, ids.unitB101]);
+  await db.query(
+    "insert into public.utr_submissions (society_id, unit_id, invoice_id, submitted_by, utr, amount_paise, paid_on) values ($1, $2, $3, $4, '999988887777', 300000, current_date)",
+    [ids.societyB, ids.unitB101, invB[0].id, ids.resB]);
 }
