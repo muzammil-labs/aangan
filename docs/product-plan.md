@@ -1,6 +1,6 @@
 # Aangan: Product and Execution Plan
 
-Society management for apartments and gated communities, launching in Hyderabad. Built on the CivicPulse MVP, which lives on as **Civic Mode**.
+Society management for apartments and gated communities, launching in Hyderabad. Built on the CivicPulse MVP; CivicPulse itself is now a separate project ([ADR 0011](adr/0011-civicpulse-separate-project.md)).
 
 **Status:** Approved by the founder. Phase 0 is done (commit `f592a38`). Next: Phase 1, **the one-week v1 build** ([one-week-build.md](one-week-build.md)), with customer discovery running alongside it.
 **Last updated:** 2026-10-19
@@ -12,7 +12,7 @@ Society management for apartments and gated communities, launching in Hyderabad.
 
 | Topic | Decision | Where |
 |---|---|---|
-| Name | **Aangan**; CivicPulse stays as the name of Civic Mode | §1.1 |
+| Name | **Aangan**; CivicPulse is a separate project (ADR 0011) | §1.1 |
 | Who we sell to first | **Standalone apartments (20–150 flats)**, plus gated communities that keep MyGate for the gate and use Aangan **alongside** it for complaints, dues and money transparency | §1.2, §7 |
 | Gate / visitor management | **Later** (Phase 3, about months 3–4). Once it ships, Aangan can fully replace MyGate | §6 |
 | Pricing | Starter ₹799/building · Essential ₹15/flat · Complete ₹25/flat, + GST; no free-forever plan | §2.1 |
@@ -52,7 +52,7 @@ A Next.js 16 hackathon app for reporting road issues: a 4-step Gemini chain (cla
 
 **Phase 0 (done):**
 - The repo is now a monorepo: `apps/web`, `packages/ai`, `packages/ui`.
-- Aangan is at `/` and CivicPulse at `/civic`.
+- Aangan is at `/`. CivicPulse moved out of this repo (ADR 0011).
 - CI (lint, typecheck, tests, build, gitleaks), the Dockerfile and ADRs 0001–0005 are in place.
 - Next.js is upgraded to 16.4.2, with 0 production vulnerabilities.
 
@@ -126,7 +126,7 @@ Residents (owners, tenants, family), committee (president, secretary, treasurer,
 | 15 | Vendors and AMCs | Vendor directory, AMC renewals, signed-link work orders | C | 4 |
 | 16 | SOS and safety | Panic button → guards and committee; emergency contacts | All | 3 |
 | 17 | Community | Events, classifieds, lost and found, helpers directory | All | 5 |
-| 18 | Civic Mode | Outside-the-gate reports, map, GHMC-ready complaint export | All | 4 |
+| 18 | ~~Civic Mode~~ | Moved out: CivicPulse is a separate project (ADR 0011) | — | — |
 | 19 | Analytics | Collection %, ageing, complaint deadlines, engagement; platform usage and cost | E/C | v1 → 4 |
 | 20 | Platform admin | Societies, plans, trials, billing state, feature flags, audited "act as", usage and cost | — | v1 |
 | 21 | Usage charges | Water-tanker cost sharing, water-meter readings, generator/electricity usage (Excel import or staff entry) | E | 2 |
@@ -278,7 +278,7 @@ How the code is organised and how each internal system works: [architecture.md](
 ### 3.2 Repository layout (as built in Phase 0)
 
 ```
-apps/web            Next.js app: Aangan (/) and Civic Mode (/civic)
+apps/web            Next.js app: Aangan
 apps/mobile         Capacitor shell (Phase 1)
 packages/ai         @aangan/ai: Gemini client, model ladder, parsing (quotas and cache next)
 packages/ui         @aangan/ui: tokens + shadcn primitives

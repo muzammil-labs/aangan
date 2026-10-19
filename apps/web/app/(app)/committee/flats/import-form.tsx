@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@aangan/ui";
+import { Alert, Button } from "@aangan/ui";
 import { importFlats, type ImportState } from "../actions";
 
 const LABELS: Record<string, string> = {
@@ -20,11 +20,11 @@ export function ImportForm() {
       <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label htmlFor="file" className="sr-only">Flat list CSV</label>
         <input id="file" name="file" type="file" accept=".csv,text/csv" required className="text-sm file:me-3 file:h-10 file:rounded-lg file:border file:bg-card file:px-3 file:text-sm" />
-        <Button type="submit" disabled={pending} className="h-10 text-sm">{pending ? "Importing…" : "Import flats"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Importing…" : "Import flats"}</Button>
       </form>
 
       <div aria-live="polite">
-        {state.status === "error" && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
+        {state.status === "error" && <Alert variant="error">{state.message}</Alert>}
         {state.status === "invalid" && (
           <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
             <p className="font-medium text-destructive">Nothing was imported. Fix these lines and upload again:</p>

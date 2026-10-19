@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
 import { ImportForm } from "./import-form";
+import { flatLabel } from "@aangan/core";
 
 export const metadata: Metadata = { title: "Flats" };
 
@@ -15,7 +16,7 @@ export default async function FlatsPage() {
     .eq("society_id", society.id)
     .order("number");
   const units = ((data ?? []) as unknown as Unit[]).sort((a, b) =>
-    `${a.block?.name}-${a.number}`.localeCompare(`${b.block?.name}-${b.number}`, "en", { numeric: true }),
+    flatLabel(a).localeCompare(flatLabel(b), "en", { numeric: true }),
   );
 
   return (
@@ -48,7 +49,7 @@ export default async function FlatsPage() {
           <ul className="grid grid-cols-3 gap-px bg-border sm:grid-cols-6">
             {units.map((u) => (
               <li key={u.id} className="bg-card p-3 text-center text-sm">
-                <span className="font-medium">{u.block?.name}-{u.number}</span>
+                <span className="font-medium">{flatLabel(u)}</span>
                 {u.area_sqft && <span className="block text-xs text-muted-foreground">{u.area_sqft} sq ft</span>}
               </li>
             ))}

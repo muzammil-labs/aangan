@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IndianRupee } from "lucide-react";
-import { formatRupees } from "@aangan/core";
+import { formatRupees, flatLabel } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
 import { INVOICE_STATUS, balanceText, dateLabel, monthLabel } from "@/lib/money";
@@ -41,7 +41,7 @@ export default async function DuesPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Dues</h1>
       {balances.map(({ unit, balance }) => (
         <section key={unit.id} className="rounded-xl border bg-card p-5">
-          <p className="text-sm text-muted-foreground">Flat {unit.block?.name}-{unit.number}</p>
+          <p className="text-sm text-muted-foreground">Flat {flatLabel(unit)}</p>
           <p className={cn("mt-1 text-3xl font-semibold tabular-nums", balance > 0 ? "text-foreground" : "text-brand")}>{balanceText(balance)}</p>
           {balance > 0 && firstUnpaid && (
             <Link href={`/dues/${firstUnpaid.id}`} className={cn(buttonVariants(), "mt-4 h-11 text-sm")}>
@@ -59,7 +59,7 @@ export default async function DuesPage() {
           <ul className="divide-y rounded-xl border bg-card">
             {invoices.map((i) => (
               <li key={i.id}>
-                <Link href={`/dues/${i.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-accent">
+                <Link href={`/dues/${i.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-accent transition-colors">
                   <div>
                     <p className="font-medium">{monthLabel(i.period)}</p>
                     <p className="text-xs text-muted-foreground">{i.number} · due {dateLabel(i.due_date)}</p>

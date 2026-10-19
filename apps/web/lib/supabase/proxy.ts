@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
-// Signed-in areas. Everything else (landing page, login, Civic Mode, APIs) is public.
+// Signed-in areas. Everything else (landing page, login, legal pages, APIs) is public.
 const PROTECTED = ["/home", "/complaints", "/dues", "/notices", "/committee", "/admin", "/welcome", "/join", "/inbox"];
 const JOIN_COOKIE = "aangan_join";
 

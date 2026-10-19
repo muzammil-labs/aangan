@@ -1,4 +1,5 @@
 import { getMemberships, requireUser } from "@/lib/auth";
+import { flatLabel } from "@aangan/core";
 
 /** The signed-in person's current society: their first active membership (society switcher comes later). */
 export async function requireSociety() {
@@ -11,7 +12,7 @@ export async function requireSociety() {
     ? await supabase.from("role_permissions").select("permission").in("role", [...roles])
     : { data: [] as { permission: string }[] };
   const permissions = new Set((perms ?? []).map((p) => p.permission));
-  const myUnits = active.filter((m) => m.society?.id === current?.society?.id && m.unit).map((m) => ({ id: m.id, label: `${m.unit!.block?.name}-${m.unit!.number}` }));
+  const myUnits = active.filter((m) => m.society?.id === current?.society?.id && m.unit).map((m) => ({ id: m.id, label: flatLabel(m.unit) }));
   return { supabase, user, society: current?.society ?? null, membership: current, myUnits, can: (p: string) => permissions.has(p) };
 }
 

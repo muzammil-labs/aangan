@@ -6,7 +6,6 @@
 - **Dues:** UPI pay links straight to the society's account, instant receipts, defaulter list.
 - **Transparency:** residents see what was collected and spent.
 - **Notices and polls** with read receipts.
-- **Civic Mode** (`/civic`): the original [CivicPulse](docs/civicpulse.md) for reporting road and street issues to the city.
 
 Plan, pricing and roadmap: [docs/product-plan.md](docs/product-plan.md) · Decisions: [docs/adr](docs/adr/README.md)
 
@@ -31,7 +30,7 @@ npm run dev                           # http://localhost:3000
 ## Layout
 
 ```
-apps/web          Next.js 16 app: Aangan (/) and Civic Mode (/civic)
+apps/web          Next.js 16 app: Aangan
 packages/ai       @aangan/ai: Gemini client, model fallback, output parsing
 packages/ui       @aangan/ui: design system (Courtyard teal tokens, shadcn primitives)
 docs/             product plan, ADRs

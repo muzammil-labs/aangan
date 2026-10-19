@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
-import { Input } from "@aangan/ui";
+import { Alert, Input, Label } from "@aangan/ui";
 import { SetupNeeded } from "@/components/app/setup-needed";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sendEmailCode, signInWithGoogle } from "./actions";
+import { Logo } from "@/components/app/logo";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -24,8 +25,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <Link href="/" className="text-xl font-semibold tracking-tight text-brand">
-          Aangan
+        <Link href="/" aria-label="Aangan home" className="inline-flex rounded-lg">
+          <Logo size="lg" />
         </Link>
         <h1 className="mt-6 text-2xl font-semibold tracking-tight">Log in to your society</h1>
         <p className="mt-1 text-sm text-muted-foreground">Use Google or get a code by email.</p>
@@ -37,13 +38,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ) : (
           <div className="mt-6 space-y-6">
             {message && (
-              <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <Alert variant="error">
                 {message}
-              </p>
+              </Alert>
             )}
 
             <form action={signInWithGoogle}>
-              <SubmitButton variant="outline" className="h-11 w-full text-sm">
+              <SubmitButton variant="outline" className="w-full">
                 Continue with Google
               </SubmitButton>
             </form>
@@ -56,12 +57,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
             <form action={sendEmailCode} className="space-y-3">
               <div className="space-y-1.5">
-                <label htmlFor="email" className="text-sm font-medium">
+                <Label htmlFor="email">
                   Email
-                </label>
-                <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" className="h-11" />
+                </Label>
+                <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" />
               </div>
-              <SubmitButton className="h-11 w-full text-sm">
+              <SubmitButton className="w-full">
                 Email me a code
               </SubmitButton>
             </form>

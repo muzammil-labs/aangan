@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absoluteUrl, appHost, appUrl, emailFrom } from "../src/url";
+import { absoluteUrl, appHost, appUrl, emailFrom, salesContact } from "../src/url";
 
 describe("appUrl", () => {
   it("prefers APP_URL over everything else", () => {
@@ -36,5 +36,14 @@ describe("absoluteUrl / appHost / emailFrom", () => {
   it("uses EMAIL_FROM when set, else Resend's test sender", () => {
     expect(emailFrom({ EMAIL_FROM: "Aangan <hello@aangan.in>" })).toBe("Aangan <hello@aangan.in>");
     expect(emailFrom({})).toBe("Aangan <onboarding@resend.dev>");
+  });
+});
+
+describe("salesContact", () => {
+  it("prefers WhatsApp, then email, else nothing", () => {
+    expect(salesContact({ SALES_WHATSAPP: "+91 98765 43210", SALES_EMAIL: "a@b.in" })!.href).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);
+    expect(salesContact({ SALES_EMAIL: "hello@aangan.in" })!.href).toMatch(/^mailto:hello@aangan\.in\?subject=/);
+    expect(salesContact({ SALES_EMAIL: "not-an-email", SALES_WHATSAPP: "123" })).toBeNull();
+    expect(salesContact({})).toBeNull();
   });
 });

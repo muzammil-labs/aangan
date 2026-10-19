@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formatRupees } from "@aangan/core";
+import { formatRupees, flatLabel } from "@aangan/core";
 import { PrintButton } from "@/components/app/print-button";
 import { dateLabel, monthLabel } from "@/lib/money";
 import { requireSociety } from "@/lib/society";
+import { LogoMark } from "@/components/app/logo";
 
 export const metadata: Metadata = { title: "Receipt" };
 
@@ -30,7 +31,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
     <div className="mx-auto max-w-lg space-y-6 rounded-2xl border bg-white p-8 text-stone-900 print:border-0 print:p-0">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">Payment receipt</p>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-(--palette-teal-700)"><LogoMark tone="print" className="size-5" />Payment receipt</p>
           <h1 className="mt-1 text-xl font-semibold">{r.society?.name}</h1>
           {r.society?.address && <p className="text-xs text-stone-500">{r.society.address}</p>}
         </div>
@@ -39,7 +40,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <p className="text-stone-500">{dateLabel(r.received_on)}</p>
         </div>
       </div>
-      <p className="text-sm">Received from flat <strong>{r.unit?.block?.name}-{r.unit?.number}</strong> by {r.method.toUpperCase()}{r.utr ? ` (UTR ${r.utr.utr})` : ""}.</p>
+      <p className="text-sm">Received from flat <strong>{flatLabel(r.unit)}</strong> by {r.method.toUpperCase()}{r.utr ? ` (UTR ${r.utr.utr})` : ""}.</p>
       <ul className="divide-y divide-stone-200 border-y border-stone-200 text-sm">
         {r.allocations.map((a, i) => (
           <li key={i} className="flex justify-between py-2"><span>{monthLabel(a.invoice?.period ?? null)} · {a.invoice?.number}</span><span className="tabular-nums">{formatRupees(a.amount_paise)}</span></li>

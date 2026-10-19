@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { Bell } from "lucide-react";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/app/bottom-nav";
@@ -6,6 +7,8 @@ import { BottomNav, SideNav } from "@/components/app/bottom-nav";
 export const dynamic = "force-dynamic";
 
 import { getMemberships, getProfile, isCommittee, isPlatformAdmin, requireUser } from "@/lib/auth";
+import { flatLabel } from "@aangan/core";
+import { Logo } from "@/components/app/logo";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
@@ -23,27 +26,27 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="bg-brand-surface text-on-brand-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <Link href="/home" className="text-lg font-semibold tracking-tight">
-              Aangan
+            <Link href="/home" aria-label="Aangan home" className="inline-flex rounded-lg">
+              <Logo tone="reversed" />
             </Link>
             {active?.society && (
               <p className="truncate text-xs text-on-brand-surface/80">
                 {active.society.name}
-                {active.unit ? ` · ${active.unit.block?.name ?? ""}-${active.unit.number}` : ""}
+                {active.unit ? ` · ${flatLabel(active.unit)}` : ""}
               </p>
             )}
           </div>
           <div className="flex items-center gap-1">
-          <Link href="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"} className="relative rounded-lg p-2 hover:bg-on-brand-surface/10">
+          <Link href="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"} className="relative inline-flex size-11 items-center justify-center rounded-lg hover:bg-on-brand-surface/10">
             <Bell className="size-5" aria-hidden="true" />
             {!!unread && (
-              <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-marigold px-1 text-center text-xs font-semibold text-stone-900">
+              <span className="absolute end-0.5 top-0.5 min-w-5 rounded-full bg-marigold px-1 text-center text-xs font-semibold text-stone-900">
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
           </Link>
           <form action="/auth/signout" method="post">
-            <button type="submit" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-on-brand-surface/10">
+            <button type="submit" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-on-brand-surface/10">
               Log out
             </button>
           </form>
@@ -54,7 +57,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <aside className="w-48 shrink-0 max-md:hidden">
           <SideNav showCommittee={isCommittee(memberships)} showAdmin={isPlatformAdmin(user.email)} />
         </aside>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">{children}</main>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+          {/* Pages crossfade on navigation; the header and nav stay put (globals.css: .page-fade). */}
+          <ViewTransition name="app-page" default="page-fade">{children}</ViewTransition>
+        </main>
       </div>
       <BottomNav />
     </div>

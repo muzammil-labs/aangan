@@ -3,6 +3,9 @@ import { SubmitButton } from "@/components/app/submit-button";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { ASSIGNABLE_ROLES, ROLE_LABELS, requireCommittee } from "@/lib/committee";
 import { addRole, removeRole } from "../actions";
+import { flatLabel } from "@aangan/core";
+import { X } from "lucide-react";
+import { NativeSelect } from "@aangan/ui";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -40,7 +43,7 @@ export default async function MembersPage() {
             <li key={m.id} className="space-y-3 p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-medium">{m.profile?.full_name ?? "Unknown"}</p>
-                <p className="text-sm text-muted-foreground">{m.unit ? `${m.unit.block?.name}-${m.unit.number} · ${m.relation}` : "Committee"}</p>
+                <p className="text-sm text-muted-foreground">{m.unit ? `${flatLabel(m.unit)} · ${m.relation}` : "Committee"}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {roles.map((role) => (
@@ -52,7 +55,7 @@ export default async function MembersPage() {
                       {ROLE_LABELS[role] ?? role}
                       {can("roles.manage") && role !== "resident" && !(role === "president" && m.profile_id === user.id) && (
                         <button type="submit" aria-label={`Remove ${ROLE_LABELS[role] ?? role} role from ${m.profile?.full_name}`} className="ms-1 inline-flex size-6 items-center justify-center rounded-full hover:bg-background">
-                          ×
+                          <X className="size-3.5" aria-hidden="true" />
                         </button>
                       )}
                     </span>
@@ -62,12 +65,12 @@ export default async function MembersPage() {
                   <form action={addRole} className="inline-flex items-center gap-2">
                     <input type="hidden" name="membership" value={m.id} />
                     <label className="sr-only" htmlFor={`role-${m.id}`}>Add a role</label>
-                    <select id={`role-${m.id}`} name="role" className="h-9 rounded-lg border border-input bg-card px-2 text-xs">
+                    <NativeSelect id={`role-${m.id}`} name="role" size="sm">
                       {addable.map((r) => (
                         <option key={r.value} value={r.value}>{r.label}</option>
                       ))}
-                    </select>
-                    <SubmitButton variant="outline" className="h-9 text-xs">Add role</SubmitButton>
+                    </NativeSelect>
+                    <SubmitButton variant="outline" size="sm">Add role</SubmitButton>
                   </form>
                 )}
               </div>

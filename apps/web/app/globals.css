@@ -5,19 +5,62 @@
 /* Tailwind only scans this app by default; include the shared UI package. */
 @source '../../../packages/ui/src';
 
-/* Named colours used by the CivicPulse (Civic Mode) pages; see app/civic/civic.css. */
-@theme {
-  --color-ivory: #FAF7F2;
-  --color-ivory-deep: #F2EDE4;
-  --color-ink: #1A1208;
-  --color-ink-light: #3D2E1A;
-  --color-ink-muted: #7A6A58;
-  --color-gold: #C9A84C;
-  --color-teal: #5BBFBF;
-  --color-coral: #E8957A;
-  --color-irid-gold: #D4AF6A;
-}
 
 html {
   scroll-behavior: smooth;
+}
+
+/* Landing motion (docs/brand-guidelines.md): a gentle rise on load and as sections scroll in.
+   Only when the visitor hasn't asked for reduced motion; scroll reveal only where the browser
+   supports scroll-driven animations, so content is never hidden without it. */
+@keyframes rise-in {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * { animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .rise > *:nth-child(2) { animation-delay: 0.08s; }
+  .rise > *:nth-child(3) { animation-delay: 0.16s; }
+  .rise > *:nth-child(4) { animation-delay: 0.24s; }
+  .rise > *:nth-child(5) { animation-delay: 0.32s; }
+  @supports (animation-timeline: view()) {
+    .reveal { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+  /* Browsers without scroll-driven animations: components/marketing/reveal-observer.tsx */
+  .reveal-js .reveal { opacity: 0; translate: 0 20px; transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), translate 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+  .reveal-js .reveal.is-visible { opacity: 1; translate: 0 0; }
+
+  /* Cards and photos respond to hover without moving anything around them. */
+  .lift { transition: translate 0.3s ease-out, box-shadow 0.3s ease-out, border-color 0.3s ease-out; }
+  .lift:hover { translate: 0 -4px; box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.35); border-color: color-mix(in oklab, var(--color-brand) 35%, var(--color-border)); }
+  .zoom-on-hover img { transition: scale 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+  .zoom-on-hover:hover img { scale: 1.04; }
+}
+
+/* Hero photos: fade them out behind the text in either theme so the headline always reads. */
+.hero-scrim {
+  background:
+    linear-gradient(to right, color-mix(in oklab, var(--color-background) 96%, transparent) 0%, color-mix(in oklab, var(--color-background) 82%, transparent) 50%, color-mix(in oklab, var(--color-background) 35%, transparent) 100%),
+    linear-gradient(to top, var(--color-background) 0%, transparent 35%);
+}
+@media (max-width: 1023px) {
+  .hero-scrim { background: color-mix(in oklab, var(--color-background) 86%, transparent); }
+}
+
+/* Landing header gains a shadow once the page scrolls (no script needed). */
+@supports (animation-timeline: scroll()) {
+  .site-header { animation: header-elevate linear both; animation-timeline: scroll(); animation-range: 0 120px; }
+}
+@keyframes header-elevate {
+  to { box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.3); }
+}
+
+/* Page changes inside the app crossfade (React <ViewTransition> in app/(app)/layout.tsx). */
+::view-transition { pointer-events: none; }
+::view-transition-old(.page-fade) { animation: 140ms ease-in both page-out; }
+::view-transition-new(.page-fade) { animation: 220ms cubic-bezier(0.22, 1, 0.36, 1) both page-in; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; translate: 0 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }

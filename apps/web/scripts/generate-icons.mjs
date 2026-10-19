@@ -8,7 +8,7 @@ import sharp from "sharp";
 const web = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEAL = "#0F766E";
 const MARIGOLD = "#F59E0B";
-const CREAM = "#FAFAF9";
+const CREAM = "#FAFAF7"; // --color-background
 
 // A courtyard arch (the "aangan") with a marigold sun. `inset` shrinks the mark into the maskable safe zone.
 function mark(inset, rounded) {
@@ -18,7 +18,7 @@ function mark(inset, rounded) {
   const d = (v) => (v * k).toFixed(1);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">
   <rect width="${s}" height="${s}" rx="${rounded ? 112 : 0}" fill="${TEAL}"/>
-  <path d="M${t(136)} ${t(400)} V${t(240)} A${d(120)} ${d(120)} 0 0 1 ${t(376)} ${t(240)} V${t(400)} H${t(316)} V${t(244)} A${d(60)} ${d(60)} 0 0 0 ${t(196)} ${t(244)} V${t(400)} Z" fill="${CREAM}"/>
+  <path d="M${t(136)} ${t(400)} V${t(240)} A${d(120)} ${d(120)} 0 0 1 ${t(376)} ${t(240)} V${t(400)} H${t(308)} V${t(244)} A${d(52)} ${d(52)} 0 0 0 ${t(204)} ${t(244)} V${t(400)} Z" fill="${CREAM}"/>
   <circle cx="${t(256)}" cy="${t(300)}" r="${d(30)}" fill="${MARIGOLD}"/>
   <rect x="${t(112)}" y="${t(400)}" width="${d(288)}" height="${d(28)}" rx="${d(14)}" fill="${CREAM}"/>
 </svg>`;

@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
     root: monorepoRoot,
   },
   poweredByHeader: false,
+  // Landing-page photos (components/marketing/photos.ts) are optimised by next/image and served from
+  // our own origin, so the CSP's img-src can stay 'self'.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com", pathname: "/photo-**" }],
+    formats: ["image/avif", "image/webp"],
+  },
   async headers() {
     const headers = securityHeaders({
       supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,

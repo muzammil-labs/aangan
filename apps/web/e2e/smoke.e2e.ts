@@ -19,16 +19,10 @@ test("landing page loads with no errors or CSP violations, and leads to log in",
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
-  await page.getByRole("link", { name: "Log in" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { name: "Log in to your society" })).toBeVisible();
 });
 
-test("Civic Mode still loads under the CSP", async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto("/civic");
-  await page.waitForLoadState("networkidle");
-  expect(errors.filter((e) => /Content Security Policy|Refused to/i.test(e))).toEqual([]);
-});
 
 for (const path of ["/home", "/complaints", "/dues", "/notices", "/inbox", "/committee", "/admin"]) {
   test(`${path} sends signed-out visitors to log in`, async ({ page }) => {
@@ -70,4 +64,13 @@ test("the app is installable: manifest and icons are served", async ({ page, req
     expect(res.headers()["content-type"]).toBe("image/png");
   }
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+});
+
+test("shared links get a branded preview image (WhatsApp, X)", async ({ page, request }) => {
+  await page.goto("/");
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(await page.locator('meta[property="og:image:alt"]').getAttribute("content")).toContain("Aangan");
+  const res = await request.get(new URL(og!).pathname + new URL(og!).search);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
 });

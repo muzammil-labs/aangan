@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSociety } from "@/lib/society";
 import { TicketForm } from "./ticket-form";
+import { aiPhotoEnabled } from "@/lib/complaints";
+import { flatLabel } from "@aangan/core";
 
 export const metadata: Metadata = { title: "Report a problem" };
 
@@ -19,12 +21,12 @@ export default async function NewComplaintPage() {
   const units = (data ?? [])
     .map((m) => m.unit as unknown as { id: string; number: string; block: { name: string } | null } | null)
     .filter(Boolean)
-    .map((u) => ({ id: u!.id, label: `${u!.block?.name}-${u!.number}` }));
+    .map((u) => ({ id: u!.id, label: flatLabel(u) }));
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Report a problem</h1>
-      <TicketForm units={units} />
+      <TicketForm units={units} aiEnabled={aiPhotoEnabled()} />
     </div>
   );
 }

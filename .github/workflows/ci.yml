@@ -16,7 +16,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     env:
-      # Keeps /api/civic/analyze off the real Gemini API in CI.
+      # Keeps complaint photo reading off the real Gemini API in CI.
       MOCK_AI: "true"
       TURBO_TELEMETRY_DISABLED: "1"
       NEXT_TELEMETRY_DISABLED: "1"

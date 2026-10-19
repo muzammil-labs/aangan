@@ -32,6 +32,11 @@ describe("contentSecurityPolicy", () => {
     expect(directive(prod, "form-action")).toContain("https://accounts.google.com");
   });
 
+  it("loads nothing from third-party hosts besides Supabase and Google sign-in", () => {
+    const hosts = prod.match(/https:\/\/[^\s;]+/g) ?? [];
+    expect([...new Set(hosts)].sort()).toEqual(["https://abc.supabase.co", "https://accounts.google.com"]);
+  });
+
   it("upgrades insecure requests in production only", () => {
     expect(prod).toContain("upgrade-insecure-requests");
     expect(contentSecurityPolicy({ dev: true })).not.toContain("upgrade-insecure-requests");

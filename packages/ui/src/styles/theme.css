@@ -1,47 +1,103 @@
 /*
-  Aangan design tokens: "Courtyard teal" (docs/product-plan.md §5).
+  Aangan design tokens, "Courtyard teal". Brand rules: docs/brand-guidelines.md.
   Import from an app stylesheet right after `@import "tailwindcss";`.
-  Light values live in @theme; dark values override the same variables below,
-  so components use one set of utilities (bg-background, text-primary, …) for both modes.
+
+  Three layers (ui-ux-pro-max design-system):
+    1. Primitives (--palette-*): raw brand values with no meaning. Components never use them,
+       except printed documents, which must look the same in any theme.
+    2. Semantic (@theme --color-*): what a colour is for. Light values here; dark mode re-points
+       the same names at other primitives below, so one set of utilities works in both.
+    3. Component (--spacing-control*, --radius-*): sizes shared by every control.
+
+  packages/ui/tests/tokens.test.ts checks every text/background pair against WCAG 2.2 AA in both
+  themes, and that src/palette.ts (for QR codes and print) matches the primitives.
   `--font-jakarta` is provided by the app's next/font loader.
 */
+
+/* 1. Primitives */
+:root {
+  --palette-teal-50: #F0FDFA;
+  --palette-teal-100: #CCFBF1;
+  --palette-teal-200: #99F6E4;
+  --palette-teal-400: #2DD4BF;
+  --palette-teal-700: #0F766E;
+  --palette-teal-900: #134E4A;
+  --palette-teal-950: #042F2E;
+
+  --palette-marigold-100: #FEF3C7;
+  --palette-marigold-200: #FDE68A;
+  --palette-marigold-400: #FBBF24;
+  --palette-marigold-500: #F59E0B;
+  --palette-marigold-800: #92400E;
+  --palette-marigold-950: #451A03;
+
+  --palette-stone-0: #FFFFFF;
+  --palette-stone-25: #FAFAF7;
+  --palette-stone-50: #FAFAF9;
+  --palette-stone-100: #F5F5F4;
+  --palette-stone-200: #E7E5E4;
+  --palette-stone-400: #A8A29E;
+  --palette-stone-450: #8F8A85;
+  --palette-stone-500: #78716C;
+  --palette-stone-600: #57534E;
+  --palette-stone-800: #292524;
+  --palette-stone-900: #1C1917;
+  --palette-stone-950: #0C0A09;
+
+  --palette-green-400: #4ADE80;
+  --palette-green-700: #15803D;
+  --palette-amber-700: #B45309;
+  --palette-red-400: #F87171;
+  --palette-red-700: #B91C1C;
+}
+
+/* 2. Semantic (light) and 3. component tokens */
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  /* Marketing headlines only (landing, deck, banners); `--font-dm-serif` comes from the app's next/font. */
+  --font-serif: var(--font-dm-serif), Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Brand */
-  --color-brand: #0F766E;
-  --color-brand-strong: #134E4A;
-  --color-brand-soft: #F0FDFA;
-  --color-marigold: #F59E0B;
-  --color-marigold-soft: #FEF3C7;
-  --color-marigold-strong: #92400E;
+  --color-brand: var(--palette-teal-700);
+  --color-brand-strong: var(--palette-teal-900);
+  --color-brand-soft: var(--palette-teal-50);
+  --color-marigold: var(--palette-marigold-500);
+  --color-marigold-soft: var(--palette-marigold-100);
+  --color-marigold-strong: var(--palette-marigold-800);
   /* Solid brand band (app headers, hero) and the text on it */
-  --color-brand-surface: #0F766E;
-  --color-on-brand-surface: #FFFFFF;
+  --color-brand-surface: var(--palette-teal-700);
+  --color-on-brand-surface: var(--palette-stone-0);
 
-  /* Semantic (shadcn names) */
-  --color-background: #FAFAF7;
-  --color-foreground: #1C1917;
-  --color-card: #FFFFFF;
-  --color-card-foreground: #1C1917;
-  --color-popover: #FFFFFF;
-  --color-popover-foreground: #1C1917;
-  --color-border: #E7E5E4;
-  --color-input: #8F8A85; /* form-field borders need 3:1 (WCAG 1.4.11) */
-  --color-ring: #0F766E;
-  --color-muted: #F5F5F4;
-  --color-muted-foreground: #57534E;
-  --color-primary: #0F766E;
-  --color-primary-foreground: #FFFFFF;
-  --color-secondary: #F0FDFA;
-  --color-secondary-foreground: #134E4A;
-  --color-accent: #F5F5F4;
-  --color-accent-foreground: #1C1917;
-  --color-success: #15803D;
-  --color-warning: #B45309;
-  --color-destructive: #B91C1C;
+  /* Surfaces and text (shadcn names) */
+  --color-background: var(--palette-stone-25);
+  --color-foreground: var(--palette-stone-900);
+  --color-card: var(--palette-stone-0);
+  --color-card-foreground: var(--palette-stone-900);
+  --color-popover: var(--palette-stone-0);
+  --color-popover-foreground: var(--palette-stone-900);
+  --color-border: var(--palette-stone-200);
+  --color-input: var(--palette-stone-450); /* form-field borders need 3:1 (WCAG 1.4.11) */
+  --color-ring: var(--palette-teal-700);
+  --color-muted: var(--palette-stone-100);
+  --color-muted-foreground: var(--palette-stone-600);
+  --color-primary: var(--palette-teal-700);
+  --color-primary-foreground: var(--palette-stone-0);
+  --color-secondary: var(--palette-teal-50);
+  --color-secondary-foreground: var(--palette-teal-900);
+  --color-accent: var(--palette-stone-100);
+  --color-accent-foreground: var(--palette-stone-900);
+
+  /* Status */
+  --color-success: var(--palette-green-700);
+  --color-warning: var(--palette-amber-700);
+  --color-destructive: var(--palette-red-700);
+
+  /* Component: every control (button, input, select) is the same height. 44px is the touch
+     minimum (WCAG 2.5.5); "dense" is only used from md, for desktop pointers. */
+  --spacing-control: 2.75rem;
+  --spacing-control-dense: 2.25rem;
 
   --radius: 0.75rem;
   --radius-sm: calc(var(--radius) * 0.6);
@@ -51,37 +107,38 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
+/* 2. Semantic (dark): same names, darker primitives */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-brand: #2DD4BF;
-    --color-brand-strong: #99F6E4;
-    --color-brand-soft: #042F2E;
-    --color-marigold: #FBBF24;
-    --color-marigold-soft: #451A03;
-    --color-marigold-strong: #FDE68A;
-    --color-brand-surface: #042F2E;
-    --color-on-brand-surface: #CCFBF1;
+    --color-brand: var(--palette-teal-400);
+    --color-brand-strong: var(--palette-teal-200);
+    --color-brand-soft: var(--palette-teal-950);
+    --color-marigold: var(--palette-marigold-400);
+    --color-marigold-soft: var(--palette-marigold-950);
+    --color-marigold-strong: var(--palette-marigold-200);
+    --color-brand-surface: var(--palette-teal-950);
+    --color-on-brand-surface: var(--palette-teal-100);
 
-    --color-background: #0C0A09;
-    --color-foreground: #FAFAF9;
-    --color-card: #1C1917;
-    --color-card-foreground: #FAFAF9;
-    --color-popover: #1C1917;
-    --color-popover-foreground: #FAFAF9;
-    --color-border: #292524;
-    --color-input: #78716C;
-    --color-ring: #2DD4BF;
-    --color-muted: #1C1917;
-    --color-muted-foreground: #A8A29E;
-    --color-primary: #2DD4BF;
-    --color-primary-foreground: #042F2E;
-    --color-secondary: #042F2E;
-    --color-secondary-foreground: #99F6E4;
-    --color-accent: #292524;
-    --color-accent-foreground: #FAFAF9;
-    --color-success: #4ADE80;
-    --color-warning: #FBBF24;
-    --color-destructive: #F87171;
+    --color-background: var(--palette-stone-950);
+    --color-foreground: var(--palette-stone-50);
+    --color-card: var(--palette-stone-900);
+    --color-card-foreground: var(--palette-stone-50);
+    --color-popover: var(--palette-stone-900);
+    --color-popover-foreground: var(--palette-stone-50);
+    --color-border: var(--palette-stone-800);
+    --color-input: var(--palette-stone-500);
+    --color-ring: var(--palette-teal-400);
+    --color-muted: var(--palette-stone-900);
+    --color-muted-foreground: var(--palette-stone-400);
+    --color-primary: var(--palette-teal-400);
+    --color-primary-foreground: var(--palette-teal-950);
+    --color-secondary: var(--palette-teal-950);
+    --color-secondary-foreground: var(--palette-teal-200);
+    --color-accent: var(--palette-stone-800);
+    --color-accent-foreground: var(--palette-stone-50);
+    --color-success: var(--palette-green-400);
+    --color-warning: var(--palette-marigold-400);
+    --color-destructive: var(--palette-red-400);
   }
 }
 

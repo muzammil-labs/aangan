@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aangan for your society's committee</title>
+<meta name="description" content="A 10-slide introduction to Aangan for apartment committees in Hyderabad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Committee pitch deck (docs/one-week-build.md, day 7). Built with the ui-ux-pro-max slides skill:
+  Sales Pitch structure, PAS / Cost of Inaction / FAB / AIDA copy. Brand: docs/brand-guidelines.md.
+  Every feature shown exists in v1. Before a meeting, edit CONTACT below (name, phone) and, if you like,
+  SOCIETY (shown on the title slide). Present: arrow keys, space, click or swipe. Share: print → Save as PDF.
+-->
+<style>
+  :root {
+    --teal: #0F766E; --teal-strong: #134E4A; --teal-soft: #F0FDFA; --teal-deep: #042F2E;
+    --marigold: #F59E0B; --marigold-soft: #FEF3C7; --marigold-strong: #92400E;
+    --bg: #FAFAF7; --card: #FFFFFF; --ink: #1C1917; --ink-2: #57534E; --line: #E7E5E4;
+    --danger: #B91C1C;
+    --font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { background: #1C1917; color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+  /* 16:9 stage, letterboxed */
+  .deck { position: absolute; inset: 0; margin: auto; width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); container-type: size; }
+  .slide {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    padding: 6cqh 7cqw; background: var(--bg); opacity: 0; visibility: hidden; transition: opacity .35s ease;
+    overflow: hidden;
+  }
+  .slide.active { opacity: 1; visibility: visible; }
+  .slide.brand { background: var(--teal); color: #fff; }
+  .slide.deep { background: var(--teal-deep); color: #CCFBF1; }
+
+  /* Type scale in container units so it scales with the stage */
+  .eyebrow { font-size: 1.9cqh; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--teal); margin-bottom: 2cqh; }
+  .brand .eyebrow, .deep .eyebrow { color: var(--marigold); }
+  h1 { font-size: 9cqh; line-height: 1.08; font-weight: 700; letter-spacing: -.02em; }
+  h2 { font-size: 6cqh; line-height: 1.12; font-weight: 700; letter-spacing: -.015em; max-width: 26ch; }
+  h3 { font-size: 2.8cqh; font-weight: 600; line-height: 1.25; }
+  p, li { font-size: 2.5cqh; line-height: 1.5; }
+  .lead { font-size: 3.2cqh; line-height: 1.45; max-width: 46ch; margin-top: 3cqh; }
+  .muted { color: var(--ink-2); }
+  .brand .muted, .deep .muted { color: rgba(255,255,255,.85); }
+  .small { font-size: 1.9cqh; }
+  .hl { color: var(--teal); }
+
+  .logo { display: inline-flex; align-items: center; gap: 1.6cqh; font-weight: 700; font-size: 4cqh; letter-spacing: -.01em; }
+  .logo svg { width: 6cqh; height: 6cqh; }
+  .top-logo { position: absolute; top: 5cqh; left: 7cqw; }
+  .top-logo svg { width: 4cqh; height: 4cqh; }
+
+  .grid { display: grid; gap: 2.4cqh; margin-top: 4cqh; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 2cqh; padding: 3cqh; }
+  .card p { margin-top: 1cqh; color: var(--ink-2); font-size: 2.2cqh; }
+  .icon { width: 5.5cqh; height: 5.5cqh; border-radius: 1.4cqh; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; margin-bottom: 1.6cqh; }
+  .icon svg { width: 3cqh; height: 3cqh; }
+  .card.pain { border-left: .6cqh solid var(--danger); }
+  .card.pain .icon { background: #FEF2F2; color: var(--danger); }
+
+  .big { font-size: 15cqh; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--marigold); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqh; margin-top: 4cqh; }
+  .col { border-radius: 2cqh; padding: 3.4cqh; }
+  .col.before { background: #F5F5F4; }
+  .col.after { background: var(--teal-soft); border: 1px solid #99F6E4; }
+  .col h3 { margin-bottom: 1.6cqh; }
+  .col ul { list-style: none; display: grid; gap: 1.2cqh; }
+  .col li { display: flex; gap: 1.2cqh; align-items: baseline; font-size: 2.3cqh; }
+  .col li::before { content: ""; flex: none; width: 1.2cqh; height: 1.2cqh; border-radius: 50%; translate: 0 -.2cqh; }
+  .before li::before { background: #A8A29E; } .after li::before { background: var(--teal); }
+
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.6cqh; margin-top: 5cqh; counter-reset: step; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 2cqh; padding: 3cqh 2.4cqh; }
+  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 4.4cqh; height: 4.4cqh; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 2.2cqh; margin-bottom: 1.6cqh; }
+  .step h3 { font-size: 2.4cqh; } .step p { font-size: 2cqh; color: var(--ink-2); margin-top: .8cqh; }
+  .note { margin-top: 4cqh; display: inline-flex; background: var(--marigold-soft); color: var(--marigold-strong); border-radius: 1.4cqh; padding: 1.6cqh 2.4cqh; font-weight: 600; font-size: 2.3cqh; }
+
+  .checks { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqh 4cqw; margin-top: 4cqh; }
+  .checks li { display: flex; gap: 1.6cqh; align-items: flex-start; }
+  .checks svg { flex: none; width: 3.4cqh; height: 3.4cqh; color: var(--marigold); margin-top: .3cqh; }
+  .checks strong { display: block; font-size: 2.6cqh; color: #fff; }
+  .checks span { font-size: 2.1cqh; color: rgba(204,251,241,.88); }
+
+  .prices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqh; margin-top: 4cqh; }
+  .price { background: var(--card); border: 1px solid var(--line); border-radius: 2cqh; padding: 3.4cqh; display: flex; flex-direction: column; gap: 1cqh; }
+  .price.pick { border: .35cqh solid var(--teal); }
+  .price .amt { font-size: 6cqh; font-weight: 700; letter-spacing: -.02em; color: var(--teal-strong); }
+  .price .amt small { font-size: 2.2cqh; font-weight: 500; color: var(--ink-2); }
+  .tag { align-self: flex-start; font-size: 1.7cqh; font-weight: 600; padding: .6cqh 1.4cqh; border-radius: 99px; background: var(--marigold-soft); color: var(--marigold-strong); }
+
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqh; margin-top: 4cqh; }
+  .faq .card h3 { font-size: 2.5cqh; }
+
+  .next { list-style: none; display: grid; gap: 2cqh; margin-top: 4cqh; counter-reset: n; }
+  .next li { display: flex; gap: 2cqh; align-items: center; font-size: 3cqh; }
+  .next li::before { counter-increment: n; content: counter(n); flex: none; display: grid; place-items: center; width: 5cqh; height: 5cqh; border-radius: 50%; background: var(--marigold); color: var(--teal-deep); font-weight: 700; font-size: 2.6cqh; }
+  .contact { margin-top: 5cqh; font-size: 3cqh; font-weight: 600; }
+
+  /* Navigation (44px targets) */
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--marigold); transition: width .3s; z-index: 10; }
+  .nav { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 12px; z-index: 10; background: rgba(28,25,23,.72); border-radius: 99px; padding: 4px; }
+  .nav button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .nav button:hover { background: rgba(255,255,255,.14); }
+  .nav button:focus-visible { outline: 2px solid var(--marigold); outline-offset: 2px; }
+  .nav button svg { width: 20px; height: 20px; }
+  .counter { color: rgba(255,255,255,.88); font-size: 14px; min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .slide.active .rise > * { animation: rise .5s ease-out both; }
+  .slide.active .rise > *:nth-child(2) { animation-delay: .08s; } .slide.active .rise > *:nth-child(3) { animation-delay: .16s; }
+  .slide.active .rise > *:nth-child(4) { animation-delay: .24s; } .slide.active .rise > *:nth-child(5) { animation-delay: .32s; }
+  @keyframes rise { from { opacity: 0; translate: 0 2cqh; } to { opacity: 1; translate: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .slide { transition: none; } .slide.active .rise > * { animation: none; } }
+
+  /* Phones (opened from WhatsApp): slides stack and scroll, no navigation needed */
+  @media (max-width: 760px) {
+    body { overflow: auto; background: var(--bg); }
+    .deck { position: static; width: auto; height: auto; container-type: normal; }
+    .slide { position: relative; inset: auto; opacity: 1; visibility: visible; padding: 40px 20px; border-bottom: 8px solid var(--line); }
+    .eyebrow { font-size: 12px; margin-bottom: 10px; } h1 { font-size: 34px; } h2 { font-size: 26px; } h3 { font-size: 17px; }
+    p, li, .col li, .card p, .step p { font-size: 15px; } .lead { font-size: 17px; margin-top: 14px; } .small { font-size: 13px; }
+    .logo { font-size: 22px; gap: 10px; } .logo svg { width: 36px; height: 36px; }
+    .top-logo { position: static; margin-bottom: 20px; } .top-logo svg { width: 24px; height: 24px; }
+    .grid, .split, .flow, .checks, .prices, .faq { grid-template-columns: 1fr; gap: 12px; margin-top: 20px; }
+    .card, .col, .step, .price { padding: 18px; border-radius: 14px; }
+    .icon { width: 36px; height: 36px; border-radius: 10px; margin-bottom: 10px; } .icon svg { width: 20px; height: 20px; }
+    .step::before { width: 28px; height: 28px; font-size: 14px; margin-bottom: 10px; }
+    .big { font-size: 56px; } .price .amt { font-size: 32px; } .price .amt small { font-size: 14px; } .tag { font-size: 12px; }
+    .checks strong { font-size: 16px; } .checks span { font-size: 14px; } .checks svg { width: 22px; height: 22px; }
+    .note { font-size: 14px; padding: 10px 14px; margin-top: 20px; } .next li { font-size: 17px; } .next li::before { width: 32px; height: 32px; font-size: 15px; }
+    .contact { font-size: 18px; margin-top: 24px; } .col li::before { width: 8px; height: 8px; }
+    .nav, .progress { display: none; }
+    .slide.active .rise > * { animation: none; }
+  }
+
+  /* Print / Save as PDF: one slide per landscape page */
+  @page { size: 297mm 167mm; margin: 0; }
+  @media print {
+    body { overflow: visible; background: #fff; }
+    .deck { position: static; width: 297mm; height: auto; container-type: normal; }
+    .slide { position: relative; width: 297mm; height: 167mm; opacity: 1; visibility: visible; break-after: page; container-type: size; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .nav, .progress { display: none; }
+    .slide.active .rise > * { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="currentColor"/><path d="M136 400V240A120 120 0 0 1 376 240V400H308V244A52 52 0 0 0 204 244V400Z" fill="var(--arch, #fff)"/><circle cx="256" cy="300" r="30" fill="#F59E0B"/><rect x="112" y="400" width="288" height="28" rx="14" fill="var(--arch, #fff)"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-rupee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></symbol>
+    <symbol id="i-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  </defs>
+</svg>
+
+<main class="deck" id="deck" aria-roledescription="slide deck">
+
+  <!-- 1 Hook (AIDA: attention) -->
+  <section class="slide brand" aria-label="Slide 1: Aangan" style="--arch: var(--teal)">
+    <div class="rise">
+      <span class="logo"><svg aria-hidden="true" style="color:#CCFBF1"><use href="#mark"/></svg>Aangan</span>
+      <h1 style="margin-top:6cqh">Your society,<br>run transparently.</h1>
+      <p class="lead muted">Complaints fixed, dues collected by UPI and every rupee on record. <span data-society></span></p>
+    </div>
+  </section>
+
+  <!-- 2 Their problem (PAS) -->
+  <section class="slide" aria-label="Slide 2: The problem">
+    <span class="logo top-logo" style="color:var(--teal)"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+    <div class="rise">
+      <p class="eyebrow">Sound familiar?</p>
+      <h2>Running a society on WhatsApp and Excel works, until it doesn&rsquo;t.</h2>
+      <div class="grid g3">
+        <div class="card pain"><div class="icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></div><h3>Dues by screenshot</h3><p>The treasurer matches payment screenshots to the bank statement, one by one, every month.</p></div>
+        <div class="card pain"><div class="icon"><svg aria-hidden="true"><use href="#i-help"/></svg></div><h3>Complaints that vanish</h3><p>A leak reported in the group scrolls away. Nobody knows who is on it, or if it&rsquo;s done.</p></div>
+        <div class="card pain"><div class="icon"><svg aria-hidden="true"><use href="#i-sheet"/></svg></div><h3>&ldquo;Where did the money go?&rdquo;</h3><p>Accounts live in one person&rsquo;s spreadsheet, so every meeting starts with doubt.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Cost of inaction (pattern break at ~1/3) -->
+  <section class="slide deep" aria-label="Slide 3: What is at stake">
+    <div class="rise">
+      <p class="eyebrow">What&rsquo;s at stake</p>
+      <p class="big">₹3,60,000</p>
+      <h2 style="margin-top:3cqh; color:#fff">every month, tracked by hand.</h2>
+      <p class="lead muted">Every missed payment, mistyped entry or lost receipt is a neighbour you have to chase, and a question you have to answer at the next meeting.</p>
+      <p class="small muted" style="margin-top:3cqh">Worked example: a 120-flat society at ₹3,000 maintenance a flat.</p>
+    </div>
+  </section>
+
+  <!-- 4 Solution (Before-After-Bridge) -->
+  <section class="slide" aria-label="Slide 4: Before and after Aangan">
+    <span class="logo top-logo" style="color:var(--teal)"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+    <div class="rise">
+      <p class="eyebrow">With Aangan</p>
+      <h2>One place for the committee and every resident.</h2>
+      <div class="split">
+        <div class="col before"><h3>Today</h3><ul>
+          <li>Payment screenshots in your messages</li><li>Receipts written in a notebook</li><li>Complaints lost in the group</li><li>Notices nobody scrolls back to</li></ul></div>
+        <div class="col after"><h3 class="hl">With Aangan</h3><ul>
+          <li>Residents pay the society&rsquo;s UPI from an invoice link or QR</li><li>The treasurer confirms in one tap; the receipt is instant</li><li>Every complaint has a photo, an owner and a status</li><li>Notices in the app and inbox, shared to WhatsApp in one tap</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 How paying works (timeline) -->
+  <section class="slide" aria-label="Slide 5: How residents pay">
+    <span class="logo top-logo" style="color:var(--teal)"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+    <div class="rise">
+      <p class="eyebrow">How dues work</p>
+      <h2>Pay in any UPI app. Receipt in the app.</h2>
+      <div class="flow">
+        <div class="step"><h3>Invoice</h3><p>Monthly invoices go out from your billing rule.</p></div>
+        <div class="step"><h3>Pay by UPI</h3><p>A tap on the link or a scan of the QR opens GPay, PhonePe or Paytm.</p></div>
+        <div class="step"><h3>Enter UTR</h3><p>The resident types the 12-digit reference. Duplicates are blocked.</p></div>
+        <div class="step"><h3>Confirm</h3><p>The treasurer checks the bank and confirms. Never the person who paid.</p></div>
+        <div class="step"><h3>Receipt</h3><p>A numbered receipt, ready to print. The ledger updates itself.</p></div>
+      </div>
+      <p class="note">Money goes straight to the society&rsquo;s own account. It never passes through Aangan.</p>
+    </div>
+  </section>
+
+  <!-- 6 Features (FAB) -->
+  <section class="slide" aria-label="Slide 6: What's included">
+    <span class="logo top-logo" style="color:var(--teal)"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+    <div class="rise">
+      <p class="eyebrow">What&rsquo;s included</p>
+      <h2>Everything a committee runs on, from day one.</h2>
+      <div class="grid g3">
+        <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-camera"/></svg></div><h3>Complaints</h3><p>Photo, category and assignee, so residents see progress without asking.</p></div>
+        <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-rupee"/></svg></div><h3>Dues &amp; receipts</h3><p>Fixed or per-sq-ft billing and one-off charges, so collection runs itself.</p></div>
+        <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-book"/></svg></div><h3>A ledger you can trust</h3><p>Double-entry, and invoices can&rsquo;t be edited, so the numbers always add up.</p></div>
+        <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-list"/></svg></div><h3>Who has paid</h3><p>A collected-vs-pending summary and an overdue list for the committee.</p></div>
+        <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-megaphone"/></svg></div><h3>Notices</h3><p>Post once: in every resident&rsquo;s app and inbox, plus a WhatsApp share.</p></div>
+        <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-upload"/></svg></div><h3>Easy start</h3><p>Import flats and opening balances from Excel; residents join by lobby QR.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 Trust / differentiators (pattern break at ~2/3) -->
+  <section class="slide deep" aria-label="Slide 7: Why committees can trust it">
+    <div class="rise">
+      <p class="eyebrow">Why you can trust it</p>
+      <h2 style="color:#fff">Built so nobody has to take anyone&rsquo;s word for it.</h2>
+      <ul class="checks">
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>We never hold your money</strong><span>Residents pay the society&rsquo;s UPI ID directly.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Records nobody can quietly edit</strong><span>Every payment and correction is a new, logged entry.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Your data stays yours</strong><span>Walled off from every other society, tested on every change, stored in India.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Backed up every night</strong><span>Encrypted, with a test restore every time.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Works alongside your gate app</strong><span>Keep MyGate or your guards&rsquo; system. No switch needed.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Nothing to install</strong><span>Opens in the phone&rsquo;s browser and adds to the home screen.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 8 Pricing (value stack) -->
+  <section class="slide" aria-label="Slide 8: Pricing">
+    <span class="logo top-logo" style="color:var(--teal)"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+    <div class="rise">
+      <p class="eyebrow">Simple pricing</p>
+      <h2>Try everything free for 30 days.</h2>
+      <div class="prices">
+        <div class="price pick"><span class="tag">Start here</span><h3>Free trial</h3><p class="amt">₹0 <small>for 30 days</small></p><p class="muted small">The full product. No card, no commitment.</p></div>
+        <div class="price"><h3>Starter</h3><p class="amt">₹799 <small>/ month</small></p><p class="muted small">The whole building, up to 50 flats. Monthly by UPI AutoPay.</p></div>
+        <div class="price"><h3>Essential</h3><p class="amt">₹15 <small>/ flat / month</small></p><p class="muted small">51 flats and up, billed quarterly. 120 flats = ₹1,800 a month.</p></div>
+      </div>
+      <p class="small muted" style="margin-top:2.4cqh">Prices plus GST. New features join your plan as they ship.</p>
+    </div>
+  </section>
+
+  <!-- 9 Objections -->
+  <section class="slide" aria-label="Slide 9: Common questions">
+    <span class="logo top-logo" style="color:var(--teal)"><svg aria-hidden="true"><use href="#mark"/></svg></span>
+    <div class="rise">
+      <p class="eyebrow">Common questions</p>
+      <h2>What committees usually ask.</h2>
+      <div class="faq">
+        <div class="card"><h3>&ldquo;Our elders aren&rsquo;t on apps.&rdquo;</h3><p>Scan the lobby QR, log in with Google or an emailed code, and pay in the UPI app they already use.</p></div>
+        <div class="card"><h3>&ldquo;Do we change our bank or UPI?&rdquo;</h3><p>No. We use the society&rsquo;s own business UPI ID; money lands in your existing account.</p></div>
+        <div class="card"><h3>&ldquo;We have old dues on paper.&rdquo;</h3><p>Import each flat&rsquo;s opening balance from Excel, and the committee signs it off once.</p></div>
+        <div class="card"><h3>&ldquo;What if a payment is wrong?&rdquo;</h3><p>The treasurer rejects it with a reason; the resident is told and can fix the UTR.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 CTA (AIDA: action) -->
+  <section class="slide brand" aria-label="Slide 10: Next steps">
+    <div class="rise">
+      <p class="eyebrow">Next steps</p>
+      <h2 style="color:#fff">Your 30-day trial can start this week.</h2>
+      <ol class="next">
+        <li>Send us your flats list (we share an Excel template)</li>
+        <li>We set up your society and opening balances</li>
+        <li>Put the QR poster in the lobby; residents join themselves</li>
+      </ol>
+      <p class="contact" data-contact></p>
+    </div>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Slides">
+  <button type="button" id="prev" aria-label="Previous slide"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+  <span class="counter" aria-live="polite"><span class="sr-only">Slide </span><span id="cur">1</span> / <span id="tot">10</span></span>
+  <button type="button" id="next" aria-label="Next slide"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+</nav>
+
+<script>
+  // Edit before a meeting.
+  const SOCIETY = ""; // e.g. "Prepared for the committee of Lakeview Residency."
+  const CONTACT = "Talk to us: [your name] · [phone]";
+
+  document.querySelectorAll('[data-society]').forEach((el) => (el.textContent = SOCIETY));
+  document.querySelectorAll('[data-contact]').forEach((el) => (el.textContent = CONTACT));
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const total = slides.length;
+  const stacked = () => matchMedia('(max-width: 760px)').matches;
+  document.getElementById('tot').textContent = total;
+  let current = Math.min(Math.max(parseInt(location.hash.slice(1), 10) || 1, 1), total);
+
+  function show(n) {
+    current = Math.min(Math.max(n, 1), total);
+    slides.forEach((s, i) => {
+      const on = i === current - 1;
+      s.classList.toggle('active', on);
+      if (stacked()) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', String(!on));
+    });
+    document.getElementById('cur').textContent = current;
+    document.getElementById('progress').style.width = (current / total) * 100 + '%';
+    history.replaceState(null, '', '#' + current);
+  }
+
+  document.getElementById('prev').addEventListener('click', () => show(current - 1));
+  document.getElementById('next').addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', (e) => {
+    if (stacked()) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(current + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(1);
+    if (e.key === 'End') show(total);
+  });
+  document.getElementById('deck').addEventListener('click', (e) => { if (!stacked() && !e.target.closest('a, button')) show(current + 1); });
+  let x0 = null;
+  document.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (x0 === null || stacked()) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+  matchMedia('(max-width: 760px)').addEventListener('change', () => show(current));
+  show(current);
+</script>
+</body>
+</html>

@@ -1,2 +1,9 @@
 export { DEFAULT_MODEL, FALLBACK_MODELS, getGemini, withTimeout } from "./gemini";
 export { extractSources, parseModelJson, type GroundingChunk, type GroundingSource } from "./parse";
+export {
+  classifyComplaintPhoto,
+  complaintPhotoPrompt,
+  parsePhotoClassification,
+  type ComplaintCategory,
+  type PhotoClassification,
+} from "./complaint";

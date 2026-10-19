@@ -1,1 +1,1 @@
-export { absoluteUrl, appHost, appUrl, emailFrom } from "./url";
+export { absoluteUrl, appHost, appUrl, emailFrom, salesContact } from "./url";

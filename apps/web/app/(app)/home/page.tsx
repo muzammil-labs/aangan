@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, QrCode, Shield } from "lucide-react";
-import { formatRupees } from "@aangan/core";
+import { formatRupees, flatLabel } from "@aangan/core";
 import { EmptyState } from "@/components/app/empty-state";
 import { getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
 
@@ -31,7 +31,7 @@ export default async function HomePage() {
           <p className="mt-1 text-lg font-semibold">{m.society?.name}</p>
           {m.unit && (
             <p className="text-sm text-muted-foreground">
-              Flat {m.unit.block?.name}-{m.unit.number} · {m.relation}
+              Flat {flatLabel(m.unit)} · {m.relation}
             </p>
           )}
         </section>
@@ -68,7 +68,7 @@ export default async function HomePage() {
       )}
 
       {isCommittee(memberships) && (
-        <Link href="/committee" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent">
+        <Link href="/committee" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent transition-colors">
           <Shield className="size-5 text-brand" aria-hidden="true" />
           <span className="font-medium">Committee tools</span>
         </Link>

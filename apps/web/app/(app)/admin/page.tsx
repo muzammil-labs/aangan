@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import { notFound } from "next/navigation";
-import { Input } from "@aangan/ui";
+import { Alert, Input, Label } from "@aangan/ui";
 import { isPlatformAdmin, requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSociety } from "./actions";
@@ -34,24 +34,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <section className="rounded-xl border bg-card p-5">
         <h2 className="text-base font-semibold">Create a society</h2>
-        {error && ERRORS[error] && <p role="alert" className="mt-3 text-sm text-destructive">{ERRORS[error]}</p>}
-        {created && <p role="status" className="mt-3 text-sm text-success">Society created.</p>}
-        {granted && <p role="status" className="mt-3 text-sm text-success">President added. They get access when they log in.</p>}
+        {error && ERRORS[error] && <Alert variant="error" className="mt-3">{ERRORS[error]}</Alert>}
+        {created && <Alert variant="success" className="mt-3">Society created.</Alert>}
+        {granted && <Alert variant="success" className="mt-3">President added. They get access when they log in.</Alert>}
         <form action={createSociety} className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label htmlFor="name" className="text-sm font-medium">Name</label>
-            <Input id="name" name="name" required placeholder="Lakeview Residency" className="h-11" />
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" name="name" required placeholder="Lakeview Residency" />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="slug" className="text-sm font-medium">Short name (for links)</label>
-            <Input id="slug" name="slug" required pattern="[a-z0-9-]{3,60}" placeholder="lakeview-residency" className="h-11" />
+            <Label htmlFor="slug">Short name (for links)</Label>
+            <Input id="slug" name="slug" required pattern="[a-z0-9-]{3,60}" placeholder="lakeview-residency" />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <label htmlFor="upi_id" className="text-sm font-medium">Society business UPI ID (optional for now)</label>
-            <Input id="upi_id" name="upi_id" placeholder="lakeview@okaxis" className="h-11" />
+            <Label htmlFor="upi_id">Society business UPI ID (optional for now)</Label>
+            <Input id="upi_id" name="upi_id" placeholder="lakeview@okaxis" />
           </div>
           <div className="sm:col-span-2">
-            <SubmitButton className="h-11 text-sm">Create society</SubmitButton>
+            <SubmitButton>Create society</SubmitButton>
           </div>
         </form>
       </section>

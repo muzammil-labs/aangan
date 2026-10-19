@@ -5,6 +5,8 @@ import { notFound, redirect } from "next/navigation";
 import { getProfile, requireUser } from "@/lib/auth";
 import { INVITE_RE } from "@/lib/join-redirect";
 import { requestJoin } from "./actions";
+import { Logo } from "@/components/app/logo";
+import { Alert, Label, NativeSelect } from "@aangan/ui";
 
 export const metadata: Metadata = { title: "Join your society" };
 export const dynamic = "force-dynamic";
@@ -56,13 +58,14 @@ export default async function JoinPage({
 
   return (
     <main className="mx-auto max-w-sm px-4 py-12">
+      <Logo size="lg" className="mb-6" />
       <p className="text-sm text-muted-foreground">You&apos;re joining</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">{society.society_name}</h1>
 
       {error && ERRORS[error] && (
-        <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+        <Alert variant="error" className="mt-4">
           {ERRORS[error]}
-        </p>
+        </Alert>
       )}
 
       {byBlock.size === 0 ? (
@@ -73,8 +76,8 @@ export default async function JoinPage({
         <form action={requestJoin} className="mt-6 space-y-6">
           <input type="hidden" name="code" value={code} />
           <div className="space-y-1.5">
-            <label htmlFor="unit" className="text-sm font-medium">Your flat</label>
-            <select id="unit" name="unit" required defaultValue="" className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm">
+            <Label htmlFor="unit">Your flat</Label>
+            <NativeSelect id="unit" name="unit" required defaultValue="">
               <option value="" disabled>Choose your flat</option>
               {[...byBlock.entries()].map(([block, list]) => (
                 <optgroup key={block} label={`Block ${block}`}>
@@ -83,18 +86,18 @@ export default async function JoinPage({
                   ))}
                 </optgroup>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">You are the</legend>
             {RELATIONS.map((r, i) => (
               <label key={r.value} className="flex min-h-11 items-center gap-3 rounded-lg border bg-card px-3 text-sm">
-                <input type="radio" name="relation" value={r.value} required defaultChecked={i === 0} className="size-4 accent-[var(--color-primary)]" />
+                <input type="radio" name="relation" value={r.value} required defaultChecked={i === 0} className="size-5 shrink-0 accent-[var(--color-primary)]" />
                 {r.label}
               </label>
             ))}
           </fieldset>
-          <SubmitButton className="h-11 w-full text-sm">Ask to join</SubmitButton>
+          <SubmitButton className="w-full">Ask to join</SubmitButton>
           <p className="text-xs text-muted-foreground">Your committee approves new members. If your email is already on the society&apos;s list, you&apos;re in straight away.</p>
         </form>
       )}

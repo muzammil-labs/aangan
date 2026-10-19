@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { formatRupees, upiPayLink } from "@aangan/core";
+import { formatRupees, upiPayLink, flatLabel } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
 import { CopyButton } from "@/components/app/copy-button";
 import { INVOICE_STATUS, UTR_STATUS, dateLabel, monthLabel } from "@/lib/money";
@@ -29,7 +29,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (!data) notFound();
   const inv = data as unknown as Invoice;
   const due = inv.total_paise - inv.paid_paise;
-  const flat = `${inv.unit?.block?.name}-${inv.unit?.number}`;
+  const flat = flatLabel(inv.unit);
 
   const [{ data: society }, { data: submissions }] = await Promise.all([
     supabase.from("societies").select("name, upi_id, upi_payee_name").eq("id", inv.society_id).single(),
@@ -71,7 +71,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <section className="space-y-4 rounded-xl border bg-card p-5">
           <h2 className="text-base font-semibold">Pay {formatRupees(due)} to {society!.upi_payee_name || society!.name}</h2>
           <p className="text-sm text-muted-foreground">The money goes straight to your society&apos;s bank account. No extra fee.</p>
-          <a href={link} className={cn(buttonVariants(), "h-12 w-full text-base md:hidden")}>Pay with UPI app</a>
+          <a href={link} className={cn(buttonVariants({ size: "lg" }), "w-full md:hidden")}>Pay with UPI app</a>
           <div className="flex flex-col items-center gap-2">
             <div className="w-56 rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label={`UPI QR code to pay ${formatRupees(due)}`} />
             <p className="text-xs text-muted-foreground">Scan with any UPI app (GPay, PhonePe, Paytm, BHIM)</p>

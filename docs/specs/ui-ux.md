@@ -5,6 +5,7 @@ Part of the [Aangan plan](../product-plan.md). The tokens are implemented in [`p
 ## Summary
 
 - **Who it's for:** residents on mid-range Android phones (and many iPhones in the IT corridor), elderly residents, busy committee members on laptops, and guards with little time.
+- **Brand:** colours, logo, voice, terminology and messaging are in [brand-guidelines.md](../brand-guidelines.md).
 - **Style:** minimal and calm. The ui-ux-pro-max design-system search for "community management SaaS, residential, trust, mobile" recommended a minimal/Swiss style with **Plus Jakarta Sans**, little motion and standard density, which is what Aangan uses.
   - The tool suggested trust-blue with an orange accent.
   - Aangan uses the founder-chosen **Courtyard teal + marigold**, the same "calm primary, warm accent" pattern.
@@ -13,6 +14,8 @@ Part of the [Aangan plan](../product-plan.md). The tokens are implemented in [`p
 - **Accessibility:** WCAG 2.2 AA. Every text colour pair below has been checked.
 
 ## 1. Design tokens
+
+`packages/ui/src/styles/theme.css` has three layers: **primitives** (`--palette-*`, raw values), **semantic** (`--color-*` in `@theme`, re-pointed for dark mode) and **component** (`--spacing-control` 44px, `--spacing-control-dense` 36px, radii). Components use semantic utilities only; `palette.ts` mirrors the few primitives that QR codes and printed pages need. `packages/ui/tests/tokens.test.ts` fails the build if any text/background pair below drops under WCAG AA in either theme.
 
 ### Colour (light / dark)
 
@@ -126,6 +129,8 @@ After submitting, a ticket timeline shows: Raised → Assigned to *Ravi (plumber
 
 ## 4. States and forms
 
+**Building blocks (`@aangan/ui`):** `Input`, `Textarea`, `NativeSelect`, `Button` are 44px tall by default with 16px text on phones (iOS zooms into anything smaller); `Button size="sm"` tightens to 36px only from `md`. `Label` for every field, `Alert` for every form message (`error` is announced at once, the rest politely), `SubmitButton` for pending state. Pages don't set heights or text sizes on these.
+
 - **Empty states** invite an action, for example "No complaints yet. Something broken? Report it" with a button. Never a blank screen.
 - **Loading:** skeletons that keep the layout stable (no layout shift) with `aria-busy`; spinners only for actions shorter than 1 second.
 - **Errors** say what happened and what to do next, in the user's language, with a request ID for support. Never raw error codes.
@@ -180,7 +185,7 @@ After submitting, a ticket timeline shows: Raised → Assigned to *Ravi (plumber
 
 ## 9. Pre-release checklist (per screen)
 
-- [ ] Uses tokens only (no raw hex outside Civic Mode).
+- [ ] Uses tokens only (raw hex only in `palette.ts` for print and QR).
 - [ ] Light and dark both checked.
 - [ ] Works at 360 px wide with no horizontal scroll; also checked at 768 and 1280.
 - [ ] Empty, loading, error and offline states designed.

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
-import { formatRupees } from "@aangan/core";
+import { formatRupees, flatLabel } from "@aangan/core";
 import { cn } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
@@ -23,7 +23,7 @@ export default async function BillingPage() {
     supabase.from("units").select("id, number, block:blocks(name)").eq("society_id", society.id).order("number"),
   ]);
   const unitOptions = ((units ?? []) as unknown as { id: string; number: string; block: { name: string } | null }[])
-    .map((u) => ({ id: u.id, label: `${u.block?.name}-${u.number}` }))
+    .map((u) => ({ id: u.id, label: flatLabel(u) }))
     .sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }));
 
   return (
@@ -58,7 +58,7 @@ export default async function BillingPage() {
                 <form action={toggleRule}>
                   <input type="hidden" name="id" value={r.id as string} />
                   <input type="hidden" name="active" value={r.active ? "0" : "1"} />
-                  <SubmitButton variant="outline" className="h-9 text-xs">{r.active ? "Stop" : "Resume"}</SubmitButton>
+                  <SubmitButton variant="outline" size="sm">{r.active ? "Stop" : "Resume"}</SubmitButton>
                 </form>
               )}
             </li>
@@ -88,7 +88,7 @@ export default async function BillingPage() {
             {((invoices ?? []) as unknown as { id: string; number: string; period: string | null; total_paise: number; paid_paise: number; status: string; unit: { number: string; block: { name: string } | null } | null }[]).map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 p-4">
                 <span>
-                  <span className="font-medium">{i.unit?.block?.name}-{i.unit?.number}</span> · {monthLabel(i.period)}
+                  <span className="font-medium">{flatLabel(i.unit)}</span> · {monthLabel(i.period)}
                   <span className="block text-xs text-muted-foreground">{i.number}</span>
                 </span>
                 <span className="text-end">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
-import { Input } from "@aangan/ui";
+import { Input, Label, NativeSelect } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
 import { addStaff, toggleStaff } from "../actions";
@@ -24,16 +24,16 @@ export default async function StaffPage() {
       {manage && (
         <form action={addStaff} className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
           <div className="space-y-1.5">
-            <label htmlFor="name" className="text-sm font-medium">Name</label>
-            <Input id="name" name="name" required maxLength={80} placeholder="Ramesh" className="h-11" />
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" name="name" required maxLength={80} placeholder="Ramesh" />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="type" className="text-sm font-medium">Role</label>
-            <select id="type" name="staff_type" className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm">
+            <Label htmlFor="type">Role</Label>
+            <NativeSelect id="type" name="staff_type">
               {TYPES.map((t) => (<option key={t} value={t}>{t.replace("_", " ")}</option>))}
-            </select>
+            </NativeSelect>
           </div>
-          <SubmitButton className="h-11 text-sm">Add</SubmitButton>
+          <SubmitButton>Add</SubmitButton>
         </form>
       )}
       <ul className="divide-y rounded-xl border bg-card">
@@ -48,7 +48,7 @@ export default async function StaffPage() {
               <form action={toggleStaff}>
                 <input type="hidden" name="id" value={s.id as string} />
                 <input type="hidden" name="active" value={s.active ? "0" : "1"} />
-                <SubmitButton variant="outline" className="h-9 text-xs">{s.active ? "Deactivate" : "Reactivate"}</SubmitButton>
+                <SubmitButton variant="outline" size="sm">{s.active ? "Deactivate" : "Reactivate"}</SubmitButton>
               </form>
             )}
           </li>

@@ -28,11 +28,13 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium",
+                  "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-[color,scale] duration-200 active:scale-95",
                   active ? "text-primary" : "text-muted-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden="true" />
+                <span className={cn("inline-flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-300", active ? "bg-brand-soft" : "bg-transparent")}>
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
                 {label}
               </Link>
             </li>
@@ -61,7 +63,7 @@ export function SideNav({ showCommittee, showAdmin }: { showCommittee: boolean; 
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
+                  "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   active ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-accent",
                 )}
               >

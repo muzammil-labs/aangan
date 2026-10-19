@@ -4,10 +4,18 @@ import { Plus, Wrench } from "lucide-react";
 import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
+import { dueStatus, flatLabel, type DueState } from "@aangan/core";
 
 export const metadata: Metadata = { title: "Complaints" };
 
-type Row = { id: string; number: number; title: string; status: string; area: string; created_at: string; raised_by: string; unit: { number: string; block: { name: string } | null } | null };
+const DUE_STYLES: Record<DueState, string> = {
+  overdue: "text-destructive font-medium",
+  due_soon: "text-warning font-medium",
+  on_track: "text-muted-foreground",
+  done: "text-muted-foreground",
+};
+
+type Row = { id: string; number: number; title: string; status: string; area: string; created_at: string; sla_due_at: string | null; raised_by: string; unit: { number: string; block: { name: string } | null } | null };
 
 export default async function ComplaintsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { supabase, user, society, can } = await requireSociety();
@@ -20,21 +28,22 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
 
   let query = supabase
     .from("tickets")
-    .select("id, number, title, status, area, created_at, raised_by, unit:units(number, block:blocks(name))")
+    .select("id, number, title, status, area, created_at, sla_due_at, raised_by, unit:units(number, block:blocks(name))")
     .eq("society_id", society.id)
     .order("created_at", { ascending: false })
     .limit(100);
   if (!showAll) query = query.eq("raised_by", user.id);
   const { data } = await query;
   const tickets = (data ?? []) as unknown as Row[];
-  const open = tickets.filter((t) => t.status !== "closed");
+  // Open work most-urgent first (overdue at the top); closed ones newest first.
+  const open = tickets.filter((t) => t.status !== "closed").sort((a, b) => (a.sla_due_at ?? "").localeCompare(b.sla_due_at ?? ""));
   const done = tickets.filter((t) => t.status === "closed");
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Complaints</h1>
-        <Link href="/complaints/new" className={cn(buttonVariants(), "h-11 gap-2 text-sm")}>
+        <Link href="/complaints/new" className={cn(buttonVariants(), "gap-2")}>
           <Plus className="size-4" aria-hidden="true" /> Report a problem
         </Link>
       </div>
@@ -62,20 +71,29 @@ function TicketList({ title, tickets }: { title: string; tickets: Row[] }) {
     <section>
       <h2 className="mb-2 text-sm font-medium text-muted-foreground">{title} ({tickets.length})</h2>
       <ul className="divide-y rounded-xl border bg-card">
-        {tickets.map((t) => (
+        {tickets.map((t) => {
+          const due = dueStatus(t.sla_due_at, t.status);
+          return (
           <li key={t.id}>
-            <Link href={`/complaints/${t.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-accent">
+            <Link href={`/complaints/${t.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-accent transition-colors">
               <div className="min-w-0">
                 <p className="truncate font-medium">#{t.number} {t.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {t.area === "common" ? "Common area" : t.unit ? `Flat ${t.unit.block?.name}-${t.unit.number}` : ""} ·{" "}
+                  {t.area === "common" ? "Common area" : t.unit ? `Flat ${flatLabel(t.unit)}` : ""} ·{" "}
                   {new Date(t.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                  {due.label && t.status !== "closed" && (
+                    <>
+                      {" · "}
+                      <span className={DUE_STYLES[due.state]}>{due.label}</span>
+                    </>
+                  )}
                 </p>
               </div>
               <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[t.status])}>{STATUS_LABELS[t.status]}</span>
             </Link>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

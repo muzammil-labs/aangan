@@ -24,7 +24,7 @@ export function CommitteeTabs() {
           href={t.href}
           aria-current={pathname === t.href ? "page" : undefined}
           className={cn(
-            "whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium",
+            "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors",
             pathname === t.href ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent",
           )}
         >

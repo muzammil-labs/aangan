@@ -1,6 +1,6 @@
 # Aangan
 
-Society management for gated communities and apartments, launching in Hyderabad: AI helpdesk, notices and polls, maintenance dues, and money transparency. The original road-issue product lives on as **Civic Mode** (CivicPulse) under `/civic`.
+Society management for gated communities and apartments, launching in Hyderabad: AI helpdesk, notices and polls, maintenance dues, and money transparency. CivicPulse (the road-issue reporter this repo started from) is a separate project and no longer lives here (ADR 0011).
 
 Product plan, pricing and phases: `docs/product-plan.md`. Architecture decisions: `docs/adr/`.
 
@@ -12,14 +12,13 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
 
 - `apps/web` — the Next.js 16 app (all web interfaces).
   - `app/page.tsx` — Aangan landing page. New Aangan areas go in route groups: `(auth)`, `(resident)`, `(committee)`, `(staff)`, `(guard)`, `(platform)`.
-  - `app/civic/` — Civic Mode pages; `app/civic/layout.tsx` + `civic.css` keep the CivicPulse look via `.civic-root`.
-  - `app/api/civic/analyze/route.ts` — the CivicPulse 4-step chain; streams `classify`, `duplicate_check`, `severity_streaming`, `severity_assessment`, `final_report` SSE events. Every Gemini call has fallback models and must never break the stream.
-  - `components/civic/`, `lib/civic/` — Civic Mode UI, client state (`localStorage`, no backend) and pure helpers (`lib/civic/analyze-helpers.ts`).
-- `packages/ai` (`@aangan/ai`) — shared Gemini client, model ladder, `withTimeout`, model-output parsing. All model access goes through here.
+  - `app/(app)/complaints/new/actions.ts` — `classifyPhoto`: AI reads a complaint photo (category, title, description) via `@aangan/ai`; any failure falls back to the free keyword rules.
+  - `components/marketing/` — landing-page pieces (hero photo slider, before/after slider, reveal); photos come from Unsplash through `next/image`.
+- `packages/ai` (`@aangan/ai`) — Gemini client, model ladder, `withTimeout`, output parsing and `classifyComplaintPhoto`. All model access goes through here.
 - `packages/db` (`@aangan/db`) — SQL migrations in `migrations/` (schema, RLS policies, triggers; forward-only, never edit one that has run). Tests run every migration in PGlite (in-process Postgres, no Docker) with a Supabase auth shim; `tests/rls.test.ts` must cover every table with `society_id`.
 - `packages/config` (`@aangan/config`) — `appUrl()`/`absoluteUrl()`/`emailFrom()`: the ONLY source of the public address (`APP_URL`). Never hard-code a domain; see `docs/runbooks/domain-setup.md`.
 - `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
-- `docs/` — **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
+- `docs/` — **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), brand guide (`brand-guidelines.md`: logo, voice, terminology), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
 
 ## Commands (from the repo root)
 
@@ -34,14 +33,15 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build, plus a git
 See `.env.example`; local values go in `apps/web/.env.local`.
 
 - `GEMINI_API_KEY` — required for real analysis.
-- `MOCK_AI=true` — `/api/civic/analyze` returns a canned stream without calling Gemini. For unit tests and CI only; the product has no demo mode.
+- `MOCK_AI=true` — complaint photo reading returns a canned suggestion without calling Gemini. For tests and CI only; the product has no demo mode.
+- `AI_PHOTO_CLASSIFY=off` — switch AI photo reading off (keyword rules only).
+- `SALES_WHATSAPP` / `SALES_EMAIL` — where the landing page's "Start your free trial" goes (`salesContact()` in `@aangan/config`).
 
 `.env*` files are gitignored (except `.env.example`); never commit keys.
 
 ## Conventions
 
 - TypeScript strict, Tailwind v4, Next.js 16. Read `node_modules/next/dist/docs/` before using Next APIs (see AGENTS.md).
-- Use theme tokens (`bg-background`, `text-muted-foreground`, `bg-brand`, `bg-brand-surface`…) rather than raw hex, so light and dark mode both work. Civic Mode is the exception and keeps its own palette.
-- Keep Civic Mode's SSE event names and payload shapes stable; `components/civic/upload-section.tsx` parses them.
+- Use theme tokens (`bg-background`, `text-muted-foreground`, `bg-brand`, `bg-brand-surface`…) rather than raw hex, so light and dark mode both work. Printed pages (receipts, poster) use `palette` from `@aangan/ui`.
 - Pure logic gets unit tests next to its package (`packages/*/tests`, `apps/web/tests`).
 - Money is integer paise; Aangan never holds residents' money (ADR 0004).

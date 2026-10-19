@@ -21,7 +21,7 @@ export default async function InboxPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
         {unread > 0 && (
           <form action={markAllRead}>
-            <SubmitButton variant="outline" className="h-10 text-sm">Mark all read</SubmitButton>
+            <SubmitButton variant="outline">Mark all read</SubmitButton>
           </form>
         )}
       </div>

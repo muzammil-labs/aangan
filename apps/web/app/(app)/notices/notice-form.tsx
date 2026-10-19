@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { Button, Input, Textarea } from "@aangan/ui";
+import { Alert, Button, Input, Label, Textarea } from "@aangan/ui";
 import { postNotice, type NoticeState } from "./actions";
 
 export function NoticeForm() {
@@ -14,21 +14,21 @@ export function NoticeForm() {
   return (
     <form ref={formRef} action={action} className="space-y-3 rounded-xl border bg-card p-5">
       <h2 className="text-base font-semibold">Post a notice</h2>
-      {state.message && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
-      {state.ok && <p role="status" className="text-sm text-success">Posted. Everyone sees it in their inbox.</p>}
+      {state.message && <Alert variant="error">{state.message}</Alert>}
+      {state.ok && <Alert variant="success">Posted. Everyone sees it in their inbox.</Alert>}
       <div className="space-y-1.5">
-        <label htmlFor="title" className="text-sm font-medium">Title</label>
-        <Input id="title" name="title" required minLength={3} maxLength={140} placeholder="Water supply off on Sunday" className="h-11" />
+        <Label htmlFor="title">Title</Label>
+        <Input id="title" name="title" required minLength={3} maxLength={140} placeholder="Water supply off on Sunday" />
       </div>
       <div className="space-y-1.5">
-        <label htmlFor="body" className="text-sm font-medium">Message</label>
+        <Label htmlFor="body">Message</Label>
         <Textarea id="body" name="body" required rows={4} maxLength={5000} placeholder="Tank cleaning from 10am to 2pm. Please store water." />
       </div>
       <div className="flex flex-wrap gap-4 text-sm">
-        <label className="flex items-center gap-2"><input type="checkbox" name="pinned" className="size-4 accent-[var(--color-primary)]" /> Pin to top</label>
-        <label className="flex items-center gap-2"><input type="checkbox" name="important" className="size-4 accent-[var(--color-primary)]" /> Important: also email everyone</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="pinned" className="size-5 shrink-0 accent-[var(--color-primary)]" /> Pin to top</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="important" className="size-5 shrink-0 accent-[var(--color-primary)]" /> Important: also email everyone</label>
       </div>
-      <Button type="submit" disabled={pending} className="h-11 text-sm">{pending ? "Posting…" : "Post notice"}</Button>
+      <Button type="submit" disabled={pending}>{pending ? "Posting…" : "Post notice"}</Button>
     </form>
   );
 }

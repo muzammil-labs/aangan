@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { absoluteUrl } from "@aangan/config";
-import { formatRupees } from "@aangan/core";
+import { formatRupees, flatLabel } from "@aangan/core";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { CopyButton } from "@/components/app/copy-button";
 import { requireCommittee } from "@/lib/committee";
@@ -22,7 +22,8 @@ type Pending = {
 export default async function CommitteePage() {
   const { supabase, society, can } = await requireCommittee();
 
-  const [{ data: soc }, { data: pending }, { data: balances }] = await Promise.all([
+  const nowIso = new Date().toISOString();
+  const [{ data: soc }, { data: pending }, { data: balances }, { count: openCount }, { count: overdueCount }] = await Promise.all([
     supabase.from("societies").select("invite_code").eq("id", society.id).single(),
     supabase
       .from("memberships")
@@ -33,6 +34,8 @@ export default async function CommitteePage() {
     can("billing.manage")
       ? supabase.from("opening_balances").select("amount_paise, signed_off_at").eq("society_id", society.id)
       : Promise.resolve({ data: null }),
+    supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", ["open", "assigned", "in_progress"]),
+    supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", ["open", "assigned", "in_progress"]).lt("sla_due_at", nowIso),
   ]);
 
   const inviteUrl = absoluteUrl(`/join/${soc?.invite_code}`);
@@ -48,6 +51,16 @@ export default async function CommitteePage() {
       </div>
       <CommitteeTabs />
 
+      <Link href="/complaints" className="flex items-center justify-between gap-4 rounded-xl border bg-card p-5 hover:bg-accent transition-colors">
+        <div>
+          <h2 className="text-base font-semibold">Complaints</h2>
+          <p className="text-sm text-muted-foreground">{openCount ?? 0} open{overdueCount ? "" : ", none overdue"}</p>
+        </div>
+        {!!overdueCount && (
+          <span className="rounded-full bg-destructive/10 px-3 py-1.5 text-sm font-semibold text-destructive">{overdueCount} overdue</span>
+        )}
+      </Link>
+
       <section className="rounded-xl border bg-card p-5">
         <h2 className="text-base font-semibold">Join requests</h2>
         {(pending ?? []).length === 0 ? (
@@ -59,15 +72,15 @@ export default async function CommitteePage() {
                 <div className="min-w-0">
                   <p className="font-medium">{p.profile?.full_name ?? "Unknown"}</p>
                   <p className="text-sm text-muted-foreground">
-                    {p.unit ? `${p.unit.block?.name}-${p.unit.number}` : "No flat"} · {p.relation}
+                    {p.unit ? flatLabel(p.unit) : "No flat"} · {p.relation}
                     {p.profile?.email ? ` · ${p.profile.email}` : ""}
                   </p>
                 </div>
                 {can("members.approve") && (
                   <form action={decideMembership} className="flex gap-2">
                     <input type="hidden" name="membership" value={p.id} />
-                    <SubmitButton name="decision" value="reject" variant="outline" className="h-10 text-sm">Reject</SubmitButton>
-                    <SubmitButton name="decision" value="approve" className="h-10 text-sm">Approve</SubmitButton>
+                    <SubmitButton name="decision" value="reject" variant="outline">Reject</SubmitButton>
+                    <SubmitButton name="decision" value="approve">Approve</SubmitButton>
                   </form>
                 )}
               </li>
@@ -91,11 +104,11 @@ export default async function CommitteePage() {
                 href={`https://wa.me/?text=${encodeURIComponent(`Join ${society.name} on Aangan: ${inviteUrl}`)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center rounded-lg border px-3 text-sm font-medium hover:bg-accent"
+                className="inline-flex h-10 items-center rounded-lg border px-3 text-sm font-medium hover:bg-accent transition-colors"
               >
                 Share on WhatsApp
               </a>
-              <Link href="/committee/poster" className="inline-flex h-10 items-center rounded-lg border px-3 text-sm font-medium hover:bg-accent">
+              <Link href="/committee/poster" className="inline-flex h-10 items-center rounded-lg border px-3 text-sm font-medium hover:bg-accent transition-colors">
                 Lobby poster
               </Link>
             </div>
@@ -121,7 +134,7 @@ export default async function CommitteePage() {
                 {unsigned.length} flats, net {formatRupees(unsignedTotal)} {unsignedTotal >= 0 ? "due" : "in advance"}. Check them against your
                 records, then sign off. After that they&apos;re locked.
               </p>
-              <SubmitButton className="h-10 text-sm">Sign off opening balances</SubmitButton>
+              <SubmitButton>Sign off opening balances</SubmitButton>
             </form>
           )}
         </section>

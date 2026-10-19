@@ -50,7 +50,7 @@ export default async function NoticesPage() {
               <li key={n.id as string} id={n.id as string} className="scroll-mt-20 rounded-xl border bg-card p-5">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="text-base font-semibold">
-                    {n.pinned && <Pin className="me-1 inline size-4 text-brand" aria-label="Pinned" />}
+                    {n.pinned && (<><Pin className="me-1 inline size-4 text-brand" aria-hidden="true" /><span className="sr-only">Pinned: </span></>)}
                     {n.title as string}
                   </h2>
                   {n.important && <span className="shrink-0 rounded-full bg-marigold-soft px-2 py-0.5 text-xs font-medium text-marigold-strong">Important</span>}

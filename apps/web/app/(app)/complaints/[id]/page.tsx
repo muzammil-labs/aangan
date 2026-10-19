@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Textarea, cn } from "@aangan/ui";
+import { Alert, cn, Label, NativeSelect, Textarea } from "@aangan/ui";
 import { signedPhotoUrls } from "@/lib/photos";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 import { closeTicket, commentTicket, updateTicket } from "./actions";
+import { dueStatus, flatLabel, PRIORITY_LABELS } from "@aangan/core";
 
 export const metadata: Metadata = { title: "Complaint" };
 
@@ -48,7 +49,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
     manager && society ? supabase.from("staff").select("id, name").eq("society_id", society.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
   ]);
   const urls = await signedPhotoUrls((media ?? []).map((m) => m.path as string));
-  const overdue = t.status !== "closed" && t.status !== "resolved" && new Date(t.sla_due_at) < new Date();
+  const due = dueStatus(t.sla_due_at, t.status);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -56,18 +57,22 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[t.status])}>{STATUS_LABELS[t.status]}</span>
-          {overdue && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">Overdue</span>}
-          <span className="text-xs text-muted-foreground">{t.category?.label} · {t.area === "common" ? "Common area" : `Flat ${t.unit?.block?.name}-${t.unit?.number}`}</span>
+          {due.state === "overdue" && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">Overdue</span>}
+          {(t.priority === "urgent" || t.priority === "high") && due.state !== "done" && (
+            <span className="rounded-full bg-marigold-soft px-2.5 py-1 text-xs font-medium text-marigold-strong">{PRIORITY_LABELS[t.priority]} priority</span>
+          )}
+          <span className="text-xs text-muted-foreground">{t.category?.label} · {t.area === "common" ? "Common area" : `Flat ${flatLabel(t.unit)}`}</span>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">#{t.number} {t.title}</h1>
         {t.description && <p className="whitespace-pre-line text-sm">{t.description}</p>}
         <p className="text-xs text-muted-foreground">
-          Due by {new Date(t.sla_due_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-          {t.staff ? ` · Assigned to ${t.staff.name}` : ""}
+          {due.state !== "done" && <span className={due.state === "overdue" ? "font-medium text-destructive" : due.state === "due_soon" ? "font-medium text-warning" : undefined}>{due.label}</span>}
+          {due.state !== "done" && t.staff ? " · " : ""}
+          {t.staff ? `Assigned to ${t.staff.name}` : ""}
         </p>
       </div>
 
-      {photo === "failed" && <p role="alert" className="text-sm text-warning">Your complaint was sent, but the photo didn&apos;t upload. You can describe it in a reply.</p>}
+      {photo === "failed" && <Alert variant="warning">Your complaint was sent, but the photo didn&apos;t upload. You can describe it in a reply.</Alert>}
 
       {(media ?? []).length > 0 && (
         <div className="grid grid-cols-2 gap-3">
@@ -90,27 +95,27 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
             <input type="hidden" name="ticket" value={t.id} />
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label htmlFor="staff" className="text-sm font-medium">Assign to</label>
-                <select id="staff" name="staff" defaultValue={t.assigned_staff_id ?? ""} className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm">
+                <Label htmlFor="staff">Assign to</Label>
+                <NativeSelect id="staff" name="staff" defaultValue={t.assigned_staff_id ?? ""}>
                   <option value="">{(staff ?? []).length ? "Keep as is" : "Add staff in Committee → Staff"}</option>
                   {(staff ?? []).map((s) => (<option key={s.id as string} value={s.id as string}>{s.name as string}</option>))}
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="status" className="text-sm font-medium">Status</label>
-                <select id="status" name="status" defaultValue={t.status === "open" ? "assigned" : t.status === "assigned" ? "in_progress" : "resolved"} className="h-11 w-full rounded-lg border border-input bg-card px-3 text-sm">
+                <Label htmlFor="status">Status</Label>
+                <NativeSelect id="status" name="status" defaultValue={t.status === "open" ? "assigned" : t.status === "assigned" ? "in_progress" : "resolved"}>
                   <option value="assigned">Assigned</option>
                   <option value="in_progress">In progress</option>
                   <option value="resolved">Fixed</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
             <Textarea name="note" rows={2} maxLength={2000} placeholder="Note for the resident (optional)" />
             <div className="space-y-1">
-              <label htmlFor="after-photo" className="text-sm font-medium">Photo after the fix (optional)</label>
+              <Label htmlFor="after-photo">Photo after the fix (optional)</Label>
               <input id="after-photo" name="photo" type="file" accept="image/*" capture="environment" className="block text-sm" />
             </div>
-            <SubmitButton className="h-11 text-sm">Save update</SubmitButton>
+            <SubmitButton>Save update</SubmitButton>
           </form>
         </section>
       )}
@@ -130,8 +135,8 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
             </fieldset>
             <Textarea name="note" rows={2} maxLength={2000} placeholder="Anything to add? (optional)" className="bg-card text-foreground" />
             <div className="flex flex-wrap gap-2">
-              <SubmitButton name="decision" value="confirm" className="h-11 text-sm">Yes, it&apos;s fixed</SubmitButton>
-              <SubmitButton name="decision" value="reopen" variant="outline" className="h-11 text-sm">No, reopen it</SubmitButton>
+              <SubmitButton name="decision" value="confirm">Yes, it&apos;s fixed</SubmitButton>
+              <SubmitButton name="decision" value="reopen" variant="outline">No, reopen it</SubmitButton>
             </div>
           </form>
         </section>
@@ -155,9 +160,9 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
       {t.status !== "closed" && (isRaiser || manager || t.area === "unit") && (
         <form action={commentTicket} className="space-y-2">
           <input type="hidden" name="ticket" value={t.id} />
-          <label htmlFor="reply" className="text-sm font-medium">Reply</label>
+          <Label htmlFor="reply">Reply</Label>
           <Textarea id="reply" name="note" rows={2} required maxLength={2000} />
-          <SubmitButton variant="outline" className="h-10 text-sm">Send reply</SubmitButton>
+          <SubmitButton variant="outline">Send reply</SubmitButton>
         </form>
       )}
     </div>

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { FLAT_TEMPLATE_CSV, parseFlatImport } from "../src/import/flats";
+import { FLAT_TEMPLATE_CSV, flatLabel, parseFlatImport } from "../src/import/flats";
+
+describe("flatLabel", () => {
+  it("joins block and number, and copes with no block or no flat", () => {
+    expect(flatLabel({ number: "101", block: { name: "A" } })).toBe("A-101");
+    expect(flatLabel({ number: "101", block: null })).toBe("101");
+    expect(flatLabel({ number: "G2" })).toBe("G2");
+    expect(flatLabel(null)).toBe("");
+  });
+});
 
 describe("parseFlatImport", () => {
   it("parses the downloadable template without errors", () => {

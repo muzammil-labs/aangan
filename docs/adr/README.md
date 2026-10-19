@@ -14,3 +14,4 @@ One file per decision that is expensive to reverse. Each records the context, th
 | [0008](0008-free-tier-first.md) | Free tiers first, upgrades paid by revenue; ₹0 trials enforced in code | Accepted |
 | [0009](0009-launch-channels-and-store-rules.md) | Launch through the installable web app; store listings follow and meet Play/Apple rules | Accepted |
 | [0010](0010-hosting-until-first-society.md) | Vercel Hobby while building; production host chosen at the first society (adjusts 0003) | Accepted |
+| [0011](0011-civicpulse-separate-project.md) | CivicPulse is a separate project; Aangan keeps its own AI photo classifier | Accepted |

@@ -170,3 +170,11 @@ export function parseFlatImport(csvText: string, maxRows = 5000): FlatImportResu
   if (rows.length === 0 && errors.length === 0) errors.push({ line: 2, message: "No flats found below the header row." });
   return { rows, errors, warnings };
 }
+
+type FlatRef = { number: string; block?: { name: string } | null } | null | undefined;
+
+/** How a flat is shown everywhere: "A-101", or just "101" when the society has no blocks. */
+export function flatLabel(unit: FlatRef): string {
+  if (!unit) return "";
+  return unit.block?.name ? `${unit.block.name}-${unit.number}` : unit.number;
+}

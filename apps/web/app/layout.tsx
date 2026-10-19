@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from 'next'
-import { Plus_Jakarta_Sans } from 'next/font/google'
+import { DM_Serif_Display, Plus_Jakarta_Sans } from 'next/font/google'
 import { appUrl } from '@aangan/config'
 import './globals.css'
 
 const jakarta = Plus_Jakarta_Sans({
   variable: '--font-jakarta',
+  subsets: ['latin'],
+})
+
+// Editorial display face for marketing headlines only (docs/brand-guidelines.md §2); the app uses Jakarta.
+const dmSerif = DM_Serif_Display({
+  variable: '--font-dm-serif',
+  weight: '400',
+  style: ['normal', 'italic'],
   subsets: ['latin'],
 })
 
@@ -31,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={jakarta.variable}>
+    <html lang="en" className={`${jakarta.variable} ${dmSerif.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   )

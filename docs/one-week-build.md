@@ -62,7 +62,7 @@ There are **no clients yet**, so anything that only matters for a real society i
 | **4** | Billing: rules, invoice run, double-entry ledger, opening balances posted, invoice page with UPI link + QR, UTR submission | An invoice appears on your phone and is payable by UPI |
 | **5** | Treasurer: confirmation queue, receipts, defaulter list, summary page | Pay ₹1 → submit UTR → treasurer confirms → receipt appears; ledger totals balance |
 | **6** | Hardening: headers/CSP, all isolation tests green, legal pages + consent, home-screen install, Sentry, nightly backup + a restore test, end-to-end tests of the 3 key flows (join, complaint, pay + confirm) | Staging is solid and the restore test passes |
-| **7** | **Sales-ready:** full walkthrough on your phone as resident, committee and treasurer using the seeded test society; fixes; a 2-minute screen recording and the one-page proposal for committee meetings; the "first sign-up" checklist ready to run | You can show the live app to a committee and start their trial the same week |
+| **7** | **Sales-ready:** full walkthrough on your phone as resident, committee and treasurer using the seeded test society; fixes; a 2-minute screen recording and the committee pitch deck ([sales/committee-pitch.html](sales/committee-pitch.html), prints to PDF); the "first sign-up" checklist ready to run | You can show the live app to a committee and start their trial the same week |
 
 **Each evening:** you test the day's "done when" on your own phone, and anything broken is fixed first thing the next morning.
 
@@ -92,7 +92,6 @@ There are **no clients yet**, so anything that only matters for a real society i
    - usage charges, move-in/out, parking
    - iPhone app
    - gate module, accounting, elections, asset register
-   - Civic Mode relaunch
 
 ## Risks this week
 

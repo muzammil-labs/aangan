@@ -1,11 +1,12 @@
 "use server";
 
+import sharp from "sharp";
+import { classifyComplaintPhoto } from "@aangan/ai";
 import { suggestTitle } from "@aangan/core";
+import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled } from "@/lib/complaints";
 import { emailProfiles, profilesWithPermission } from "@/lib/notify";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
-
-const CATEGORIES = ["plumbing", "electrical", "lift", "water_supply", "housekeeping", "security", "parking", "garden", "pest_control", "civil", "noise", "other"];
 
 export type CreateTicketResult = { ok: true; id: string; photoError?: string } | { ok: false; message: string };
 
@@ -20,9 +21,9 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
   const area = unitId ? "unit" : "common";
 
   if (description.length < 3) return { ok: false, message: "Describe the problem in a few words." };
-  if (description.length > 2000) return { ok: false, message: "Please keep the description under 2,000 characters." };
+  if (description.length > 2000) return { ok: false, message: "Keep the description under 2,000 characters." };
   if (title.length < 3) return { ok: false, message: "Add a short title." };
-  if (!CATEGORIES.includes(category)) return { ok: false, message: "Choose a category." };
+  if (!CATEGORY_KEYS.includes(category)) return { ok: false, message: "Choose a category." };
 
   const { data, error } = await supabase
     .from("tickets")
@@ -44,4 +45,47 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
   const managers = (await profilesWithPermission(society.id, "tickets.manage")).filter((id) => id !== user.id);
   await emailProfiles(managers, `New complaint #${data.number}: ${title}`, description, `/complaints/${data.id}`);
   return { ok: true, id: data.id, photoError };
+}
+
+export type PhotoSuggestion =
+  | { ok: true; isIssue: boolean; category: string; title: string; description: string; confidence: number }
+  | { ok: false };
+
+const MOCK: PhotoSuggestion = {
+  ok: true,
+  isIssue: true,
+  category: "plumbing",
+  title: "Leaking pipe under the sink",
+  description: "Water is dripping from a pipe joint under the sink.",
+  confidence: 0.9,
+};
+
+/**
+ * Reads a complaint photo with AI and suggests the category, title and description. Only for members
+ * of a society; the photo is re-encoded small (dropping location data) before it leaves our server,
+ * and nothing is stored. Any failure returns { ok: false } and the form keeps its keyword suggestion.
+ */
+export async function classifyPhoto(formData: FormData): Promise<PhotoSuggestion> {
+  const { society } = await requireSociety();
+  if (!society || !aiPhotoEnabled()) return { ok: false };
+
+  const photo = formData.get("photo");
+  if (!(photo instanceof File) || photo.size === 0 || photo.size > 8 * 1024 * 1024 || !photo.type.startsWith("image/")) {
+    return { ok: false };
+  }
+  if (process.env.MOCK_AI === "true") return MOCK;
+
+  let jpeg: Buffer;
+  try {
+    jpeg = await sharp(Buffer.from(await photo.arrayBuffer()), { limitInputPixels: 40_000_000 })
+      .rotate()
+      .resize({ width: 768, height: 768, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 75 })
+      .toBuffer();
+  } catch {
+    return { ok: false };
+  }
+
+  const result = await classifyComplaintPhoto({ jpegBase64: jpeg.toString("base64"), categories: COMPLAINT_CATEGORIES });
+  return result ? { ok: true, ...result } : { ok: false };
 }

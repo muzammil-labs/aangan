@@ -46,3 +46,18 @@ export function appHost(env: Env = process.env): string {
 export function emailFrom(env: Env = process.env): string {
   return env.EMAIL_FROM || "Aangan <onboarding@resend.dev>";
 }
+
+/**
+ * Where "Start your free trial" goes: WhatsApp (SALES_WHATSAPP, digits with country code, e.g. 919876543210)
+ * or email (SALES_EMAIL). Null until one is set; callers then fall back to the login page.
+ */
+export function salesContact(env: Env = process.env): { href: string; label: string } | null {
+  const message = "Hi, I'd like to start a free Aangan trial for our society.";
+  const phone = (env.SALES_WHATSAPP ?? "").replace(/\D/g, "");
+  if (phone.length >= 10) return { href: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`, label: "WhatsApp us" };
+  const email = (env.SALES_EMAIL ?? "").trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { href: `mailto:${email}?subject=${encodeURIComponent("Aangan free trial")}&body=${encodeURIComponent(message)}`, label: email };
+  }
+  return null;
+}

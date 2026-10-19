@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
-import { formatRupees } from "@aangan/core";
+import { formatRupees, flatLabel } from "@aangan/core";
 import { Input } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
@@ -43,7 +43,7 @@ export default async function PaymentsPage() {
         {((queue ?? []) as unknown as Sub[]).map((s) => (
           <article key={s.id} className="space-y-3 rounded-xl border bg-card p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-medium">Flat {s.unit?.block?.name}-{s.unit?.number} · {formatRupees(s.amount_paise)}</p>
+              <p className="font-medium">Flat {flatLabel(s.unit)} · {formatRupees(s.amount_paise)}</p>
               <p className="text-xs text-muted-foreground">{s.person?.full_name ?? "Resident"} · {s.invoice?.number}</p>
             </div>
             <p className="text-sm">UTR <span className="font-mono text-base tracking-wider">{s.utr}</span> · paid {dateLabel(s.paid_on)}</p>
@@ -53,17 +53,17 @@ export default async function PaymentsPage() {
                   <input type="hidden" name="submission" value={s.id} />
                   <div className="space-y-1">
                     <label htmlFor={`amt-${s.id}`} className="text-xs font-medium">Amount received (₹)</label>
-                    <Input id={`amt-${s.id}`} name="amount" inputMode="decimal" defaultValue={(s.amount_paise / 100).toFixed(2)} className="h-10 w-32" />
+                    <Input id={`amt-${s.id}`} name="amount" inputMode="decimal" defaultValue={(s.amount_paise / 100).toFixed(2)} className="w-32" />
                   </div>
-                  <SubmitButton className="h-10 text-sm">Confirm</SubmitButton>
+                  <SubmitButton>Confirm</SubmitButton>
                 </form>
                 <form action={rejectPayment} className="flex flex-1 items-end gap-2">
                   <input type="hidden" name="submission" value={s.id} />
                   <div className="flex-1 space-y-1">
                     <label htmlFor={`why-${s.id}`} className="text-xs font-medium">Reason if not received</label>
-                    <Input id={`why-${s.id}`} name="reason" placeholder="Not in bank statement" className="h-10" />
+                    <Input id={`why-${s.id}`} name="reason" placeholder="Not in bank statement" />
                   </div>
-                  <SubmitButton variant="outline" className="h-10 text-sm">Not received</SubmitButton>
+                  <SubmitButton variant="outline">Not received</SubmitButton>
                 </form>
               </div>
             )}
@@ -77,7 +77,7 @@ export default async function PaymentsPage() {
           {(recent ?? []).length === 0 && <li className="p-4 text-muted-foreground">No payments yet.</li>}
           {((recent ?? []) as unknown as { id: string; receipt_number: string; amount_paise: number; received_on: string; unit: { number: string; block: { name: string } | null } | null }[]).map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 p-4">
-              <span>Flat {p.unit?.block?.name}-{p.unit?.number} · {dateLabel(p.received_on)}</span>
+              <span>Flat {flatLabel(p.unit)} · {dateLabel(p.received_on)}</span>
               <Link href={`/dues/receipts/${p.id}`} className="tabular-nums text-primary underline">{formatRupees(p.amount_paise)} · {p.receipt_number}</Link>
             </li>
           ))}
