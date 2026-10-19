@@ -23,7 +23,8 @@ export function BottomNav({ showCommittee }: { showCommittee: boolean }) {
     >
       <ul className={cn("mx-auto grid max-w-lg", items.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
         {items.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+          // Polls live under the Notices tab on phones.
+          const active = pathname === href || pathname.startsWith(`${href}/`) || (href === "/notices" && pathname.startsWith("/polls"));
           return (
             <li key={href}>
               <Link

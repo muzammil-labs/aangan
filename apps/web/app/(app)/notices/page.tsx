@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Megaphone, Pin } from "lucide-react";
 import { absoluteUrl } from "@aangan/config";
+import { CommunityTabs } from "@/components/app/community-tabs";
 import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
 import { requireSociety } from "@/lib/society";
 import { deleteNotice } from "./actions";
 import { NoticeForm } from "./notice-form";
@@ -38,7 +40,8 @@ export default async function NoticesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Notices</h1>
+      <PageHeader title="Notices" description={`${society.name} · announcements from your committee`} />
+      <CommunityTabs current="notices" />
       {manager && <NoticeForm />}
       {notices.length === 0 ? (
         <EmptyState icon={Megaphone} title="No notices yet" body="Announcements from your committee will appear here." />

@@ -15,6 +15,7 @@ import {
   Settings,
   UserCog,
   Users,
+  Vote,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -76,6 +77,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
     { href: "/complaints", label: "Complaints", icon: Wrench },
     { href: "/dues", label: "Dues & receipts", icon: IndianRupee },
     { href: "/notices", label: "Notices", icon: Megaphone },
+    { href: "/polls", label: "Polls", icon: Vote },
     { href: "/inbox", label: "Inbox", icon: Inbox, count: unread },
   ];
   const committeeItems: Item[] = committee

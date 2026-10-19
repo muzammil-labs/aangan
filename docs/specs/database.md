@@ -90,10 +90,10 @@ ticket_media    (id, society_id, ticket_id, r2_key, kind media_kind, width, heig
 notices         (id, society_id, title, body, audience jsonb, pinned boolean, emergency boolean,
                  created_by, published_at, expires_at, deleted_at)
 notice_reads    (notice_id, profile_id, read_at)                      pk (notice_id, profile_id)
-polls           (id, society_id, question, options jsonb, one_vote_per_unit boolean, owners_only boolean,
-                 anonymous boolean, opens_at, closes_at, created_by)
-poll_votes      (id, society_id, poll_id, unit_id null, profile_id, option_key, voted_at)
-                 unique (poll_id, unit_id) where one_vote_per_unit; unique (poll_id, profile_id)
+polls           (id, society_id, question, details, options text[2..8], closes_at, closed_at, created_by, created_at)   -- migration 0006
+poll_votes      (poll_id, unit_id, society_id, option_index, voted_by, voted_at)   pk (poll_id, unit_id): one vote per flat, no changes
+                 -- Secret ballot: members can read only their own flats' rows; counts come from poll_results(), which hides them
+                 -- until the caller's flat has voted or the poll is closed. Votes are written only by cast_vote(); close_poll() ends a poll.
 documents       (id, society_id, title, r2_key, mime, bytes, visible_to role_code[], uploaded_by, deleted_at)
 ```
 
