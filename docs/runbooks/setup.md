@@ -17,3 +17,19 @@ Everything Aangan needs from outside this repo, in the order to do it. About 60�
 **Env vars for Netlify (step 6)** (Site configuration → Environment variables): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PLATFORM_ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_ENABLED`, and later `APP_URL`, `EMAIL_FROM`, `RESEND_API_KEY`, `SALES_WHATSAPP` / `SALES_EMAIL`. Copy the values from `apps/web/.env.local`. Never add `SUPABASE_ACCESS_TOKEN`, `DATABASE_URL` or `MOCK_AI` to Netlify. Add `APP_URL` as soon as the site's address is known (Netlify only exposes its own address to some build steps).
 
 **After step 6**, add the Netlify address to Supabase's redirect list: set `APP_URL` in `apps/web/.env.local` to it and run `npm run setup:supabase` once more (`*.netlify.app` and `*.vercel.app` are already allowed, so this only matters for a custom domain).
+
+## Status (2026-10-20)
+
+| Item | State |
+|---|---|
+| Supabase | Project `farbvpdqhpblnrypieiz`, **Mumbai (ap-south-1)**; migrations 0001–0005 applied; Google sign-in on; stock login-link email (custom 6-digit-code email needs Resend, step 9) |
+| Gemini | Key set; `gemini-flash-lite-latest` then `gemini-flash-latest`; `AI_ENABLED=true` |
+| Demo society | Lakeview Residency seeded (`npm run db:seed-demo`) |
+| Netlify | Live at https://aangan-app.netlify.app (project `aangan-app`, deploys from `main`); production public, Deploy Previews private; "Powered by Netlify" badge off |
+| Netlify env | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public, listed in `SECRETS_SCAN_OMIT_KEYS` in `netlify.toml`), `SUPABASE_SERVICE_ROLE_KEY`, `PLATFORM_ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_ENABLED`, `APP_URL` |
+| Not done yet | Backup secrets (step 7), `SALES_WHATSAPP`/`SALES_EMAIL` (step 8), domain + Resend (step 9), real UPI ID, Google consent screen out of Testing mode |
+
+**Gotchas learned**
+- Netlify skips builds that change no files, so after changing an env var use **Deploys → Trigger deploy**, not an empty commit.
+- A new Netlify project is private until Project configuration → General → Project visibility is changed.
+- Netlify's secret scanner fails the build on `NEXT_PUBLIC_*` values found in the output; keep them listed in `SECRETS_SCAN_OMIT_KEYS` and never list a real secret there.
