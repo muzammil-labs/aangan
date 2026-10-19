@@ -5,7 +5,8 @@
 [build]
   base = "apps/web"
   # Installs run from the repo root (npm workspaces); turbo builds the packages the app imports.
-  command = "cd ../.. && npx turbo run build --filter=@aangan/web"
+  # Always from the repo root, wherever Netlify starts: it installs the workspace there.
+  command = 'cd "$(git rev-parse --show-toplevel)" && npx turbo run build --filter=@aangan/web'
   publish = ".next"
 
 [build.environment]
