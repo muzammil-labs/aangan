@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 // Signed-in areas. Everything else (landing page, login, Civic Mode, APIs) is public.
-const PROTECTED = ["/home", "/complaints", "/dues", "/notices", "/committee", "/admin", "/welcome"];
+const PROTECTED = ["/home", "/complaints", "/dues", "/notices", "/committee", "/admin", "/welcome", "/join"];
+const JOIN_COOKIE = "aangan_join";
 
 /** Refreshes the Supabase session cookie on every request and sends signed-out visitors to /login. */
 export async function updateSession(request: NextRequest) {
@@ -32,7 +33,12 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    const invite = path.match(/^\/join\/([0-9a-f]{12})$/)?.[1];
+    if (invite) {
+      redirect.cookies.set(JOIN_COOKIE, invite, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 3600, path: "/" });
+    }
+    return redirect;
   }
   return response;
 }

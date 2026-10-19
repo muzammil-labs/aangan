@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@aangan/ui";
+
+const TABS = [
+  { href: "/committee", label: "Overview" },
+  { href: "/committee/members", label: "Members" },
+  { href: "/committee/flats", label: "Flats" },
+];
+
+export function CommitteeTabs() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Committee" className="-mx-1 flex gap-1 overflow-x-auto">
+      {TABS.map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          aria-current={pathname === t.href ? "page" : undefined}
+          className={cn(
+            "whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium",
+            pathname === t.href ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent",
+          )}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

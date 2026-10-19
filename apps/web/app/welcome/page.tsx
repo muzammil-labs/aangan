@@ -5,6 +5,8 @@ import { Button, Input } from "@aangan/ui";
 import { getProfile, requireUser } from "@/lib/auth";
 import { createProfile } from "./actions";
 
+// (the welcome form is also where a pending invite continues after sign-up)
+
 export const metadata: Metadata = { title: "Welcome" };
 export const dynamic = "force-dynamic";
 
@@ -14,15 +16,16 @@ const ERRORS: Record<string, string> = {
   save: "We couldn't save that. Try again.",
 };
 
-export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const { user } = await requireUser();
   if (await getProfile(user.id)) redirect("/home");
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   const suggested = (user.user_metadata?.full_name as string | undefined) ?? "";
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-12">
       <form action={createProfile} className="w-full max-w-sm space-y-5">
+        <input type="hidden" name="next" value={next ?? ""} />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Welcome to Aangan</h1>
           <p className="mt-1 text-sm text-muted-foreground">Tell us your name. Your society&apos;s committee will see it.</p>

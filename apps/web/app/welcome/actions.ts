@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { safeNext } from "@/lib/join-redirect";
 
 const NOTICE_VERSION = "2026-10-draft";
 
@@ -23,5 +24,7 @@ export async function createProfile(formData: FormData) {
   if (error && error.code !== "23505") redirect("/welcome?error=save");
 
   await supabase.from("consents").insert({ profile_id: user.id, purpose: "privacy_notice", notice_version: NOTICE_VERSION });
-  redirect("/home");
+  // If the platform admin granted this email a role (e.g. the first president), join that society now.
+  await supabase.rpc("claim_role_grants");
+  redirect(safeNext(String(formData.get("next") ?? "")));
 }

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { absoluteUrl } from "@aangan/config";
+import { afterLoginPath } from "@/lib/join-redirect";
 import { createClient } from "@/lib/supabase/server";
 
 const EMAIL_COOKIE = "aangan_login_email";
@@ -46,5 +47,5 @@ export async function verifyEmailCode(formData: FormData) {
   if (error) redirect("/login/verify?error=code");
 
   store.delete({ name: EMAIL_COOKIE, path: "/login" });
-  redirect("/home");
+  redirect(await afterLoginPath());
 }

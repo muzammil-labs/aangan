@@ -7,7 +7,8 @@ import { getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage() {
-  const { user } = await requireUser();
+  const { supabase, user } = await requireUser();
+  await supabase.rpc("claim_role_grants");
   const [profile, memberships] = await Promise.all([getProfile(user.id), getMemberships(user.id)]);
   const active = memberships.filter((m) => m.status === "active");
   const pending = memberships.filter((m) => m.status === "pending");

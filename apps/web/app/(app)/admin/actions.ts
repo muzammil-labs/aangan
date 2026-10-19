@@ -24,3 +24,20 @@ export async function createSociety(formData: FormData) {
   revalidatePath("/admin");
   redirect("/admin?created=1");
 }
+
+/** Grants the president role to an email. They become president when they next log in (or straight away on sign-up). */
+export async function grantPresident(formData: FormData) {
+  const { user } = await requireUser();
+  if (!isPlatformAdmin(user.email)) redirect("/home");
+  const society = String(formData.get("society") ?? "");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect("/admin?error=email");
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("pending_role_grants")
+    .upsert({ society_id: society, email, role: "president" }, { onConflict: "society_id,email,role", ignoreDuplicates: true });
+  if (error) redirect("/admin?error=save");
+  revalidatePath("/admin");
+  redirect("/admin?granted=1");
+}

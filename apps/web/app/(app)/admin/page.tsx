@@ -4,6 +4,7 @@ import { Button, Input } from "@aangan/ui";
 import { isPlatformAdmin, requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSociety } from "./actions";
+import { PresidentForm } from "./president-form";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -12,13 +13,14 @@ const ERRORS: Record<string, string> = {
   slug: "The short name must be 3–60 lowercase letters, numbers or dashes.",
   upi: "That UPI ID doesn't look right (example: lakeview@okaxis).",
   taken: "That short name is already used.",
-  save: "Couldn't create the society. Try again.",
+  save: "Couldn't save that. Try again.",
+  email: "Enter a valid email address.",
 };
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; created?: string }> }) {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string; created?: string; granted?: string }> }) {
   const { user } = await requireUser();
   if (!isPlatformAdmin(user.email)) notFound();
-  const { error, created } = await searchParams;
+  const { error, created, granted } = await searchParams;
 
   const { data: societies } = await createAdminClient()
     .from("societies")
@@ -33,6 +35,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <h2 className="text-base font-semibold">Create a society</h2>
         {error && ERRORS[error] && <p role="alert" className="mt-3 text-sm text-destructive">{ERRORS[error]}</p>}
         {created && <p role="status" className="mt-3 text-sm text-success">Society created.</p>}
+        {granted && <p role="status" className="mt-3 text-sm text-success">President added. They get access when they log in.</p>}
         <form action={createSociety} className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="name" className="text-sm font-medium">Name</label>
@@ -57,12 +60,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <ul className="mt-3 divide-y rounded-xl border bg-card">
           {(societies ?? []).length === 0 && <li className="p-4 text-sm text-muted-foreground">No societies yet.</li>}
           {(societies ?? []).map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-4 p-4 text-sm">
-              <span>
-                <span className="font-medium">{s.name}</span>
-                <span className="ml-2 text-muted-foreground">/{s.slug}</span>
-              </span>
-              <span className="rounded-full bg-marigold-soft px-2 py-0.5 text-xs text-marigold-strong">{s.status}</span>
+            <li key={s.id} className="space-y-3 p-4 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span>
+                  <span className="font-medium">{s.name}</span>
+                  <span className="ms-2 text-muted-foreground">/{s.slug}</span>
+                </span>
+                <span className="rounded-full bg-marigold-soft px-2 py-0.5 text-xs text-marigold-strong">{s.status}</span>
+              </div>
+              <PresidentForm societyId={s.id} />
             </li>
           ))}
         </ul>

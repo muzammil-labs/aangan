@@ -6,7 +6,7 @@ const monorepoRoot = path.join(__dirname, "../..");
 
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source, so Next compiles them.
-  transpilePackages: ["@aangan/ai", "@aangan/config", "@aangan/ui"],
+  transpilePackages: ["@aangan/ai", "@aangan/config", "@aangan/core", "@aangan/ui"],
   // Self-contained server bundle for the Cloud Run container (see Dockerfile).
   output: "standalone",
   outputFileTracingRoot: monorepoRoot,
