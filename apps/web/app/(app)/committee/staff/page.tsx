@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Button, Input } from "@aangan/ui";
+import { SubmitButton } from "@/components/app/submit-button";
+import { Input } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
 import { addStaff, toggleStaff } from "../actions";
@@ -32,7 +33,7 @@ export default async function StaffPage() {
               {TYPES.map((t) => (<option key={t} value={t}>{t.replace("_", " ")}</option>))}
             </select>
           </div>
-          <Button type="submit" className="h-11 text-sm">Add</Button>
+          <SubmitButton className="h-11 text-sm">Add</SubmitButton>
         </form>
       )}
       <ul className="divide-y rounded-xl border bg-card">
@@ -47,7 +48,7 @@ export default async function StaffPage() {
               <form action={toggleStaff}>
                 <input type="hidden" name="id" value={s.id as string} />
                 <input type="hidden" name="active" value={s.active ? "0" : "1"} />
-                <Button type="submit" variant="outline" className="h-9 text-xs">{s.active ? "Deactivate" : "Reactivate"}</Button>
+                <SubmitButton variant="outline" className="h-9 text-xs">{s.active ? "Deactivate" : "Reactivate"}</SubmitButton>
               </form>
             )}
           </li>

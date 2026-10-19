@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { Button } from "@aangan/ui";
 import { absoluteUrl } from "@aangan/config";
 import { formatRupees } from "@aangan/core";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
@@ -66,8 +66,8 @@ export default async function CommitteePage() {
                 {can("members.approve") && (
                   <form action={decideMembership} className="flex gap-2">
                     <input type="hidden" name="membership" value={p.id} />
-                    <Button type="submit" name="decision" value="reject" variant="outline" className="h-10 text-sm">Reject</Button>
-                    <Button type="submit" name="decision" value="approve" className="h-10 text-sm">Approve</Button>
+                    <SubmitButton name="decision" value="reject" variant="outline" className="h-10 text-sm">Reject</SubmitButton>
+                    <SubmitButton name="decision" value="approve" className="h-10 text-sm">Approve</SubmitButton>
                   </form>
                 )}
               </li>
@@ -121,7 +121,7 @@ export default async function CommitteePage() {
                 {unsigned.length} flats, net {formatRupees(unsignedTotal)} {unsignedTotal >= 0 ? "due" : "in advance"}. Check them against your
                 records, then sign off. After that they&apos;re locked.
               </p>
-              <Button type="submit" className="h-10 text-sm">Sign off opening balances</Button>
+              <SubmitButton className="h-10 text-sm">Sign off opening balances</SubmitButton>
             </form>
           )}
         </section>

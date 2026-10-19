@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Button } from "@aangan/ui";
 import { getProfile, requireUser } from "@/lib/auth";
 import { INVITE_RE } from "@/lib/join-redirect";
 import { requestJoin } from "./actions";
@@ -94,7 +94,7 @@ export default async function JoinPage({
               </label>
             ))}
           </fieldset>
-          <Button type="submit" className="h-11 w-full text-sm">Ask to join</Button>
+          <SubmitButton className="h-11 w-full text-sm">Ask to join</SubmitButton>
           <p className="text-xs text-muted-foreground">Your committee approves new members. If your email is already on the society&apos;s list, you&apos;re in straight away.</p>
         </form>
       )}

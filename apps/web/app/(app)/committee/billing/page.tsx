@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import { formatRupees } from "@aangan/core";
-import { Button, cn } from "@aangan/ui";
+import { cn } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
 import { INVOICE_STATUS, monthLabel } from "@/lib/money";
@@ -57,7 +58,7 @@ export default async function BillingPage() {
                 <form action={toggleRule}>
                   <input type="hidden" name="id" value={r.id as string} />
                   <input type="hidden" name="active" value={r.active ? "0" : "1"} />
-                  <Button type="submit" variant="outline" className="h-9 text-xs">{r.active ? "Stop" : "Resume"}</Button>
+                  <SubmitButton variant="outline" className="h-9 text-xs">{r.active ? "Stop" : "Resume"}</SubmitButton>
                 </form>
               )}
             </li>

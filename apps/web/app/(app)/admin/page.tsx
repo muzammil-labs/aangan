@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import { notFound } from "next/navigation";
-import { Button, Input } from "@aangan/ui";
+import { Input } from "@aangan/ui";
 import { isPlatformAdmin, requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSociety } from "./actions";
@@ -50,7 +51,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <Input id="upi_id" name="upi_id" placeholder="lakeview@okaxis" className="h-11" />
           </div>
           <div className="sm:col-span-2">
-            <Button type="submit" className="h-11 text-sm">Create society</Button>
+            <SubmitButton className="h-11 text-sm">Create society</SubmitButton>
           </div>
         </form>
       </section>

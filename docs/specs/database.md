@@ -8,7 +8,7 @@ Part of the [Aangan plan](../product-plan.md). Security rules for data are in [s
 - **One schema, many societies.** Every tenant table has `society_id`, and Row-Level Security (RLS) is on for every table through one permission function.
 - **Money in integer paise**, in a double-entry, append-only ledger. Invoices and receipts can't be edited.
 - **Schema as code:** Drizzle schema in `packages/db`, SQL migrations in git (forward-only, backward-compatible), RLS policies and triggers written as SQL in the same migrations.
-- **Our own nightly encrypted backups** to Cloudflare R2, because the free tier has no backups.
+- **Our own nightly encrypted backups** with an automatic restore test, because the free tier has no backups ([runbook](../runbooks/backup-restore.md)).
 - **Sized to fit the free tier:** about 20 MB per 100-flat society per year, so 500 MB holds about 20–25 such societies for a year. That's far beyond the first paying society, whose revenue pays for the upgrade.
 
 ## 1. Conventions
@@ -316,11 +316,11 @@ Multi-step money operations (confirm payment → allocation → ledger → recei
 
 | | Free tier (until first payment) | Pro (from first payment) |
 |---|---|---|
-| Our nightly backup | `pg_dump` (schema + data) from GitHub Actions → encrypted with `age` → R2 bucket `aangan-backups`, 30 daily + 12 monthly copies | Same (keeps an off-provider copy) |
+| Our nightly backup | `.github/workflows/backup.yml`: `pg_dump` (data of `public` + `app`, schema for reference, `auth.users` id + email) → AES-256 `gpg` → GitHub Actions artifact, 30 daily copies | Same, plus a copy to an R2 bucket with 12 monthly copies (off-GitHub) |
 | Provider backups | None | Daily, 7 days |
 | Point-in-time recovery | No | Add-on after ~20 paying societies |
-| Restore drill | Monthly into a scratch project; row counts and a sample of invoices compared | Monthly |
-| Storage files | R2 versioning on for documents and receipts | Same |
+| Restore test | **Every night**, in the same job: decrypt, rebuild from the migrations, load the data, then `packages/db/backup/verify-restore.sql` checks every ledger balances, no row lost its parent, and no table came back empty. A manual drill into a scratch Supabase project monthly | Same |
+| Storage files | Complaint photos are not in the nightly backup yet (they're evidence, not money records); copy the `ticket-media` bucket before the first society signs up | R2 versioning on for documents and receipts |
 
 ## 11. Size and free-tier fit
 

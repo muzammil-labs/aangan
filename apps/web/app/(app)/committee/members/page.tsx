@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Button } from "@aangan/ui";
+import { SubmitButton } from "@/components/app/submit-button";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { ASSIGNABLE_ROLES, ROLE_LABELS, requireCommittee } from "@/lib/committee";
 import { addRole, removeRole } from "../actions";
@@ -51,7 +51,7 @@ export default async function MembersPage() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
                       {ROLE_LABELS[role] ?? role}
                       {can("roles.manage") && role !== "resident" && !(role === "president" && m.profile_id === user.id) && (
-                        <button type="submit" aria-label={`Remove ${ROLE_LABELS[role] ?? role} role from ${m.profile?.full_name}`} className="ms-1 rounded-full px-1 hover:bg-background">
+                        <button type="submit" aria-label={`Remove ${ROLE_LABELS[role] ?? role} role from ${m.profile?.full_name}`} className="ms-1 inline-flex size-6 items-center justify-center rounded-full hover:bg-background">
                           ×
                         </button>
                       )}
@@ -67,7 +67,7 @@ export default async function MembersPage() {
                         <option key={r.value} value={r.value}>{r.label}</option>
                       ))}
                     </select>
-                    <Button type="submit" variant="outline" className="h-9 text-xs">Add role</Button>
+                    <SubmitButton variant="outline" className="h-9 text-xs">Add role</SubmitButton>
                   </form>
                 )}
               </div>

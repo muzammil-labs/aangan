@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { Bell } from "lucide-react";
-import { Button, cn } from "@aangan/ui";
+import { cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
 import { requireUser } from "@/lib/auth";
 import { markAllRead } from "./actions";
@@ -20,7 +21,7 @@ export default async function InboxPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
         {unread > 0 && (
           <form action={markAllRead}>
-            <Button type="submit" variant="outline" className="h-10 text-sm">Mark all read</Button>
+            <SubmitButton variant="outline" className="h-10 text-sm">Mark all read</SubmitButton>
           </form>
         )}
       </div>

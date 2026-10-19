@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
-import { Button, Input } from "@aangan/ui";
+import { Input } from "@aangan/ui";
 import { SetupNeeded } from "@/components/app/setup-needed";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sendEmailCode, signInWithGoogle } from "./actions";
@@ -42,9 +43,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             )}
 
             <form action={signInWithGoogle}>
-              <Button type="submit" variant="outline" className="h-11 w-full text-sm">
+              <SubmitButton variant="outline" className="h-11 w-full text-sm">
                 Continue with Google
-              </Button>
+              </SubmitButton>
             </form>
 
             <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
@@ -60,9 +61,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </label>
                 <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" className="h-11" />
               </div>
-              <Button type="submit" className="h-11 w-full text-sm">
+              <SubmitButton className="h-11 w-full text-sm">
                 Email me a code
-              </Button>
+              </SubmitButton>
             </form>
 
             <p className="text-xs text-muted-foreground">

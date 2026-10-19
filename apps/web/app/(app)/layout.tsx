@@ -17,6 +17,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen pb-20 md:pb-0">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground">
+        Skip to main content
+      </a>
       <header className="bg-brand-surface text-on-brand-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="min-w-0">
@@ -51,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <aside className="w-48 shrink-0 max-md:hidden">
           <SideNav showCommittee={isCommittee(memberships)} showAdmin={isPlatformAdmin(user.email)} />
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">{children}</main>
       </div>
       <BottomNav />
     </div>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { formatRupees } from "@aangan/core";
-import { Button, Input } from "@aangan/ui";
+import { Input } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { requireCommittee } from "@/lib/committee";
 import { dateLabel } from "@/lib/money";
@@ -54,7 +55,7 @@ export default async function PaymentsPage() {
                     <label htmlFor={`amt-${s.id}`} className="text-xs font-medium">Amount received (₹)</label>
                     <Input id={`amt-${s.id}`} name="amount" inputMode="decimal" defaultValue={(s.amount_paise / 100).toFixed(2)} className="h-10 w-32" />
                   </div>
-                  <Button type="submit" className="h-10 text-sm">Confirm</Button>
+                  <SubmitButton className="h-10 text-sm">Confirm</SubmitButton>
                 </form>
                 <form action={rejectPayment} className="flex flex-1 items-end gap-2">
                   <input type="hidden" name="submission" value={s.id} />
@@ -62,7 +63,7 @@ export default async function PaymentsPage() {
                     <label htmlFor={`why-${s.id}`} className="text-xs font-medium">Reason if not received</label>
                     <Input id={`why-${s.id}`} name="reason" placeholder="Not in bank statement" className="h-10" />
                   </div>
-                  <Button type="submit" variant="outline" className="h-10 text-sm">Not received</Button>
+                  <SubmitButton variant="outline" className="h-10 text-sm">Not received</SubmitButton>
                 </form>
               </div>
             )}

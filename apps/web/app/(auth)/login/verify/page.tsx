@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
-import { Button, Input } from "@aangan/ui";
+import { Input } from "@aangan/ui";
 import { verifyEmailCode } from "../actions";
 
 export const metadata: Metadata = { title: "Enter your code" };
@@ -32,9 +33,9 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             required
             className="h-11 text-center text-lg tracking-[0.3em]"
           />
-          <Button type="submit" className="h-11 w-full text-sm">
+          <SubmitButton className="h-11 w-full text-sm">
             Log in
-          </Button>
+          </SubmitButton>
         </form>
         <p className="mt-6 text-sm">
           <Link href="/login" className="text-primary underline">

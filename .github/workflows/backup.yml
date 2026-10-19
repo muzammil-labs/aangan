@@ -1,0 +1,101 @@
+# Nightly encrypted database backup + restore test (docs/runbooks/backup-restore.md).
+# Costs ₹0: runs on GitHub's free minutes and keeps 30 days of encrypted artifacts.
+# Does nothing until the repo secrets BACKUP_DATABASE_URL and BACKUP_PASSPHRASE exist.
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 02:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Match Supabase's Postgres major version: pg_dump must be at least as new as the server.
+      PG_IMAGE: postgres:17
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      RESTORE_URL: postgresql://postgres:restore@localhost:5432/postgres
+    services:
+      restore:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::Backups are not configured yet: add BACKUP_DATABASE_URL and BACKUP_PASSPHRASE (docs/runbooks/backup-restore.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+
+      - name: Dump
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p backup && chmod 777 backup
+          pg() { docker run --rm --network host -e DATABASE_URL -v "$PWD:/work" -w /work "$PG_IMAGE" sh -c "$1"; }
+          pg 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -At -f packages/db/backup/counts.sql > backup/source-counts.txt'
+          pg 'pg_dump "$DATABASE_URL" --data-only --schema=public --schema=app --exclude-table-data=app.schema_migrations --format=custom --file=backup/data.dump'
+          pg 'pg_dump "$DATABASE_URL" --schema-only --schema=public --schema=app --no-owner --no-privileges --file=backup/schema.sql'
+          pg 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "\copy (select id, email from auth.users order by id) to '"'"'backup/auth-users.csv'"'"' csv header"'
+          wc -l backup/source-counts.txt
+
+      - name: Encrypt
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          name="aangan-$(date -u +%Y-%m-%dT%H%MZ).tar.gz.gpg"
+          tar -czf - backup | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase-file <(printf '%s' "$BACKUP_PASSPHRASE") -o "$name"
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+          rm -rf backup
+
+      - name: Upload
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error
+
+      # Restore test: decrypt the file just uploaded and rebuild the database from it in a throwaway
+      # Postgres, the way docs/runbooks/backup-restore.md restores into a new Supabase project.
+      - name: Restore test
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          gpg --batch --pinentry-mode loopback --passphrase-file <(printf '%s' "$BACKUP_PASSPHRASE") -d "$BACKUP_FILE" | tar -xzf -
+          chmod -R a+r backup
+          pg() { docker run --rm --network host -e RESTORE_URL -v "$PWD:/work" -w /work "$PG_IMAGE" sh -c "$1"; }
+          pg 'psql "$RESTORE_URL" -q -v ON_ERROR_STOP=1 -f packages/db/tests/supabase-shim.sql'
+          for f in packages/db/migrations/*.sql; do
+            pg "psql \"\$RESTORE_URL\" -q -v ON_ERROR_STOP=1 -f $f"
+          done
+          pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -f packages/db/backup/prepare-restore.sql'
+          pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -c "\copy auth.users (id, email) from '"'"'backup/auth-users.csv'"'"' csv header"'
+          pg 'pg_restore --dbname="$RESTORE_URL" --data-only --disable-triggers --exit-on-error --single-transaction backup/data.dump'
+          pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -c "create schema restore_check; create table restore_check.source_counts (t text primary key, n bigint not null)"'
+          pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -c "\copy restore_check.source_counts from '"'"'backup/source-counts.txt'"'"' with (delimiter '"'"'|'"'"')"'
+          pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -f packages/db/backup/verify-restore.sql'
+          rm -rf backup

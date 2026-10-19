@@ -33,7 +33,15 @@ export default function Home() {
       <header className="bg-brand-surface text-on-brand-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
           <span className="text-xl font-semibold tracking-tight">Aangan</span>
-          <span className="rounded-full bg-on-brand-surface/15 px-3 py-1 text-xs font-medium">Launching in Hyderabad</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full bg-on-brand-surface/15 px-3 py-1 text-xs font-medium sm:inline">Launching in Hyderabad</span>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center rounded-lg bg-on-brand-surface px-4 text-sm font-semibold text-brand-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand-surface"
+            >
+              Log in
+            </Link>
+          </div>
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-16">
           <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
@@ -77,8 +85,12 @@ export default function Home() {
       </section>
 
       <footer className="border-t">
-        <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted-foreground sm:px-6">
-          © {new Date().getFullYear()} Aangan · Hyderabad
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
+          <span>© {new Date().getFullYear()} Aangan · Hyderabad</span>
+          <nav aria-label="Legal" className="flex gap-4">
+            <Link href="/privacy" className="underline-offset-4 hover:underline">Privacy</Link>
+            <Link href="/terms" className="underline-offset-4 hover:underline">Terms</Link>
+          </nav>
         </div>
       </footer>
     </main>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button, Input } from "@aangan/ui";
+import { Input } from "@aangan/ui";
 import { getProfile, requireUser } from "@/lib/auth";
 import { createProfile } from "./actions";
 
@@ -57,9 +58,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             data being processed by Aangan.
           </span>
         </label>
-        <Button type="submit" className="h-11 w-full text-sm">
+        <SubmitButton className="h-11 w-full text-sm">
           Continue
-        </Button>
+        </SubmitButton>
       </form>
     </main>
   );

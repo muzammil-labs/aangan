@@ -34,3 +34,7 @@ homepage-check.png
 
 # Keys
 *.pem
+
+# Playwright
+test-results/
+playwright-report/

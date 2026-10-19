@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Button, Textarea, cn } from "@aangan/ui";
+import { Textarea, cn } from "@aangan/ui";
 import { signedPhotoUrls } from "@/lib/photos";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 import { closeTicket, commentTicket, updateTicket } from "./actions";
@@ -109,7 +110,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
               <label htmlFor="after-photo" className="text-sm font-medium">Photo after the fix (optional)</label>
               <input id="after-photo" name="photo" type="file" accept="image/*" capture="environment" className="block text-sm" />
             </div>
-            <Button type="submit" className="h-11 text-sm">Save update</Button>
+            <SubmitButton className="h-11 text-sm">Save update</SubmitButton>
           </form>
         </section>
       )}
@@ -129,8 +130,8 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
             </fieldset>
             <Textarea name="note" rows={2} maxLength={2000} placeholder="Anything to add? (optional)" className="bg-card text-foreground" />
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" name="decision" value="confirm" className="h-11 text-sm">Yes, it&apos;s fixed</Button>
-              <Button type="submit" name="decision" value="reopen" variant="outline" className="h-11 text-sm">No, reopen it</Button>
+              <SubmitButton name="decision" value="confirm" className="h-11 text-sm">Yes, it&apos;s fixed</SubmitButton>
+              <SubmitButton name="decision" value="reopen" variant="outline" className="h-11 text-sm">No, reopen it</SubmitButton>
             </div>
           </form>
         </section>
@@ -156,7 +157,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
           <input type="hidden" name="ticket" value={t.id} />
           <label htmlFor="reply" className="text-sm font-medium">Reply</label>
           <Textarea id="reply" name="note" rows={2} required maxLength={2000} />
-          <Button type="submit" variant="outline" className="h-10 text-sm">Send reply</Button>
+          <SubmitButton variant="outline" className="h-10 text-sm">Send reply</SubmitButton>
         </form>
       )}
     </div>
