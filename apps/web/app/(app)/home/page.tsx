@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Clock, QrCode, Shield } from "lucide-react";
+import { EmptyState } from "@/components/app/empty-state";
+import { getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
+
+export const metadata: Metadata = { title: "Home" };
+
+export default async function HomePage() {
+  const { user } = await requireUser();
+  const [profile, memberships] = await Promise.all([getProfile(user.id), getMemberships(user.id)]);
+  const active = memberships.filter((m) => m.status === "active");
+  const pending = memberships.filter((m) => m.status === "pending");
+  const firstName = profile?.full_name.split(" ")[0] ?? "there";
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Hello, {firstName}</h1>
+
+      {active.map((m) => (
+        <section key={m.id} className="rounded-xl border bg-card p-5">
+          <p className="text-sm text-muted-foreground">Your society</p>
+          <p className="mt-1 text-lg font-semibold">{m.society?.name}</p>
+          {m.unit && (
+            <p className="text-sm text-muted-foreground">
+              Flat {m.unit.block?.name}-{m.unit.number} · {m.relation}
+            </p>
+          )}
+        </section>
+      ))}
+
+      {pending.map((m) => (
+        <section key={m.id} className="flex items-start gap-3 rounded-xl border bg-marigold-soft p-5 text-marigold-strong">
+          <Clock className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Waiting for approval</p>
+            <p className="text-sm">Your committee will approve your request to join. You&apos;ll be notified.</p>
+          </div>
+        </section>
+      ))}
+
+      {memberships.length === 0 && (
+        <EmptyState
+          icon={QrCode}
+          title="Join your society"
+          body="Scan the QR code in your building's lobby, or open the invite link your committee shared."
+        />
+      )}
+
+      {isCommittee(memberships) && (
+        <Link href="/committee" className="flex items-center gap-3 rounded-xl border bg-card p-5 hover:bg-accent">
+          <Shield className="size-5 text-brand" aria-hidden="true" />
+          <span className="font-medium">Committee tools</span>
+        </Link>
+      )}
+    </div>
+  );
+}

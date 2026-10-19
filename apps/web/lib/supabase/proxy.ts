@@ -1,0 +1,38 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { supabaseEnv } from "./env";
+
+// Signed-in areas. Everything else (landing page, login, Civic Mode, APIs) is public.
+const PROTECTED = ["/home", "/complaints", "/dues", "/notices", "/committee", "/admin", "/welcome"];
+
+/** Refreshes the Supabase session cookie on every request and sends signed-out visitors to /login. */
+export async function updateSession(request: NextRequest) {
+  const env = supabaseEnv();
+  if (!env) return NextResponse.next({ request });
+
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(env.url, env.anonKey, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (toSet) => {
+        toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+
+  // Validates the session with Supabase (not just the cookie), so it can't be forged.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const path = request.nextUrl.pathname;
+  if (!user && PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+  return response;
+}

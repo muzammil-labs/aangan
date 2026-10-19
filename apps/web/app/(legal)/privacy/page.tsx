@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Privacy notice" };
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-12 text-sm leading-relaxed sm:px-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Privacy notice (draft)</h1>
+      <p className="mt-4 text-muted-foreground">
+        This draft will be replaced by a lawyer-reviewed notice before any real society uses Aangan.
+      </p>
+      <ul className="mt-6 list-disc space-y-2 pl-5">
+        <li>Your society decides why your data is used; Aangan processes it on the society&apos;s behalf.</li>
+        <li>We collect your name, contact details, flat, and what you do in the app (complaints, payments, notices).</li>
+        <li>Your data is stored in India, never sold, and never used for ads.</li>
+        <li>You can ask to see, correct, download or delete your data at any time.</li>
+      </ul>
+    </main>
+  );
+}
