@@ -17,7 +17,7 @@ const TABS = [
 export function CommitteeTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Committee" className="-mx-1 flex gap-1 overflow-x-auto">
+    <nav aria-label="Committee" className="-mx-1 flex gap-1 overflow-x-auto lg:hidden">
       {TABS.map((t) => (
         <Link
           key={t.href}

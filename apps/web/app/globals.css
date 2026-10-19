@@ -5,6 +5,9 @@
 /* Tailwind only scans this app by default; include the shared UI package. */
 @source '../../../packages/ui/src';
 
+/* `dark:` utilities follow the opt-in theme, not the operating system (light is the default). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 
 html {
   scroll-behavior: smooth;

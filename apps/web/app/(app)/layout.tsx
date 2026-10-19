@@ -1,15 +1,24 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { Bell } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
 import { redirect } from "next/navigation";
-import { BottomNav, SideNav } from "@/components/app/bottom-nav";
+import { flatLabel } from "@aangan/core";
+import { buttonVariants, cn } from "@aangan/ui";
+import { AppSidebar } from "@/components/app/app-sidebar";
+import { BottomNav } from "@/components/app/bottom-nav";
+import { Logo } from "@/components/app/logo";
+import { StripAuthParams } from "@/components/app/strip-auth-params";
+import { UserMenu } from "@/components/app/user-menu";
+import { getMemberships, getProfile, isCommittee, isPlatformAdmin, requireUser } from "@/lib/auth";
+import { ROLE_LABELS } from "@/lib/committee";
+
 // Signed-in pages depend on the session cookie, so they are always rendered per request.
 export const dynamic = "force-dynamic";
 
-import { getMemberships, getProfile, isCommittee, isPlatformAdmin, requireUser } from "@/lib/auth";
-import { flatLabel } from "@aangan/core";
-import { Logo } from "@/components/app/logo";
-import { StripAuthParams } from "@/components/app/strip-auth-params";
+// The most senior role is the one shown next to the person's name.
+const ROLE_ORDER = ["president", "secretary", "treasurer", "committee_member", "facility_manager", "resident"];
+
+const countOf = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
@@ -17,54 +26,87 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!profile) redirect("/welcome");
   const memberships = await getMemberships(user.id);
   const active = memberships.find((m) => m.status === "active" && m.society);
-  const { count: unread } = await supabase.from("inbox_items").select("id", { count: "exact", head: true }).is("read_at", null);
+  const societyId = active?.society?.id;
+  const inSociety = memberships.filter((m) => m.status === "active" && m.society?.id === societyId);
+  const roles = inSociety.flatMap((m) => m.roles.map((r) => r.role));
+  const topRole = ROLE_ORDER.find((r) => roles.includes(r));
+  const roleLabel = topRole ? (ROLE_LABELS[topRole] ?? "Resident") : "Member";
+  const flatUnit = inSociety.find((m) => m.unit)?.unit ?? null;
+  const committee = isCommittee(memberships);
+
+  const [unread, paymentsWaiting, joinRequests] = await Promise.all([
+    countOf(supabase.from("inbox_items").select("id", { count: "exact", head: true }).is("read_at", null)),
+    committee && societyId
+      ? countOf(supabase.from("utr_submissions").select("id", { count: "exact", head: true }).eq("society_id", societyId).eq("status", "submitted"))
+      : 0,
+    committee && societyId
+      ? countOf(supabase.from("memberships").select("id", { count: "exact", head: true }).eq("society_id", societyId).eq("status", "pending"))
+      : 0,
+  ]);
+
+  const society = active?.society ? { name: active.society.name, flat: flatUnit ? flatLabel(flatUnit) : null, role: roleLabel } : null;
 
   return (
-    <div className="min-h-screen pb-20 md:pb-0">
+    <div className="min-h-screen overflow-x-clip bg-background lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <StripAuthParams />
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground"
+      >
         Skip to main content
       </a>
-      <header className="bg-brand-surface text-on-brand-surface">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <Link href="/home" aria-label="Aangan home" className="inline-flex rounded-lg">
-              <Logo tone="reversed" />
+
+      <aside className="sticky top-0 hidden h-screen border-e bg-card lg:block">
+        <AppSidebar
+          society={society}
+          unread={unread}
+          committee={committee ? { paymentsWaiting, joinRequests } : null}
+          admin={isPlatformAdmin(user.email)}
+        />
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+          <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <Link href="/home" aria-label="Aangan home" className="rounded-lg lg:hidden">
+              <Logo size="sm" />
             </Link>
-            {active?.society && (
-              <p className="truncate text-xs text-on-brand-surface/80">
-                {active.society.name}
-                {active.unit ? ` · ${flatLabel(active.unit)}` : ""}
+            {society && (
+              <p className="min-w-0 truncate text-sm text-muted-foreground max-lg:hidden">
+                <span className="font-medium text-foreground">{society.name}</span>
+                {society.flat ? ` · Flat ${society.flat}` : ""}
               </p>
             )}
+            <div className="ms-auto flex items-center gap-1 sm:gap-2">
+              {society && (
+                <Link href="/complaints/new" className={cn(buttonVariants({ size: "sm" }), "gap-1.5 max-sm:hidden")}>
+                  <Plus className="size-4" aria-hidden="true" /> Report a problem
+                </Link>
+              )}
+              <Link
+                href="/inbox"
+                aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}
+                className="relative inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Bell className="size-5" aria-hidden="true" />
+                {!!unread && (
+                  <span className="absolute end-1.5 top-1.5 min-w-4 rounded-full bg-marigold px-1 text-center text-[10px] font-bold leading-4 text-stone-900">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </Link>
+              <UserMenu name={profile.full_name} email={user.email ?? null} role={society ? `${roleLabel} · ${society.name}` : roleLabel} />
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-          <Link href="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"} className="relative inline-flex size-11 items-center justify-center rounded-lg hover:bg-on-brand-surface/10">
-            <Bell className="size-5" aria-hidden="true" />
-            {!!unread && (
-              <span className="absolute end-0.5 top-0.5 min-w-5 rounded-full bg-marigold px-1 text-center text-xs font-semibold text-stone-900">
-                {unread > 99 ? "99+" : unread}
-              </span>
-            )}
-          </Link>
-          <form action="/auth/signout" method="post">
-            <button type="submit" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium hover:bg-on-brand-surface/10">
-              Log out
-            </button>
-          </form>
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto flex max-w-5xl gap-8 px-4 py-6 sm:px-6">
-        <aside className="w-48 shrink-0 max-md:hidden">
-          <SideNav showCommittee={isCommittee(memberships)} showAdmin={isPlatformAdmin(user.email)} />
-        </aside>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+        </header>
+
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 focus:outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
           {/* Pages crossfade on navigation; the header and nav stay put (globals.css: .page-fade). */}
           <ViewTransition name="app-page" default="page-fade">{children}</ViewTransition>
         </main>
       </div>
-      <BottomNav />
+
+      <BottomNav showCommittee={committee} />
     </div>
   );
 }

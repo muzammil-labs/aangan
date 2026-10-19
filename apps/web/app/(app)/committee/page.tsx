@@ -1,142 +1,253 @@
 import type { Metadata } from "next";
-import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import QRCode from "qrcode";
+import { AlertTriangle, CreditCard, IndianRupee, Megaphone, Receipt, Wrench } from "lucide-react";
 import { absoluteUrl } from "@aangan/config";
-import { formatRupees, flatLabel } from "@aangan/core";
+import { dueStatus, flatLabel, formatRupees } from "@aangan/core";
+import { buttonVariants, cn } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { CopyButton } from "@/components/app/copy-button";
+import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dashboard";
+import { PageHeader } from "@/components/app/page-header";
+import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
+import { dateLabel } from "@/lib/money";
 import { decideMembership, regenerateInvite, signOffBalances } from "./actions";
 
 export const metadata: Metadata = { title: "Committee" };
 
-type Pending = {
-  id: string;
-  relation: string;
-  created_at: string;
-  profile: { full_name: string; email: string | null } | null;
-  unit: { number: string; block: { name: string } | null } | null;
-};
+type Unit = { number: string; block: { name: string } | null };
+type Pending = { id: string; relation: string; created_at: string; profile: { full_name: string; email: string | null } | null; unit: Unit | null };
+type Waiting = { id: string; utr: string; amount_paise: number; paid_on: string; unit: Unit | null };
+type Late = { id: string; number: number; title: string; status: string; sla_due_at: string | null; area: string; unit: Unit | null };
+type Summary = { billed_paise: number; collected_paise: number; outstanding_paise: number; collection_rate: number | null };
+type Defaulter = { days_overdue: number };
+
+const OPEN = ["open", "assigned", "in_progress"];
+const countOf = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
 
 export default async function CommitteePage() {
   const { supabase, society, can } = await requireCommittee();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const money = can("billing.manage") || can("payments.confirm");
 
-  const nowIso = new Date().toISOString();
-  const [{ data: soc }, { data: pending }, { data: balances }, { count: openCount }, { count: overdueCount }] = await Promise.all([
-    supabase.from("societies").select("invite_code").eq("id", society.id).single(),
-    supabase
-      .from("memberships")
-      .select("id, relation, created_at, profile:profiles!memberships_profile_id_fkey(full_name, email), unit:units(number, block:blocks(name))")
-      .eq("society_id", society.id)
-      .eq("status", "pending")
-      .order("created_at"),
-    can("billing.manage")
-      ? supabase.from("opening_balances").select("amount_paise, signed_off_at").eq("society_id", society.id)
-      : Promise.resolve({ data: null }),
-    supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", ["open", "assigned", "in_progress"]),
-    supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", ["open", "assigned", "in_progress"]).lt("sla_due_at", nowIso),
-  ]);
+  const [{ data: soc }, { data: pending }, { data: balances }, openCount, overdueCount, { data: lateRows }, { data: waitingRows }, waitingCount, summary, defaulters] =
+    await Promise.all([
+      supabase.from("societies").select("invite_code").eq("id", society.id).single(),
+      supabase
+        .from("memberships")
+        .select("id, relation, created_at, profile:profiles!memberships_profile_id_fkey(full_name, email), unit:units(number, block:blocks(name))")
+        .eq("society_id", society.id)
+        .eq("status", "pending")
+        .order("created_at"),
+      can("billing.manage")
+        ? supabase.from("opening_balances").select("amount_paise, signed_off_at").eq("society_id", society.id)
+        : Promise.resolve({ data: null }),
+      countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", OPEN)),
+      countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", OPEN).lt("sla_due_at", nowIso)),
+      supabase
+        .from("tickets")
+        .select("id, number, title, status, sla_due_at, area, unit:units(number, block:blocks(name))")
+        .eq("society_id", society.id)
+        .in("status", OPEN)
+        .lt("sla_due_at", nowIso)
+        .order("sla_due_at")
+        .limit(4),
+      money
+        ? supabase.from("utr_submissions").select("id, utr, amount_paise, paid_on, unit:units(number, block:blocks(name))").eq("society_id", society.id).eq("status", "submitted").order("created_at").limit(4)
+        : Promise.resolve({ data: [] }),
+      money ? countOf(supabase.from("utr_submissions").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("status", "submitted")) : 0,
+      supabase.rpc("collection_summary", { p_society: society.id, p_period: nowIso.slice(0, 10) }).maybeSingle<Summary>(),
+      money ? supabase.rpc("defaulters", { p_society: society.id }) : Promise.resolve({ data: null }),
+    ]);
 
   const inviteUrl = absoluteUrl(`/join/${soc?.invite_code}`);
   const qrSvg = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 192 });
   const unsigned = (balances ?? []).filter((b) => !b.signed_off_at);
   const unsignedTotal = unsigned.reduce((sum, b) => sum + Number(b.amount_paise), 0);
+  const sum = summary.data;
+  const rate = Math.round(Number(sum?.collection_rate ?? 0));
+  const overdueFlats = ((defaulters.data ?? []) as Defaulter[]).filter((d) => d.days_overdue > 0).length;
+  const late = (lateRows ?? []) as unknown as Late[];
+  const waiting = (waitingRows ?? []) as unknown as Waiting[];
+  const requests = (pending ?? []) as unknown as Pending[];
+  const month = now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Committee</h1>
-        <p className="text-sm text-muted-foreground">{society.name}</p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="Committee overview"
+        description={`${society.name} · ${month}`}
+        actions={
+          <>
+            <Link href="/notices" className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
+              <Megaphone className="size-4" aria-hidden="true" /> Notices
+            </Link>
+            {can("billing.manage") && (
+              <Link href="/committee/billing" className={cn(buttonVariants(), "gap-2")}>
+                <Receipt className="size-4" aria-hidden="true" /> Billing
+              </Link>
+            )}
+          </>
+        }
+      />
       <CommitteeTabs />
 
-      <Link href="/complaints" className="flex items-center justify-between gap-4 rounded-xl border bg-card p-5 hover:bg-accent transition-colors">
-        <div>
-          <h2 className="text-base font-semibold">Complaints</h2>
-          <p className="text-sm text-muted-foreground">{openCount ?? 0} open{overdueCount ? "" : ", none overdue"}</p>
-        </div>
-        {!!overdueCount && (
-          <span className="rounded-full bg-destructive/10 px-3 py-1.5 text-sm font-semibold text-destructive">{overdueCount} overdue</span>
-        )}
-      </Link>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
+        <StatCard
+          icon={IndianRupee}
+          label="Collected this month"
+          value={formatRupees(Number(sum?.collected_paise ?? 0))}
+          detail={`${rate}% of ${formatRupees(Number(sum?.billed_paise ?? 0))} billed`}
+          footer={<Progress value={rate} label={`${rate}% of this month's dues collected`} />}
+          href={money ? "/committee/dues" : undefined}
+        />
+        <StatCard
+          icon={AlertTriangle}
+          label="Outstanding"
+          value={formatRupees(Number(sum?.outstanding_paise ?? 0))}
+          detail={money ? (overdueFlats ? `${overdueFlats} flats past their due date` : "No flat is past its due date") : "Across all flats"}
+          tone={overdueFlats ? "marigold" : "neutral"}
+          href={money ? "/committee/dues" : undefined}
+        />
+        <StatCard
+          icon={Wrench}
+          label="Open complaints"
+          value={openCount}
+          detail={overdueCount ? `${overdueCount} overdue` : "None overdue"}
+          tone={overdueCount ? "danger" : "brand"}
+          href="/complaints"
+        />
+        <StatCard
+          icon={CreditCard}
+          label="Payments to confirm"
+          value={money ? waitingCount : "—"}
+          detail={money ? (waitingCount ? "Check them against the bank" : "Queue is clear") : "Treasurer and president only"}
+          tone={waitingCount ? "marigold" : "neutral"}
+          href={money ? "/committee/payments" : undefined}
+        />
+      </div>
 
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="text-base font-semibold">Join requests</h2>
-        {(pending ?? []).length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No one is waiting. Share the invite below to bring residents in.</p>
-        ) : (
-          <ul className="mt-3 divide-y">
-            {((pending ?? []) as unknown as Pending[]).map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="font-medium">{p.profile?.full_name ?? "Unknown"}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {p.unit ? flatLabel(p.unit) : "No flat"} · {p.relation}
-                    {p.profile?.email ? ` · ${p.profile.email}` : ""}
-                  </p>
-                </div>
-                {can("members.approve") && (
-                  <form action={decideMembership} className="flex gap-2">
-                    <input type="hidden" name="membership" value={p.id} />
-                    <SubmitButton name="decision" value="reject" variant="outline">Reject</SubmitButton>
-                    <SubmitButton name="decision" value="approve">Approve</SubmitButton>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="text-base font-semibold">Invite residents</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Share this link in your society&apos;s WhatsApp group, or print the poster for the lobby.
-        </p>
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
-          <div className="w-48 shrink-0 rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="QR code for the invite link" role="img" />
-          <div className="min-w-0 space-y-3">
-            <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">{inviteUrl}</p>
-            <div className="flex flex-wrap gap-2">
-              <CopyButton text={inviteUrl} />
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(`Join ${society.name} on Aangan: ${inviteUrl}`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-10 items-center rounded-lg border px-3 text-sm font-medium hover:bg-accent transition-colors"
-              >
-                Share on WhatsApp
-              </a>
-              <Link href="/committee/poster" className="inline-flex h-10 items-center rounded-lg border px-3 text-sm font-medium hover:bg-accent transition-colors">
-                Lobby poster
-              </Link>
-            </div>
-            {can("society.manage") && (
-              <form action={regenerateInvite}>
-                <button type="submit" className="text-sm text-muted-foreground underline">Make a new link (the old one stops working)</button>
-              </form>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {can("billing.manage") && (
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="text-base font-semibold">Opening balances</h2>
-          {unsigned.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              {(balances ?? []).length ? "All opening balances are signed off and locked." : "No opening balances yet. Import them with the flat list."}
-            </p>
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <SectionCard title="Payments waiting for confirmation" href={money ? "/committee/payments" : undefined} linkLabel="Open queue">
+          {!money ? (
+            <EmptyRow>Only the treasurer and president confirm payments.</EmptyRow>
+          ) : waiting.length === 0 ? (
+            <EmptyRow>Nothing waiting. New UPI payments appear here as residents submit them.</EmptyRow>
           ) : (
-            <form action={signOffBalances} className="mt-2 space-y-3">
-              <p className="text-sm">
-                {unsigned.length} flats, net {formatRupees(unsignedTotal)} {unsignedTotal >= 0 ? "due" : "in advance"}. Check them against your
-                records, then sign off. After that they&apos;re locked.
-              </p>
-              <SubmitButton>Sign off opening balances</SubmitButton>
-            </form>
+            <ul className="divide-y">
+              {waiting.map((w) => (
+                <li key={w.id}>
+                  <Link href="/committee/payments" className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/60">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">Flat {w.unit ? flatLabel(w.unit) : "—"}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        UTR <span className="font-mono">{w.utr}</span> · paid {dateLabel(w.paid_on)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatRupees(w.amount_paise)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
+        </SectionCard>
+
+        <SectionCard title="Overdue complaints" href="/complaints">
+          {late.length === 0 ? (
+            <EmptyRow>Nothing overdue. Every open complaint is within its target time.</EmptyRow>
+          ) : (
+            <ul className="divide-y">
+              {late.map((t) => (
+                <li key={t.id}>
+                  <Link href={`/complaints/${t.id}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/60">
+                    <span className="w-10 shrink-0 text-xs font-medium text-muted-foreground tabular-nums">#{t.number}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{t.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">{t.area === "common" || !t.unit ? "Common area" : `Flat ${flatLabel(t.unit)}`}</p>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-destructive">{dueStatus(t.sla_due_at, t.status).label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <SectionCard title={`Join requests${requests.length ? ` (${requests.length})` : ""}`}>
+          {requests.length === 0 ? (
+            <EmptyRow>No one is waiting. Share the invite to bring residents in.</EmptyRow>
+          ) : (
+            <ul className="divide-y">
+              {requests.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{p.profile?.full_name ?? "Unknown"}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {p.unit ? `Flat ${flatLabel(p.unit)}` : "No flat"} · {p.relation}
+                      {p.profile?.email ? ` · ${p.profile.email}` : ""}
+                    </p>
+                  </div>
+                  {can("members.approve") && (
+                    <form action={decideMembership} className="flex gap-2">
+                      <input type="hidden" name="membership" value={p.id} />
+                      <SubmitButton name="decision" value="reject" variant="outline">Reject</SubmitButton>
+                      <SubmitButton name="decision" value="approve">Approve</SubmitButton>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard title="Invite residents">
+          <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start">
+            <div className="w-36 shrink-0 rounded-lg border bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="QR code for the invite link" role="img" />
+            <div className="min-w-0 space-y-3">
+              <p className="text-sm text-muted-foreground">Share the link in your society&apos;s WhatsApp group, or print the poster for each lobby.</p>
+              <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">{inviteUrl}</p>
+              <div className="flex flex-wrap gap-2">
+                <CopyButton text={inviteUrl} />
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`Join ${society.name} on Aangan: ${inviteUrl}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
+                >
+                  Share on WhatsApp
+                </a>
+                <Link href="/committee/poster" className="inline-flex h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
+                  Lobby poster
+                </Link>
+              </div>
+              {can("society.manage") && (
+                <form action={regenerateInvite}>
+                  <button type="submit" className="min-h-8 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                    Make a new link (the old one stops working)
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+      </div>
+
+      {can("billing.manage") && unsigned.length > 0 && (
+        <section className="flex flex-col gap-4 rounded-xl border border-marigold/40 bg-marigold-soft p-5 text-marigold-strong sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold">Opening balances need sign-off</h2>
+            <p className="mt-1 text-sm">
+              {unsigned.length} flats, net {formatRupees(Math.abs(unsignedTotal))} {unsignedTotal >= 0 ? "due" : "in advance"}. Check them against your records; after sign-off
+              they&apos;re locked.
+            </p>
+          </div>
+          <form action={signOffBalances}>
+            <SubmitButton>Sign off</SubmitButton>
+          </form>
         </section>
       )}
     </div>

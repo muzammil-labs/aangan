@@ -27,10 +27,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#0F766E' },
-    { media: '(prefers-color-scheme: dark)', color: '#0C0A09' },
-  ],
+  themeColor: '#FFFFFF',
+  colorScheme: 'light',
 }
 
 export default function RootLayout({
@@ -39,7 +37,15 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${dmSerif.variable}`}>
+    <html lang="en" className={`${jakarta.variable} ${dmSerif.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Light is the default; apply a saved "dark" choice (user menu) before first paint. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(localStorage.getItem('aangan-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
+          }}
+        />
+      </head>
       <body className="font-sans antialiased">{children}</body>
     </html>
   )

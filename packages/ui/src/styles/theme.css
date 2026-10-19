@@ -5,8 +5,8 @@
   Three layers (ui-ux-pro-max design-system):
     1. Primitives (--palette-*): raw brand values with no meaning. Components never use them,
        except printed documents, which must look the same in any theme.
-    2. Semantic (@theme --color-*): what a colour is for. Light values here; dark mode re-points
-       the same names at other primitives below, so one set of utilities works in both.
+    2. Semantic (@theme --color-*): what a colour is for. Light values here (the default); the opt-in
+       dark theme re-points the same names at other primitives below, so one set of utilities works in both.
     3. Component (--spacing-control*, --radius-*): sizes shared by every control.
 
   packages/ui/tests/tokens.test.ts checks every text/background pair against WCAG 2.2 AA in both
@@ -107,9 +107,9 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-/* 2. Semantic (dark): same names, darker primitives */
-@media (prefers-color-scheme: dark) {
-  :root {
+/* 2. Semantic (dark): opt-in only. Light is the default for everyone; a person can choose dark in
+   the user menu, which sets <html data-theme="dark"> (remembered on the device). */
+:root[data-theme="dark"] {
     --color-brand: var(--palette-teal-400);
     --color-brand-strong: var(--palette-teal-200);
     --color-brand-soft: var(--palette-teal-950);
@@ -140,7 +140,6 @@
     --color-warning: var(--palette-marigold-400);
     --color-destructive: var(--palette-red-400);
   }
-}
 
 @layer base {
   * {

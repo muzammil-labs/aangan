@@ -27,7 +27,7 @@ function vars(text: string): Record<string, string> {
 
 const primitives = vars(block(":root {"));
 const light = vars(block("@theme {"));
-const dark = { ...light, ...vars(block("@media (prefers-color-scheme: dark)")) };
+const dark = { ...light, ...vars(block(':root[data-theme="dark"] {')) };
 
 function resolve(theme: Record<string, string>, name: string): string {
   let v = theme[name] ?? primitives[name];
