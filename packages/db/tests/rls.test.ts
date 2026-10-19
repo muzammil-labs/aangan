@@ -6,7 +6,10 @@ import { as, count, createTestDb } from "./harness";
 // Tenant-isolation and permission tests (docs/specs/security.md §3, docs/specs/database.md §3).
 // Rule: a new table with society_id must be added to TENANT_TABLES, or the coverage test fails.
 
-const TENANT_TABLES = ["blocks", "units", "memberships", "consents", "audit_log"] as const;
+const TENANT_TABLES = [
+  "blocks", "units", "memberships", "consents", "audit_log",
+  "unit_contacts", "opening_balances", "pending_role_grants",
+] as const;
 
 let db: PGlite;
 

@@ -60,6 +60,11 @@ export async function seed(db: PGlite): Promise<void> {
     [ids.presB, ids.societyB, null, "none", "active", ["president"]],
     [ids.resB, ids.societyB, ids.unitB101, "owner", "active", ["resident"]],
   ];
+  // Society B data in the day-2 tables, so cross-society checks have something to leak.
+  await db.query("insert into public.unit_contacts (society_id, unit_id, name, email) values ($1, $2, 'B owner', 'bowner@test.local')", [ids.societyB, ids.unitB101]);
+  await db.query("insert into public.opening_balances (society_id, unit_id, amount_paise) values ($1, $2, 250000)", [ids.societyB, ids.unitB101]);
+  await db.query("insert into public.pending_role_grants (society_id, email, role) values ($1, 'futuretreasurer@test.local', 'treasurer')", [ids.societyB]);
+
   for (const [profile, society, unit, relation, status, roles] of memberships) {
     const { rows } = await db.query<{ id: string }>(
       `insert into public.memberships (society_id, profile_id, unit_id, relation, status)
