@@ -14,16 +14,20 @@ function normalise(url: string): string {
 /**
  * Resolves the public base URL, in order:
  * 1. APP_URL (set this once a domain exists)
- * 2. The host's production URL (Vercel sets VERCEL_PROJECT_PRODUCTION_URL; NEXT_PUBLIC_ copy for the browser)
- * 3. The current deployment URL (VERCEL_URL, preview deployments)
+ * 2. The host's own address: Netlify's URL (the site's main address) or Vercel's production URL
+ * 3. The current deployment URL (Netlify DEPLOY_PRIME_URL, Vercel VERCEL_URL: previews)
  * 4. http://localhost:3000
+ *
+ * Hosts only fill 2–3 in some places (e.g. build time), so set APP_URL on the host once the address is known.
  */
 export function appUrl(env: Env = process.env): string {
   const candidate =
     env.APP_URL ||
     env.NEXT_PUBLIC_APP_URL ||
+    env.URL ||
     env.VERCEL_PROJECT_PRODUCTION_URL ||
     env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ||
+    env.DEPLOY_PRIME_URL ||
     env.VERCEL_URL;
   return candidate ? normalise(candidate) : LOCAL_URL;
 }

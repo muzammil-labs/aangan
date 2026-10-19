@@ -63,18 +63,22 @@ export function parsePhotoClassification(raw: string, keys: readonly string[]): 
 
 /**
  * Classifies a complaint photo (JPEG, already re-encoded without metadata). Tries the default model,
- * then one fallback, each with its own timeout. Returns null if every attempt fails; callers fall back
+ * then one fallback, inside one overall time budget. Returns null if every attempt fails; callers fall back
  * to the free keyword rules. Server-only.
  */
 export async function classifyComplaintPhoto(opts: {
   jpegBase64: string;
   categories: ComplaintCategory[];
-  timeoutMs?: number;
+  /** Total time allowed across all attempts. Default 8 s so a serverless function (~10 s limit) always answers. */
+  budgetMs?: number;
 }): Promise<PhotoClassification | null> {
-  const { jpegBase64, categories, timeoutMs = 9000 } = opts;
+  const { jpegBase64, categories, budgetMs = 8000 } = opts;
+  const deadline = Date.now() + budgetMs;
   const keys = categories.map((c) => c.key);
   const prompt = complaintPhotoPrompt(categories);
   for (const model of [DEFAULT_MODEL, FALLBACK_MODELS[0]]) {
+    const left = deadline - Date.now();
+    if (left < 2500) break; // not enough time for another attempt; the form keeps its keyword suggestion
     try {
       const res = await withTimeout(
         getGemini().models.generateContent({
@@ -88,7 +92,7 @@ export async function classifyComplaintPhoto(opts: {
             ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
-        timeoutMs,
+        model === DEFAULT_MODEL ? Math.min(left, 5500) : left,
         `classify (${model})`,
       );
       const parsed = parsePhotoClassification(res.text ?? "", keys);

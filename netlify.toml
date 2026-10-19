@@ -1,0 +1,17 @@
+# Netlify deploy settings for Aangan (docs/adr/0012-netlify-hosting.md).
+# Site settings in the Netlify UI: connect muzammil-labs/aangan, leave "Base directory" empty (this file sets it),
+# then add the environment variables listed in docs/runbooks/setup.md step 6.
+
+[build]
+  base = "apps/web"
+  # Installs run from the repo root (npm workspaces); turbo builds the packages the app imports.
+  command = "cd ../.. && npx turbo run build --filter=@aangan/web"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+  TURBO_TELEMETRY_DISABLED = "1"
+
+# Security headers come from next.config.ts (lib/security-headers.ts), so nothing is repeated here.
+# Netlify's Next.js runtime is installed automatically; don't add @netlify/plugin-nextjs by hand.

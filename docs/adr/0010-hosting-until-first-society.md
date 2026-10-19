@@ -1,6 +1,6 @@
 # 0010: Hosting before the first society: Vercel Hobby for development; production host chosen at the first sign-up
 
-**Status:** Accepted, 2026-10-19 (adjusts [ADR 0003](0003-cloud-run-hosting.md))
+**Status:** Accepted, 2026-10-19 (adjusts [ADR 0003](0003-cloud-run-hosting.md)). The free host is now Netlify, not Vercel: see [ADR 0012](0012-netlify-hosting.md).
 
 ## Context
 - Google Cloud asks for a **₹1,000 prepayment** to open a billing account in India (UPI/net banking). Google's billing docs say prepay credit is non-refundable and expires after a year. The founder doesn't want to spend that now.

@@ -41,4 +41,4 @@ Only after deciding that the live data is lost or corrupted. Restoring into the 
    psql "$DATABASE_URL" -f packages/db/backup/verify-restore.sql
    ```
    On Supabase, `--disable-triggers` needs the `postgres` role. If it's refused, run `set session_replication_role = replica;` in the same session instead.
-5. Point the app at the new project (Vercel env vars), and check one society's dues and receipts against the last known figures.
+5. Point the app at the new project (Netlify env vars), and check one society's dues and receipts against the last known figures.

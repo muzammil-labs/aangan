@@ -19,7 +19,7 @@ There are **no clients yet**, so anything that only matters for a real society i
 
 - [x] **Private GitHub repo:** `muzammil-labs/aangan` (connected and pushed).
 - [ ] **Supabase:** one free project, `aangan-staging`, in **Mumbai** (sign in with GitHub). Put its URL and keys in `apps/web/.env.local`, never in chat.
-- [ ] **Vercel:** sign in with GitHub → import `muzammil-labs/aangan` → Root Directory `apps/web` → add the same env vars. Free Hobby plan, for building only ([ADR 0010](adr/0010-hosting-until-first-society.md)).
+- [ ] **Netlify:** sign in with GitHub → import `muzammil-labs/aangan` (the root `netlify.toml` sets the build) → add the same env vars. Free plan, for building only ([ADR 0010](adr/0010-hosting-until-first-society.md)).
 - [ ] **Google sign-in client:**
   - Google Cloud Console → new project → APIs & Services → OAuth consent screen + Credentials → OAuth client ID (Web).
   - **No billing account is needed.**
@@ -50,7 +50,7 @@ There are **no clients yet**, so anything that only matters for a real society i
 | Dues | Billing rule (fixed or per sq ft) + one-off charges; monthly invoice run; double-entry ledger; opening balances posted; invoice page with **UPI link + QR to the society's business UPI**; resident submits UTR (duplicate UTRs blocked); treasurer confirms; receipt page; defaulter list; collected-vs-outstanding summary | Bank-statement auto-matching and Razorpay later |
 | Notifications | In-app inbox + email | No paid channels at all, so a trial can't cost money |
 | Security | Row-level security on every table + isolation tests; security headers and CSP; Supabase's built-in login rate limits; photos resized and location data stripped; Privacy Policy, Terms and consent at signup | Upstash rate limits and Turnstile later |
-| Running it | Staging on free tiers (Supabase + Vercel Hobby); CI on GitHub; Sentry; nightly encrypted backup + one restore test; installable web app (home-screen icon, manifest, icons); everything host-neutral (`APP_URL`, Dockerfile) | Production host, Android and iPhone apps, analytics, status page at the first sign-up or later |
+| Running it | Staging on free tiers (Supabase + Netlify); CI on GitHub; Sentry; nightly encrypted backup + one restore test; installable web app (home-screen icon, manifest, icons); everything host-neutral (`APP_URL`, Dockerfile) | Production host, Android and iPhone apps, analytics, status page at the first sign-up or later |
 
 ## Day by day
 

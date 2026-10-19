@@ -103,6 +103,7 @@ const siteUrl = (env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
 const allow = new Set([
   "http://localhost:3000/**",
   "https://*.vercel.app/**",
+  "https://*.netlify.app/**",
   `${siteUrl}/**`,
   ...(env.SUPABASE_EXTRA_REDIRECTS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
 ]);

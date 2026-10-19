@@ -39,6 +39,14 @@ describe("absoluteUrl / appHost / emailFrom", () => {
   });
 });
 
+describe("appUrl on Netlify", () => {
+  it("uses Netlify's site URL, then the deploy URL, but APP_URL wins", () => {
+    expect(appUrl({ URL: "https://aangan.netlify.app", DEPLOY_PRIME_URL: "https://deploy-preview-3--aangan.netlify.app" })).toBe("https://aangan.netlify.app");
+    expect(appUrl({ DEPLOY_PRIME_URL: "https://deploy-preview-3--aangan.netlify.app" })).toBe("https://deploy-preview-3--aangan.netlify.app");
+    expect(appUrl({ APP_URL: "https://aangan.in", URL: "https://aangan.netlify.app" })).toBe("https://aangan.in");
+  });
+});
+
 describe("salesContact", () => {
   it("prefers WhatsApp, then email, else nothing", () => {
     expect(salesContact({ SALES_WHATSAPP: "+91 98765 43210", SALES_EMAIL: "a@b.in" })!.href).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/);

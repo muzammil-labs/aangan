@@ -1,6 +1,6 @@
 # Runbook: adding the custom domain
 
-Do this whenever you're ready. The app works without a domain: it uses the host's URL (for example `aangan.vercel.app`). Everything that depends on the domain reads **one setting, `APP_URL`**, so this is a one-time, ~30-minute job.
+Do this whenever you're ready. The app works without a domain: it uses the host's URL (for example `aangan.netlify.app`). Everything that depends on the domain reads **one setting, `APP_URL`**, so this is a one-time, ~30-minute job.
 
 Replace `aangan.in` below with your domain.
 
@@ -9,7 +9,7 @@ Replace `aangan.in` below with your domain.
 - If you buy elsewhere, you can still point the domain's nameservers to Cloudflare (free plan) to manage DNS in one place.
 
 ## 2. Point the website at the host
-1. In the hosting dashboard (Vercel now; see [ADR 0010](../adr/0010-hosting-until-first-society.md)) → Project → **Domains** → add `aangan.in` and `www.aangan.in`.
+1. In the hosting dashboard (Netlify now; see [ADR 0010](../adr/0010-hosting-until-first-society.md)) → Project → **Domains** → add `aangan.in` and `www.aangan.in`.
 2. Copy the DNS records it shows (usually an `A` record for `aangan.in` and a `CNAME` for `www`) into your DNS provider.
 3. If you use Cloudflare DNS, set those records to **DNS only** (grey cloud) until the host shows the domain as verified.
 
