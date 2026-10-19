@@ -18,7 +18,9 @@
     "test": "turbo run test",
     "check": "turbo run lint typecheck test build",
     "domain:check": "node scripts/check-domain.mjs",
-    "db:migrate": "node packages/db/scripts/migrate.mjs"
+    "db:migrate": "node packages/db/scripts/migrate.mjs",
+    "setup:supabase": "node scripts/setup-supabase.mjs",
+    "dev:login-link": "node scripts/dev-login-link.mjs"
   },
   "devDependencies": {
     "turbo": "^2.11.9"
