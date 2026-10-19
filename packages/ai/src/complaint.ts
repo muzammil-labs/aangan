@@ -76,7 +76,8 @@ export async function classifyComplaintPhoto(opts: {
   const deadline = Date.now() + budgetMs;
   const keys = categories.map((c) => c.key);
   const prompt = complaintPhotoPrompt(categories);
-  for (const model of [DEFAULT_MODEL, FALLBACK_MODELS[0]]) {
+  // The lite model is fast and accurate enough for a category; the full one is the fallback.
+  for (const model of [FALLBACK_MODELS[0], DEFAULT_MODEL]) {
     const left = deadline - Date.now();
     if (left < 2500) break; // not enough time for another attempt; the form keeps its keyword suggestion
     try {
@@ -88,11 +89,9 @@ export async function classifyComplaintPhoto(opts: {
             responseMimeType: "application/json",
             temperature: 0.2,
             maxOutputTokens: 512,
-            // 2.5 models think by default; a category doesn't need it and it costs time and tokens.
-            ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }),
-        model === DEFAULT_MODEL ? Math.min(left, 5500) : left,
+        model === FALLBACK_MODELS[0] ? Math.min(left, 5500) : left,
         `classify (${model})`,
       );
       const parsed = parsePhotoClassification(res.text ?? "", keys);

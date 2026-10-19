@@ -119,10 +119,6 @@ const authConfig = {
   external_email_enabled: true,
   mailer_otp_length: 6,
   mailer_otp_exp: 600,
-  mailer_subjects_magic_link: "Your Aangan login code",
-  mailer_templates_magic_link_content: emailBody("Log in to Aangan"),
-  mailer_subjects_confirmation: "Your Aangan login code",
-  mailer_templates_confirmation_content: emailBody("Welcome to Aangan"),
 };
 if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
   Object.assign(authConfig, {
@@ -142,8 +138,18 @@ if (env.RESEND_API_KEY && env.EMAIL_FROM) {
     smtp_sender_name: (match ? match[1] : "Aangan").trim(),
   });
 }
+// Supabase only lets you change the email text once a custom sender (Resend) is set. Until then people get
+// Supabase's stock login email: a link that /auth/confirm accepts (no 6-digit code in the email).
+if (authConfig.smtp_host) {
+  Object.assign(authConfig, {
+    mailer_subjects_magic_link: "Your Aangan login code",
+    mailer_templates_magic_link_content: emailBody("Log in to Aangan"),
+    mailer_subjects_confirmation: "Your Aangan login code",
+    mailer_templates_confirmation_content: emailBody("Welcome to Aangan"),
+  });
+}
 await api(`/projects/${ref}/config/auth`, { method: "PATCH", body: JSON.stringify(authConfig) });
-console.log(`✓ Login configured: site ${siteUrl}, 6-digit email codes${authConfig.external_google_enabled ? ", Google on" : ""}${authConfig.smtp_host ? ", Resend email" : ""}`);
+console.log(`✓ Login configured: site ${siteUrl}, 6-digit email codes${authConfig.external_google_enabled ? ", Google on" : ""}${authConfig.smtp_host ? ", Resend email with 6-digit codes" : ", stock login-link email (add RESEND_API_KEY + EMAIL_FROM for 6-digit codes)"}`);
 
 console.log(`
 Done. Next:
