@@ -20,7 +20,8 @@
     "domain:check": "node scripts/check-domain.mjs",
     "db:migrate": "node packages/db/scripts/migrate.mjs",
     "setup:supabase": "node scripts/setup-supabase.mjs",
-    "dev:login-link": "node scripts/dev-login-link.mjs"
+    "dev:login-link": "node scripts/dev-login-link.mjs",
+    "db:seed-demo": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {
     "turbo": "^2.11.9"

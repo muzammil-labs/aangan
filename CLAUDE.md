@@ -34,7 +34,7 @@ See `.env.example`; local values go in `apps/web/.env.local`.
 
 - `GEMINI_API_KEY` — required for real analysis.
 - `MOCK_AI=true` — complaint photo reading returns a canned suggestion without calling Gemini. For tests and CI only; the product has no demo mode.
-- `AI_PHOTO_CLASSIFY=off` — switch AI photo reading off (keyword rules only).
+- `AI_ENABLED=false` — switch AI off (complaints fall back to keyword rules); AI runs whenever `GEMINI_API_KEY` is set otherwise.
 - `SALES_WHATSAPP` / `SALES_EMAIL` — where the landing page's "Start your free trial" goes (`salesContact()` in `@aangan/config`).
 
 `.env*` files are gitignored (except `.env.example`); never commit keys.

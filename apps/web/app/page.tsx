@@ -70,6 +70,15 @@ const spotlights = [
   },
 ]
 
+const faqs = [
+  ["Our older residents aren't on apps. Will this work?", 'Yes. They scan the lobby QR, log in with Google or a code sent by email, and pay in the UPI app they already use. Nothing to install.'],
+  ['Do we need a new bank account or UPI ID?', "No. Aangan uses your society's own business UPI ID, so money lands in your existing account. We never hold it."],
+  ['We have old dues on paper. What happens to them?', 'Import each flat\'s opening balance from Excel. The committee signs them off once, and from then on every change is a logged entry.'],
+  ['What does the AI do with our photos?', 'It reads the photo to suggest a category and a short description, which the resident checks before sending. Photos are shrunk and stripped of location first, and you can switch AI off; the app then suggests categories from the text instead.'],
+  ['What if a payment is wrong?', 'The treasurer rejects it with a reason. The resident is told right away and can correct the reference number.'],
+  ['What happens after the 30 days?', "Choose Starter or Essential to carry on. If you decide to stop, we send you a full export of your society's records."],
+] as const
+
 const trust = [
   ['We never hold your money', "Residents pay your society's own UPI ID."],
   ['Records nobody can quietly edit', 'Every payment and correction is a new, logged entry.'],
@@ -203,11 +212,11 @@ export default function Home() {
             <div>
               <Kicker>For apartments &amp; gated communities in Hyderabad</Kicker>
               <h1 className="mt-6 font-serif text-[2.6rem] leading-[1.05] tracking-tight text-balance sm:text-6xl">
-                End the WhatsApp group chaos. Get issues <em className="text-brand">actually fixed.</em>
+                Your society, run <em className="text-brand">transparently.</em>
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                Residents snap a photo and Aangan files the complaint with a fix-by date. Dues come in by UPI straight to your
-                society&apos;s account, with every rupee on record.
+                Complaints fixed on time, maintenance paid by UPI straight to your society&apos;s account, and every rupee on
+                record. No more chasing anyone in the WhatsApp group.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <TrialButton className={cn(buttonVariants({ size: 'lg' }), 'shadow-[0_10px_24px_-12px_var(--color-primary)] transition-[translate,box-shadow,background-color] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0')}>Start your 30-day free trial</TrialButton>
@@ -273,9 +282,9 @@ export default function Home() {
           <div className="reveal mx-auto max-w-2xl text-center">
             <Kicker className="justify-center">Before / after</Kicker>
             <h2 id="compare-heading" className="mt-4 font-serif text-4xl leading-tight text-balance sm:text-5xl">
-              Same society. A completely <em className="text-brand">different Sunday.</em>
+              Forty-seven unread messages, or <em className="text-brand">one clear list.</em>
             </h2>
-            <p className="mt-4 text-lg text-muted-foreground">Drag to see what your committee deals with now, and what it looks like with Aangan.</p>
+            <p className="mt-4 text-lg text-muted-foreground">Drag the handle: the same week in your society, in the WhatsApp group and in Aangan.</p>
           </div>
           <div className="reveal mx-auto mt-10 max-w-4xl">
             <CompareSlider before={<Before />} after={<After />} beforeLabel="the WhatsApp group today" afterLabel="the same complaints in Aangan" />
@@ -288,10 +297,10 @@ export default function Home() {
             <div className="reveal lg:sticky lg:top-28 lg:self-start">
               <Kicker>How it works</Kicker>
               <h2 className="mt-4 font-serif text-4xl leading-tight text-balance sm:text-5xl">
-                Just snap a photo. <em className="text-brand">We&apos;ll handle the rest.</em>
+                From a photo to <em className="text-brand">fixed,</em> in three steps.
               </h2>
               <p className="mt-4 max-w-md text-lg text-muted-foreground">
-                Three steps from &ldquo;this is broken&rdquo; to &ldquo;someone&apos;s on it&rdquo;. No forms, no chasing, no lost messages.
+                Residents don&apos;t fill in forms and the committee doesn&apos;t chase. Everyone can see where things stand.
               </p>
             </div>
             <ol className="divide-y">
@@ -420,13 +429,40 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Questions */}
+        <section className="px-4 pb-20 sm:px-6 sm:pb-24" aria-labelledby="faq-heading">
+          <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+            <div className="reveal">
+              <Kicker>Questions</Kicker>
+              <h2 id="faq-heading" className="mt-4 font-serif text-4xl leading-tight text-balance sm:text-5xl">
+                What committees <em className="text-brand">usually ask.</em>
+              </h2>
+            </div>
+            <div className="reveal divide-y rounded-2xl border bg-card">
+              {faqs.map(([q, a]) => (
+                <details key={q} className="faq group px-5">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-muted transition-transform duration-300 group-open:rotate-45" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </span>
+                  </summary>
+                  <p className="pb-5 leading-relaxed text-muted-foreground">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Closing CTA */}
         <section className="px-4 pb-20 sm:px-6 sm:pb-24">
           <div className="reveal zoom-on-hover relative isolate mx-auto flex max-w-6xl flex-col items-start gap-6 overflow-hidden rounded-3xl p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between">
             <Image src={unsplash(PHOTOS.neighbours, 1600)} alt="" fill sizes="(min-width: 1152px) 1152px, 100vw" className="-z-10 object-cover" />
             <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgb(4_47_46/0.92)_0%,rgb(4_47_46/0.72)_55%,rgb(4_47_46/0.35)_100%)]" aria-hidden="true" />
             <h2 className="max-w-2xl font-serif text-3xl leading-tight text-balance sm:text-4xl">
-              Your neighbours are already reporting problems. <em className="text-marigold">Let&apos;s make sure they get fixed.</em>
+              A calmer society starts with <em className="text-marigold">one shared place.</em>
             </h2>
             <TrialButton className={cn(buttonVariants({ size: 'lg' }), 'shrink-0 bg-white text-teal-950 hover:bg-white/90')}>Start your free trial</TrialButton>
           </div>

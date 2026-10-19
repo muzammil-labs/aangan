@@ -66,6 +66,14 @@ There are **no clients yet**, so anything that only matters for a real society i
 
 **Each evening:** you test the day's "done when" on your own phone, and anything broken is fixed first thing the next morning.
 
+## Day 7 kit
+
+- **Setup, all at once:** [runbooks/setup.md](runbooks/setup.md)
+- **Demo society:** `npm run db:seed-demo` and [runbooks/demo-society.md](runbooks/demo-society.md)
+- **Committee walkthrough and recording shot list:** [sales/demo-walkthrough.md](sales/demo-walkthrough.md)
+- **Pitch deck:** [sales/committee-pitch.html](sales/committee-pitch.html)
+- **First sign-up checklist:** [runbooks/first-signup.md](runbooks/first-signup.md)
+
 ## Moved to weeks 2–4 (in order)
 
 1. **Week 2:**

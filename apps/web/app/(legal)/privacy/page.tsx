@@ -13,6 +13,10 @@ export default function PrivacyPage() {
         <li>Your society decides why your data is used; Aangan processes it on the society&apos;s behalf.</li>
         <li>We collect your name, contact details, flat, and what you do in the app (complaints, payments, notices).</li>
         <li>Your data is stored in India, never sold, and never used for ads.</li>
+        <li>
+          When you attach a photo to a complaint, a smaller copy without location data may be sent to Google&apos;s Gemini AI to
+          suggest the category and description. Nothing else about you is sent, and you can change what it suggests.
+        </li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
       </ul>
     </main>

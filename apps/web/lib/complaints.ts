@@ -17,8 +17,8 @@ export const COMPLAINT_CATEGORIES = [
 
 export const CATEGORY_KEYS: readonly string[] = COMPLAINT_CATEGORIES.map((c) => c.key);
 
-/** AI photo reading is on when a Gemini key is set (and not switched off), or in MOCK_AI test runs. Server-only. */
+/** AI photo reading is on when a Gemini key is set and AI_ENABLED isn't "false", or in MOCK_AI test runs. Server-only. */
 export function aiPhotoEnabled(): boolean {
   if (process.env.MOCK_AI === "true") return true;
-  return !!process.env.GEMINI_API_KEY && process.env.AI_PHOTO_CLASSIFY !== "off";
+  return !!process.env.GEMINI_API_KEY && process.env.AI_ENABLED !== "false";
 }
