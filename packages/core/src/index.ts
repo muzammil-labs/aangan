@@ -4,3 +4,4 @@ export { formatRupees, parseRupeesToPaise } from "./money";
 export { categorise, suggestTitle, type CategoryKey } from "./complaints/categorise";
 export { dueStatus, PRIORITY_LABELS, type DueState } from "./complaints/due";
 export { isValidVpa, normaliseUtr, upiAmount, upiPayLink, type UpiLinkInput } from "./payments/upi";
+export { csvCell, toCsv } from "./export/csv";
