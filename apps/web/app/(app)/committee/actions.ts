@@ -49,6 +49,21 @@ export async function removeRole(formData: FormData) {
   revalidatePath("/committee/members");
 }
 
+export async function addStaff(formData: FormData) {
+  const { supabase, society, can } = await requireCommittee();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 80);
+  if (!can("tickets.manage") || !name) return;
+  await supabase.from("staff").insert({ society_id: society.id, name, staff_type: String(formData.get("staff_type") ?? "") || null });
+  revalidatePath("/committee/staff");
+}
+
+export async function toggleStaff(formData: FormData) {
+  const { supabase, can } = await requireCommittee();
+  if (!can("tickets.manage")) return;
+  await supabase.from("staff").update({ active: formData.get("active") === "1" }).eq("id", String(formData.get("id")));
+  revalidatePath("/committee/staff");
+}
+
 export type ImportState = {
   status: "idle" | "invalid" | "done" | "error";
   errors?: { line: number; message: string }[];

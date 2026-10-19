@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bell } from "lucide-react";
 import { redirect } from "next/navigation";
 import { BottomNav, SideNav } from "@/components/app/bottom-nav";
 // Signed-in pages depend on the session cookie, so they are always rendered per request.
@@ -7,11 +8,12 @@ export const dynamic = "force-dynamic";
 import { getMemberships, getProfile, isCommittee, isPlatformAdmin, requireUser } from "@/lib/auth";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await requireUser();
+  const { supabase, user } = await requireUser();
   const profile = await getProfile(user.id);
   if (!profile) redirect("/welcome");
   const memberships = await getMemberships(user.id);
   const active = memberships.find((m) => m.status === "active" && m.society);
+  const { count: unread } = await supabase.from("inbox_items").select("id", { count: "exact", head: true }).is("read_at", null);
 
   return (
     <div className="min-h-screen pb-20 md:pb-0">
@@ -28,11 +30,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </p>
             )}
           </div>
+          <div className="flex items-center gap-1">
+          <Link href="/inbox" aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"} className="relative rounded-lg p-2 hover:bg-on-brand-surface/10">
+            <Bell className="size-5" aria-hidden="true" />
+            {!!unread && (
+              <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-marigold px-1 text-center text-xs font-semibold text-stone-900">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </Link>
           <form action="/auth/signout" method="post">
             <button type="submit" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-on-brand-surface/10">
               Log out
             </button>
           </form>
+          </div>
         </div>
       </header>
       <div className="mx-auto flex max-w-5xl gap-8 px-4 py-6 sm:px-6">

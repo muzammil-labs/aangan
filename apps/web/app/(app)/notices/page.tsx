@@ -1,14 +1,79 @@
 import type { Metadata } from "next";
-import { Megaphone } from "lucide-react";
+import { Megaphone, Pin } from "lucide-react";
+import { absoluteUrl } from "@aangan/config";
 import { EmptyState } from "@/components/app/empty-state";
+import { requireSociety } from "@/lib/society";
+import { deleteNotice } from "./actions";
+import { NoticeForm } from "./notice-form";
 
 export const metadata: Metadata = { title: "Notices" };
 
-export default function Page() {
+export default async function NoticesPage() {
+  const { supabase, user, society, can } = await requireSociety();
+  if (!society) return <EmptyState icon={Megaphone} title="Join your society first" body="Notices from your committee will appear here." />;
+  const manager = can("notices.manage");
+
+  const { data } = await supabase
+    .from("notices")
+    .select("id, title, body, pinned, important, created_at, author:profiles(full_name)")
+    .eq("society_id", society.id)
+    .is("deleted_at", null)
+    .order("pinned", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(50);
+  const notices = data ?? [];
+
+  // Record that this person has seen these notices (read receipts for the committee).
+  if (notices.length) {
+    await supabase.from("notice_reads").upsert(
+      notices.map((n) => ({ notice_id: n.id, profile_id: user.id, society_id: society.id })),
+      { onConflict: "notice_id,profile_id", ignoreDuplicates: true },
+    );
+  }
+  const readCounts = new Map<string, number>();
+  if (manager && notices.length) {
+    const { data: reads } = await supabase.from("notice_reads").select("notice_id").in("notice_id", notices.map((n) => n.id));
+    for (const r of reads ?? []) readCounts.set(r.notice_id as string, (readCounts.get(r.notice_id as string) ?? 0) + 1);
+  }
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Notices</h1>
-      <EmptyState icon={Megaphone} title="No notices yet" body="Announcements from your committee will appear here." />
+      {manager && <NoticeForm />}
+      {notices.length === 0 ? (
+        <EmptyState icon={Megaphone} title="No notices yet" body="Announcements from your committee will appear here." />
+      ) : (
+        <ul className="space-y-3">
+          {notices.map((n) => {
+            const share = `*${society.name}*\n${n.title}\n\n${n.body}\n\n${absoluteUrl("/notices")}`;
+            return (
+              <li key={n.id as string} id={n.id as string} className="scroll-mt-20 rounded-xl border bg-card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-base font-semibold">
+                    {n.pinned && <Pin className="me-1 inline size-4 text-brand" aria-label="Pinned" />}
+                    {n.title as string}
+                  </h2>
+                  {n.important && <span className="shrink-0 rounded-full bg-marigold-soft px-2 py-0.5 text-xs font-medium text-marigold-strong">Important</span>}
+                </div>
+                <p className="mt-2 whitespace-pre-line text-sm">{n.body as string}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                  <span>{(n.author as unknown as { full_name: string } | null)?.full_name ?? "Committee"} · {new Date(n.created_at as string).toLocaleDateString("en-IN", { dateStyle: "medium" })}</span>
+                  {manager && <span>Read by {readCounts.get(n.id as string) ?? 0}</span>}
+                  <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer" className="font-medium text-primary underline">
+                    Share on WhatsApp
+                  </a>
+                  {manager && (
+                    <form action={deleteNotice}>
+                      <input type="hidden" name="id" value={n.id as string} />
+                      <button type="submit" className="underline">Remove</button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

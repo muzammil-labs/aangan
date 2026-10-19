@@ -1,14 +1,82 @@
 import type { Metadata } from "next";
-import { Wrench } from "lucide-react";
+import Link from "next/link";
+import { Plus, Wrench } from "lucide-react";
+import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
+import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 
 export const metadata: Metadata = { title: "Complaints" };
 
-export default function Page() {
+type Row = { id: string; number: number; title: string; status: string; area: string; created_at: string; raised_by: string; unit: { number: string; block: { name: string } | null } | null };
+
+export default async function ComplaintsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { supabase, user, society, can } = await requireSociety();
+  if (!society) {
+    return <EmptyState icon={Wrench} title="Join your society first" body="Once your committee approves you, you can report problems here." />;
+  }
+  const { view } = await searchParams;
+  const manager = can("tickets.manage");
+  const showAll = manager && view !== "mine";
+
+  let query = supabase
+    .from("tickets")
+    .select("id, number, title, status, area, created_at, raised_by, unit:units(number, block:blocks(name))")
+    .eq("society_id", society.id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (!showAll) query = query.eq("raised_by", user.id);
+  const { data } = await query;
+  const tickets = (data ?? []) as unknown as Row[];
+  const open = tickets.filter((t) => t.status !== "closed");
+  const done = tickets.filter((t) => t.status === "closed");
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Complaints</h1>
-      <EmptyState icon={Wrench} title="No complaints yet" body="Something broken? You'll be able to report it here with a photo, and follow it until it's fixed." />
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Complaints</h1>
+        <Link href="/complaints/new" className={cn(buttonVariants(), "h-11 gap-2 text-sm")}>
+          <Plus className="size-4" aria-hidden="true" /> Report a problem
+        </Link>
+      </div>
+      {manager && (
+        <div className="flex gap-2 text-sm">
+          <Link href="/complaints" aria-current={showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", showAll ? "bg-primary text-primary-foreground" : "bg-card")}>All in society</Link>
+          <Link href="/complaints?view=mine" aria-current={!showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", !showAll ? "bg-primary text-primary-foreground" : "bg-card")}>Mine</Link>
+        </div>
+      )}
+      {tickets.length === 0 ? (
+        <EmptyState icon={Wrench} title="No complaints yet" body="Something broken? Report it with a photo and follow it until it's fixed." />
+      ) : (
+        <>
+          <TicketList title="Open" tickets={open} />
+          {done.length > 0 && <TicketList title="Closed" tickets={done} />}
+        </>
+      )}
     </div>
+  );
+}
+
+function TicketList({ title, tickets }: { title: string; tickets: Row[] }) {
+  if (tickets.length === 0) return null;
+  return (
+    <section>
+      <h2 className="mb-2 text-sm font-medium text-muted-foreground">{title} ({tickets.length})</h2>
+      <ul className="divide-y rounded-xl border bg-card">
+        {tickets.map((t) => (
+          <li key={t.id}>
+            <Link href={`/complaints/${t.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-accent">
+              <div className="min-w-0">
+                <p className="truncate font-medium">#{t.number} {t.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t.area === "common" ? "Common area" : t.unit ? `Flat ${t.unit.block?.name}-${t.unit.number}` : ""} ·{" "}
+                  {new Date(t.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                </p>
+              </div>
+              <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[t.status])}>{STATUS_LABELS[t.status]}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

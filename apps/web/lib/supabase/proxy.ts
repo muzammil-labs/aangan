@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 // Signed-in areas. Everything else (landing page, login, Civic Mode, APIs) is public.
-const PROTECTED = ["/home", "/complaints", "/dues", "/notices", "/committee", "/admin", "/welcome", "/join"];
+const PROTECTED = ["/home", "/complaints", "/dues", "/notices", "/committee", "/admin", "/welcome", "/join", "/inbox"];
 const JOIN_COOKIE = "aangan_join";
 
 /** Refreshes the Supabase session cookie on every request and sends signed-out visitors to /login. */

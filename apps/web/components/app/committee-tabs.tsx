@@ -8,6 +8,7 @@ const TABS = [
   { href: "/committee", label: "Overview" },
   { href: "/committee/members", label: "Members" },
   { href: "/committee/flats", label: "Flats" },
+  { href: "/committee/staff", label: "Staff" },
 ];
 
 export function CommitteeTabs() {

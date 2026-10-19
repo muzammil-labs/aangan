@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aangan/ai", "@aangan/config", "@aangan/core", "@aangan/ui"],
   // Self-contained server bundle for the Cloud Run container (see Dockerfile).
   output: "standalone",
+  // Complaint photos are compressed on the phone (≤1600px JPEG) but allow headroom for multipart overhead.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   outputFileTracingRoot: monorepoRoot,
   turbopack: {
     root: monorepoRoot,
