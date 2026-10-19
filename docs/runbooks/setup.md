@@ -27,7 +27,8 @@ Everything Aangan needs from outside this repo, in the order to do it. About 60â
 | Demo society | Lakeview Residency seeded (`npm run db:seed-demo`) |
 | Netlify | Live at https://aangan-app.netlify.app (project `aangan-app`, deploys from `main`); production public, Deploy Previews private; "Powered by Netlify" badge off |
 | Netlify env | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public, listed in `SECRETS_SCAN_OMIT_KEYS` in `netlify.toml`), `SUPABASE_SERVICE_ROLE_KEY`, `PLATFORM_ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_ENABLED`, `APP_URL` |
-| Not done yet | Backup secrets (step 7), `SALES_WHATSAPP`/`SALES_EMAIL` (step 8), domain + Resend (step 9), real UPI ID, Google consent screen out of Testing mode |
+| Backups | Secrets `BACKUP_DATABASE_URL` (Mumbai session pooler, port 5432) and `BACKUP_PASSPHRASE` set; first run 2026-10-20 succeeded in 1m35s including the restore test; runs nightly at 02:00 IST |
+| Not done yet | `SALES_WHATSAPP`/`SALES_EMAIL` (step 8), domain + Resend (step 9), real UPI ID, Google consent screen out of Testing mode |
 
 **Gotchas learned**
 - Netlify skips builds that change no files, so after changing an env var use **Deploys â†’ Trigger deploy**, not an empty commit.
