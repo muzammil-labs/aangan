@@ -9,6 +9,7 @@ import { as, count, createTestDb } from "./harness";
 const TENANT_TABLES = [
   "blocks", "units", "memberships", "consents", "audit_log",
   "unit_contacts", "opening_balances", "pending_role_grants",
+  "staff", "tickets", "ticket_events", "ticket_media", "inbox_items", "notices", "notice_reads", "society_counters",
 ] as const;
 
 let db: PGlite;

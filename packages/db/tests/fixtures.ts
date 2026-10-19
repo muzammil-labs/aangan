@@ -75,4 +75,17 @@ export async function seed(db: PGlite): Promise<void> {
       await db.query("insert into public.membership_roles (membership_id, role) values ($1, $2)", [rows[0].id, role]);
     }
   }
+
+  // Society B day-3 data: a staff member, a ticket (with its timeline and committee inbox item),
+  // a photo record, a notice (which fills B members' inboxes) and a read receipt.
+  const { rows: staffB } = await db.query<{ id: string }>(
+    "insert into public.staff (society_id, name, staff_type) values ($1, 'Bhanu (plumber)', 'plumber') returning id", [ids.societyB]);
+  const { rows: ticketB } = await db.query<{ id: string }>(
+    `insert into public.tickets (society_id, unit_id, raised_by, area, category_key, title)
+     values ($1, $2, $3, 'unit', 'plumbing', 'Leak in B-101 kitchen') returning id`, [ids.societyB, ids.unitB101, ids.resB]);
+  await db.query("insert into public.ticket_media (society_id, ticket_id, path) values ($1, $2, 'b/leak.jpg')", [ids.societyB, ticketB[0].id]);
+  const { rows: noticeB } = await db.query<{ id: string }>(
+    "insert into public.notices (society_id, title, body, created_by) values ($1, 'Water cut Sunday', 'Tank cleaning 10am-2pm', $2) returning id", [ids.societyB, ids.presB]);
+  await db.query("insert into public.notice_reads (notice_id, profile_id, society_id) values ($1, $2, $3)", [noticeB[0].id, ids.resB, ids.societyB]);
+  void staffB;
 }
