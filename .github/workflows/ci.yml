@@ -33,6 +33,19 @@ jobs:
       - name: Lint, typecheck, test and build
         run: npx turbo run lint typecheck test build
 
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end smoke tests
+        run: npm run e2e -w @aangan/web
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7
+
   secrets:
     runs-on: ubuntu-latest
     steps:
