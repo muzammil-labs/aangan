@@ -416,3 +416,11 @@ A weekly script ([operations.md §6](operations.md)) reads these usages and aler
 ### Hardening (migration 0011)
 
 Column-level update grants on `documents` (title, category, deleted_at) and `amenities` (descriptive columns only); document paths must start with the society's id; `cancel_booking` requires an active membership; dates on expenses and offline payments, and poll option text, are validated by check constraints. Source: the security review of migrations 0006 to 0010.
+
+### Complaints, accounts, polls and AI (migrations 0012 to 0016)
+
+- **0012 escalation:** `tickets.escalated_at`; `app.escalate_overdue_tickets()` runs every 15 minutes (pg_cron) and logs an `escalated` ticket event.
+- **0013 account deletion:** `profiles.deleted_at`; `public.delete_my_account()` refuses office bearers, ends memberships, withdraws consents and anonymises the profile.
+- **0014 "Me too":** `ticket_supporters (ticket_id, profile_id, society_id, unit_id)`; written only by `public.support_ticket()`.
+- **0015:** supporters get an inbox item when their complaint is assigned, changes status, closes, reopens or escalates; `polls.quorum_percent` (1 to 100), with `quorum_met` from `poll_results`.
+- **0016 AI fair use:** `ai_usage (profile_id, society_id, kind, created_at)` holds no content. `public.take_ai_quota(society, kind)` allows, per person per rolling 24 hours, 15 Ask Aangan questions, 10 complaint photos, 40 bill photos and 15 notice drafts, and 500 calls per society. People see only their own rows; rows older than 7 days are pruned on the next call.

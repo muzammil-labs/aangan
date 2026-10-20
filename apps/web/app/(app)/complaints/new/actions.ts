@@ -3,7 +3,7 @@
 import sharp from "sharp";
 import { classifyComplaintPhoto } from "@aangan/ai";
 import { findSimilar, suggestTitle } from "@aangan/core";
-import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled } from "@/lib/complaints";
+import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { emailProfiles, profilesWithPermission } from "@/lib/notify";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
@@ -66,7 +66,7 @@ const MOCK: PhotoSuggestion = {
  * and nothing is stored. Any failure returns { ok: false } and the form keeps its keyword suggestion.
  */
 export async function classifyPhoto(formData: FormData): Promise<PhotoSuggestion> {
-  const { society } = await requireSociety();
+  const { supabase, society } = await requireSociety();
   if (!society || !aiPhotoEnabled()) return { ok: false };
 
   const photo = formData.get("photo");
@@ -74,6 +74,7 @@ export async function classifyPhoto(formData: FormData): Promise<PhotoSuggestion
     return { ok: false };
   }
   if (process.env.MOCK_AI === "true") return MOCK;
+  if (!(await takeAiQuota(supabase, society.id, "complaint_photo"))) return { ok: false };
 
   let jpeg: Buffer;
   try {

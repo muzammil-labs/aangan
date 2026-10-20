@@ -1,13 +1,14 @@
 import { getGemini, PHOTO_MODELS, withTimeout } from "./gemini";
 
 /**
- * Sends one photo and one prompt to the photo models and returns the first usable, validated answer.
+ * Sends one prompt (with a photo, or text only) to the fast models and returns the first usable, validated answer.
  * The first model is asked right away; the second starts when the first fails (quota, overload) or has been silent
  * for `hedgeMs`. Everything runs inside one time budget, so a serverless function always answers in time.
  * Returns null when no model gives a usable answer; callers then fall back to manual entry. Server-only.
  */
 export async function readPhotoHedged<T>(opts: {
-  jpegBase64: string;
+  /** Omit for a text-only question. */
+  jpegBase64?: string;
   prompt: string;
   /** Validates the model's raw text; return null to reject it. */
   parse: (raw: string) => T | null;
@@ -29,7 +30,7 @@ export async function readPhotoHedged<T>(opts: {
       const res = await withTimeout(
         getGemini().models.generateContent({
           model,
-          contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: jpegBase64 } }, { text: prompt }] }],
+          contents: [{ role: "user", parts: jpegBase64 ? [{ inlineData: { mimeType: "image/jpeg", data: jpegBase64 } }, { text: prompt }] : [{ text: prompt }] }],
           // Room for the model's own thinking tokens as well as the short JSON answer.
           config: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 2048 },
         }),

@@ -7,9 +7,11 @@ import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dash
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
+import { aiPhotoEnabled } from "@/lib/complaints";
 import { balanceText, dateLabel } from "@/lib/money";
 import { STATUS_LABELS, STATUS_STYLES } from "@/lib/society";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { AskAangan } from "./ask-aangan";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -153,6 +155,8 @@ export default async function HomePage() {
           href="/notices"
         />
       </div>
+
+      {aiPhotoEnabled() && <AskAangan />}
 
       {glance && (() => {
         const [{ data: sum }, openAll, overdueAll, waiting] = glance;

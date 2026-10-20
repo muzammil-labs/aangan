@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { readExpenseBill } from "@aangan/ai";
 import { istToday, parseRupeesToPaise } from "@aangan/core";
-import { aiPhotoEnabled } from "@/lib/complaints";
+import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { requireCommittee } from "@/lib/committee";
 import { EXPENSE_CATEGORIES, EXPENSE_KEYS } from "@/lib/expenses";
 
@@ -68,13 +68,14 @@ export type BillSuggestion =
  * re-encoded on the server (dropping location data) before it leaves, and is not stored. Any failure returns { ok: false }.
  */
 export async function readBill(formData: FormData): Promise<BillSuggestion> {
-  const { can } = await requireCommittee();
+  const { supabase, society, can } = await requireCommittee();
   if (!can("billing.manage") || !aiPhotoEnabled()) return { ok: false };
   const photo = formData.get("photo");
   if (!(photo instanceof File) || photo.size === 0 || photo.size > 8 * 1024 * 1024 || !photo.type.startsWith("image/")) return { ok: false };
   if (process.env.MOCK_AI === "true") {
     return { ok: true, isBill: true, vendor: "TSSPDCL", amount: "38500.00", date: istToday(), category: "electricity", description: "Power bill for common areas" };
   }
+  if (!(await takeAiQuota(supabase, society.id, "bill_photo"))) return { ok: false };
   let jpeg: Buffer;
   try {
     // Bills need more detail than complaint photos to read small print.

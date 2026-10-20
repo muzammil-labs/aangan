@@ -5,6 +5,7 @@ import { Alert } from "@aangan/ui";
 import { CommunityTabs } from "@/components/app/community-tabs";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { aiPhotoEnabled } from "@/lib/complaints";
 import { requireSociety } from "@/lib/society";
 import { deleteNotice } from "./actions";
 import { NoticeForm } from "./notice-form";
@@ -44,7 +45,7 @@ export default async function NoticesPage() {
     <div className="space-y-6">
       <PageHeader title="Notices" description={`${society.name} · announcements from your committee`} />
       <CommunityTabs current="notices" />
-      {manager && <NoticeForm />}
+      {manager && <NoticeForm aiEnabled={aiPhotoEnabled()} />}
       {error ? (
         <Alert variant="error">We couldn&apos;t load the notices just now. Refresh the page, and tell your committee if it keeps happening.</Alert>
       ) : notices.length === 0 ? (

@@ -89,7 +89,7 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 |---|---|
 | Login start | 5 per 15 min per phone; 20 per 15 min per IP |
 | OTP / code verify | 5 attempts per code, then the code is burned |
-| AI analysis | Plan quota per society, plus 10 per user per hour |
+| AI (photos, Ask Aangan, notice drafts) | Per person per day: 15 questions, 10 complaint photos, 40 bill photos, 15 drafts; 500 per society (`take_ai_quota`, migration 0016). A failed check refuses the AI call. |
 | Complaint create | 20 per user per day |
 | UTR submit / payment-link request | 10 per user per hour |
 | Everything else | 300 per user per minute |

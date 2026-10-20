@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 // Complaint categories as residents see them. Keys match public.ticket_categories (migration 0003),
 // which also holds each category's target fix time and default priority.
 export const COMPLAINT_CATEGORIES = [
@@ -21,4 +23,16 @@ export const CATEGORY_KEYS: readonly string[] = COMPLAINT_CATEGORIES.map((c) => 
 export function aiPhotoEnabled(): boolean {
   if (process.env.MOCK_AI === "true") return true;
   return !!process.env.GEMINI_API_KEY && process.env.AI_ENABLED !== "false";
+}
+
+export type AiKind = "helpdesk" | "complaint_photo" | "bill_photo" | "notice_draft";
+
+/**
+ * Takes one unit of the person's daily AI allowance (migration 0016) before a model is called. False when today's
+ * allowance is used up, or the check itself fails (so a broken check never means unlimited AI). Server-only.
+ */
+export async function takeAiQuota(supabase: SupabaseClient, societyId: string, kind: AiKind): Promise<boolean> {
+  const { data, error } = await supabase.rpc("take_ai_quota", { p_society: societyId, p_kind: kind });
+  if (error) console.error("[takeAiQuota]", error.message);
+  return data === true;
 }

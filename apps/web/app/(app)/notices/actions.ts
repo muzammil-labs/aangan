@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { draftCommitteeNotice } from "@aangan/ai";
+import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailProfiles } from "@/lib/notify";
 import { requireSociety } from "@/lib/society";
@@ -40,4 +42,22 @@ export async function deleteNotice(formData: FormData) {
   if (!can("notices.manage")) return;
   await supabase.from("notices").update({ deleted_at: new Date().toISOString() }).eq("id", String(formData.get("id")));
   revalidatePath("/notices");
+}
+
+export type DraftResult = { ok: true; title: string; body: string } | { ok: false; message: string };
+
+/** Turns the committee's rough notes into a notice draft (optionally with Telugu below). Nothing is posted or stored. */
+export async function draftNotice(notes: string, telugu: boolean): Promise<DraftResult> {
+  const { supabase, society, can } = await requireSociety();
+  if (!society || !can("notices.manage")) return { ok: false, message: "Only the committee can post notices." };
+  if (!aiPhotoEnabled()) return { ok: false, message: "AI drafting isn't switched on yet." };
+  const text = String(notes ?? "").trim();
+  if (text.length < 3) return { ok: false, message: "Jot down what the notice is about first." };
+  if (text.length > 1000) return { ok: false, message: "Keep the notes under 1,000 characters." };
+  if (process.env.MOCK_AI === "true") {
+    return { ok: true, title: "Water supply off on Sunday, 10 am to 2 pm", body: "Water supply will be off on Sunday from 10 am to 2 pm for tank cleaning. Please store water.\n\nManaging Committee" };
+  }
+  if (!(await takeAiQuota(supabase, society.id, "notice_draft"))) return { ok: false, message: "That's a lot of drafts today. Try again tomorrow." };
+  const draft = await draftCommitteeNotice({ societyName: society.name, notes: text, telugu: !!telugu });
+  return draft ? { ok: true, ...draft } : { ok: false, message: "Couldn't write a draft right now. Try again in a minute." };
 }

@@ -8,3 +8,5 @@ export {
   type PhotoClassification,
 } from "./complaint";
 export { billPrompt, parseBillReading, readExpenseBill, type BillCategory, type BillReading } from "./bill";
+export { answerResidentQuestion, HELPDESK_ACTIONS, helpdeskPrompt, parseHelpdeskAnswer, type HelpdeskAction, type HelpdeskAnswer } from "./helpdesk";
+export { draftCommitteeNotice, noticeDraftPrompt, parseNoticeDraft, type NoticeDraft } from "./notice";

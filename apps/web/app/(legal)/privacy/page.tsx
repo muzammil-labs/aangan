@@ -17,6 +17,11 @@ export default function PrivacyPage() {
           When you attach a photo to a complaint, a smaller copy without location data may be sent to Google&apos;s Gemini AI to
           suggest the category and description. Nothing else about you is sent, and you can change what it suggests.
         </li>
+        <li>
+          When you use Ask Aangan, your question and your society&apos;s information that you can already see in the app (such
+          as notices, amenity rules and your own dues) are sent to Google&apos;s Gemini AI to write the answer. Questions and
+          answers are not stored. Committee members who ask AI to draft a notice send their notes the same way.
+        </li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
       </ul>
     </main>
