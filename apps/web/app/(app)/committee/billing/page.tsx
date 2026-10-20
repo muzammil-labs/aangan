@@ -5,7 +5,9 @@ import { cn } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { PageHeader } from "@/components/app/page-header";
 import { requireCommittee } from "@/lib/committee";
-import { INVOICE_STATUS, monthLabel } from "@/lib/money";
+import { billStatus, todayIst } from "@/lib/dues";
+import { getT } from "@/lib/i18n-server";
+import { monthLabel } from "@/lib/money";
 import { toggleRule } from "./actions";
 import { ChargeForm, RuleForm, RunForm, UpiForm } from "./forms";
 
@@ -14,12 +16,14 @@ export const metadata: Metadata = { title: "Billing" };
 export default async function BillingPage() {
   const { supabase, society, can } = await requireCommittee();
   const billing = can("billing.manage");
+  const t = await getT();
+  const today = todayIst();
 
   const [{ data: soc }, { data: rules }, { data: invoices }, { data: units }] = await Promise.all([
     supabase.from("societies").select("upi_id, upi_payee_name").eq("id", society.id).single(),
     supabase.from("billing_rules").select("id, name, method, amount_paise, due_day, active").eq("society_id", society.id).order("created_at"),
     billing || can("payments.confirm")
-      ? supabase.from("invoices").select("id, number, period, kind, total_paise, paid_paise, status, unit:units(number, block:blocks(name))").eq("society_id", society.id).order("issued_at", { ascending: false }).limit(30)
+      ? supabase.from("invoices").select("id, number, period, kind, due_date, total_paise, paid_paise, status, unit:units(number, block:blocks(name))").eq("society_id", society.id).order("issued_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] }),
     supabase.from("units").select("id, number, block:blocks(name)").eq("society_id", society.id).order("number"),
   ]);
@@ -83,7 +87,7 @@ export default async function BillingPage() {
         <section>
           <h2 className="mb-2 text-sm font-medium text-muted-foreground">Recent invoices</h2>
           <ul className="divide-y rounded-xl border bg-card text-sm">
-            {((invoices ?? []) as unknown as { id: string; number: string; period: string | null; total_paise: number; paid_paise: number; status: string; unit: { number: string; block: { name: string } | null } | null }[]).map((i) => (
+            {((invoices ?? []) as unknown as { id: string; number: string; period: string | null; due_date: string; total_paise: number; paid_paise: number; status: string; unit: { number: string; block: { name: string } | null } | null }[]).map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 p-4">
                 <span>
                   <span className="font-medium">{flatLabel(i.unit)}</span> · {monthLabel(i.period)}
@@ -91,7 +95,10 @@ export default async function BillingPage() {
                 </span>
                 <span className="text-end">
                   <span className="block tabular-nums">{formatRupees(i.total_paise)}</span>
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", INVOICE_STATUS[i.status]?.style)}>{INVOICE_STATUS[i.status]?.label}</span>
+                  {(() => {
+                    const chip = billStatus(i.status, i.due_date, today);
+                    return <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", chip.style)}>{t(`dues.status.${chip.key}`)}</span>;
+                  })()}
                 </span>
               </li>
             ))}

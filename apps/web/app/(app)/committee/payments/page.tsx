@@ -81,7 +81,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
               <li key={s.id} className="space-y-3 px-5 py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-medium">Flat {flatLabel(s.unit as never)} · <span className="tabular-nums">{formatRupees(s.amount_paise)}</span></p>
-                  <p className="text-xs text-muted-foreground">{s.person?.full_name ?? "Resident"} · {s.invoice?.number}</p>
+                  <p className="text-xs text-muted-foreground">{s.person?.full_name ?? "Resident"} · {s.invoice?.number ?? "Whole statement"}</p>
                 </div>
                 <p className="text-sm">UTR <span className="font-mono text-base tracking-wider">{s.utr}</span> · paid {dateLabel(s.paid_on)}</p>
                 {confirmer && (

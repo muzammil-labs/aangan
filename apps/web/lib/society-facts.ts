@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { flatLabel, formatRupees } from "@aangan/core";
+import { formatRupees, statementView } from "@aangan/core";
 import { documentLabel } from "@/lib/documents";
-import { dateLabel } from "@/lib/money";
+import { getMyDues, statementFlat } from "@/lib/dues";
+import { dateLabel, monthLabel } from "@/lib/money";
 
 // The facts "Ask Aangan" answers from: the asking resident's own society and their own dues, read with their own
 // permissions (RLS), so the helpdesk can never reveal anything the resident couldn't already see in the app.
@@ -11,27 +12,13 @@ const clock = (t: string) => {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-type UnitRow = { unit_id: string; unit: { number: string; block: { name: string } | null } };
 type Summary = { months: { collected_paise: number; spent_paise: number }[]; balance_paise: number };
 
 export async function societyFacts(supabase: SupabaseClient, userId: string, society: { id: string; name: string }): Promise<string> {
-  const { data: unitRows } = await supabase
-    .from("memberships")
-    .select("unit_id, unit:units(number, block:blocks(name))")
-    .eq("profile_id", userId)
-    .eq("society_id", society.id)
-    .eq("status", "active")
-    .not("unit_id", "is", null);
-  const units = (unitRows ?? []) as unknown as UnitRow[];
-  const unitIds = units.map((u) => u.unit_id);
-
-  const [soc, rules, balances, nextInv, cats, myTickets, notices, polls, amenities, docs, money] = await Promise.all([
+  const [soc, rules, statements, cats, myTickets, notices, polls, amenities, docs, money] = await Promise.all([
     supabase.from("societies").select("upi_id, upi_payee_name").eq("id", society.id).maybeSingle(),
     supabase.from("billing_rules").select("name, method, amount_paise, due_day").eq("society_id", society.id).eq("active", true),
-    Promise.all(unitIds.map(async (id) => Number((await supabase.rpc("unit_balance", { p_unit: id })).data ?? 0))),
-    unitIds.length
-      ? supabase.from("invoices").select("number, due_date, total_paise, paid_paise").in("unit_id", unitIds).in("status", ["issued", "partially_paid"]).order("due_date").limit(1)
-      : Promise.resolve({ data: [] as { number: string; due_date: string; total_paise: number; paid_paise: number }[] }),
+    getMyDues(supabase, society.id),
     supabase.from("ticket_categories").select("label, sla_hours").order("sort_order"),
     supabase.from("tickets").select("number, title, status, sla_due_at").eq("society_id", society.id).eq("raised_by", userId).neq("status", "closed").order("created_at", { ascending: false }).limit(8),
     supabase.from("notices").select("title, body, created_at").eq("society_id", society.id).is("deleted_at", null).order("created_at", { ascending: false }).limit(6),
@@ -44,18 +31,24 @@ export async function societyFacts(supabase: SupabaseClient, userId: string, soc
   const lines: string[] = [`Society: ${society.name}. Today: ${dateLabel(new Date().toISOString())}.`];
   const upi = soc.data?.upi_id ? ` (UPI ID ${soc.data.upi_id}${soc.data.upi_payee_name ? `, ${soc.data.upi_payee_name}` : ""})` : "";
   lines.push(
-    `Paying: open the invoice under Dues and pay by UPI straight to the society's account${upi}, then enter the 12-digit UTR so the treasurer can confirm it; the receipt then appears under Dues. Aangan never holds residents' money. Cash or cheque is recorded by the committee and confirmed by a second member.`,
+    `Paying: open Dues and pay by UPI straight to the society's account${upi}, then enter the 12-digit UTR so the treasurer can confirm it; the receipt then appears under Dues. Aangan never holds residents' money. Cash or cheque is recorded by the committee and confirmed by a second member.`,
   );
   for (const r of rules.data ?? []) {
     const amount = `${formatRupees(Number(r.amount_paise))} ${r.method === "per_sqft" ? "per sq ft" : "per flat"}`;
     lines.push(`Maintenance rule: ${r.name}, ${amount} a month, due on day ${r.due_day} of each month.`);
   }
-  if (units.length) {
-    const total = balances.reduce((a, b) => a + b, 0);
-    const owed = total > 0 ? `${formatRupees(total)} due` : total < 0 ? `${formatRupees(-total)} paid in advance` : "nothing due";
-    lines.push(`This resident's flat${units.length > 1 ? "s" : ""}: ${units.map((u) => flatLabel(u.unit)).join(", ")}. Balance: ${owed}.`);
-    const inv = (nextInv.data ?? [])[0];
-    if (inv) lines.push(`Next unpaid invoice: ${inv.number}, ${formatRupees(inv.total_paise - inv.paid_paise)} left to pay, due ${dateLabel(inv.due_date)}.`);
+  if (statements.length) {
+    // The same lines the Dues screen shows (statementView), so an answer can't contradict the statement.
+    for (const st of statements) {
+      const v = statementView(st);
+      const owed = v.total_paise > 0 ? `${formatRupees(v.total_paise)} to pay` : v.total_paise < 0 ? `${formatRupees(-v.total_paise)} paid in advance` : "nothing to pay";
+      const parts = v.lines.map((l) =>
+        l.kind === "arrears" ? `arrears carried over ${formatRupees(l.amount_paise)}`
+        : l.kind === "advance" ? `advance in hand −${formatRupees(-l.amount_paise)}`
+        : `${l.invoice.number} ${l.invoice.period ? monthLabel(l.invoice.period) : "one-off"} ${formatRupees(l.amount_paise)} left, due ${dateLabel(l.invoice.due_date)}${l.bill.state === "overdue" ? ` (OVERDUE by ${l.bill.days} days)` : ""}`);
+      const waiting = st.pending.reduce((a, x) => a + x.amount_paise, 0);
+      lines.push(`This resident's flat ${statementFlat(st)}: ${owed}${parts.length ? ` (${parts.join("; ")})` : ""}.${waiting ? ` ${formatRupees(waiting)} sent by UPI is waiting for the treasurer to confirm.` : ""} Payments clear arrears first, then bills oldest first; "Pay" on the Dues screen pays everything at once.`);
+    }
   } else {
     lines.push("This resident has no flat linked yet; the committee links flats.");
   }

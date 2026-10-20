@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@aangan/ui";
 
-export function CopyButton({ text, label = "Copy link" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copy link", copiedLabel = "Copied" }: { text: string; label?: string; copiedLabel?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -15,7 +15,7 @@ export function CopyButton({ text, label = "Copy link" }: { text: string; label?
         setTimeout(() => setCopied(false), 2000);
       }}
     >
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+      <span aria-live="polite">{copied ? copiedLabel : label}</span>
     </Button>
   );
 }
