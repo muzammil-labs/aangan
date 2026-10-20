@@ -7,7 +7,9 @@ vi.mock("../src/gemini", async (orig) => ({
 }));
 
 import { classifyComplaintPhoto } from "../src/complaint";
-import { DEFAULT_MODEL, FALLBACK_MODELS } from "../src/gemini";
+import { PHOTO_MODELS } from "../src/gemini";
+
+const [DEFAULT_MODEL, SECOND_MODEL] = PHOTO_MODELS;
 
 const categories = [
   { key: "plumbing", label: "Plumbing / leak" },
@@ -40,7 +42,7 @@ describe("classifyComplaintPhoto", () => {
     const r = await classifyComplaintPhoto({ jpegBase64: "x", categories, hedgeMs: 60_000 });
     expect(r?.category).toBe("plumbing");
     expect(Date.now() - started).toBeLessThan(1000);
-    expect(generateContent.mock.calls.map((c) => c[0].model)).toEqual([DEFAULT_MODEL, FALLBACK_MODELS[0]]);
+    expect(generateContent.mock.calls.map((c) => c[0].model)).toEqual([DEFAULT_MODEL, SECOND_MODEL]);
   });
 
   it("starts the second model when the first is slow, and takes whichever answers", async () => {

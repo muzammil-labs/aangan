@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, FALLBACK_MODELS, getGemini, withTimeout } from "./gemini";
+import { getGemini, PHOTO_MODELS, withTimeout } from "./gemini";
 import { parseModelJson } from "./parse";
 
 // Complaint photo → category, title and description for a housing society (not a city).
@@ -62,7 +62,7 @@ export function parsePhotoClassification(raw: string, keys: readonly string[]): 
 }
 
 /**
- * Classifies a complaint photo (JPEG, already re-encoded without metadata). Asks the default model right away
+ * Classifies a complaint photo (JPEG, already re-encoded without metadata). Asks the first photo model right away
  * and, if it hasn't answered after `hedgeMs`, asks a second model in parallel; the first usable answer wins.
  * One slow or overloaded model (the lite models spike to 40 s) therefore never holds the form up. Everything
  * runs inside one time budget. Returns null if every attempt fails; callers fall back to the free keyword
@@ -76,7 +76,7 @@ export async function classifyComplaintPhoto(opts: {
   /** How long the first model gets alone before the second is started. */
   hedgeMs?: number;
 }): Promise<PhotoClassification | null> {
-  const { jpegBase64, categories, budgetMs = 8000, hedgeMs = 3500 } = opts;
+  const { jpegBase64, categories, budgetMs = 8000, hedgeMs = 2500 } = opts;
   const deadline = Date.now() + budgetMs;
   const keys = categories.map((c) => c.key);
   const prompt = complaintPhotoPrompt(categories);
@@ -107,8 +107,8 @@ export async function classifyComplaintPhoto(opts: {
   };
 
   // The second model starts when the first fails (quota, overload) or has been silent for `hedgeMs`.
-  const first = attempt(DEFAULT_MODEL);
-  const second = Promise.race([new Promise((r) => setTimeout(r, hedgeMs)), first.catch(() => undefined)]).then(() => attempt(FALLBACK_MODELS[0]));
+  const first = attempt(PHOTO_MODELS[0]);
+  const second = Promise.race([new Promise((r) => setTimeout(r, hedgeMs)), first.catch(() => undefined)]).then(() => attempt(PHOTO_MODELS[1]));
   try {
     return await Promise.any([first, second]);
   } catch {

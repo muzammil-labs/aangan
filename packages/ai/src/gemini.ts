@@ -22,6 +22,13 @@ export const DEFAULT_MODEL = "gemini-flash-latest";
 /** Tried in order when DEFAULT_MODEL fails or times out. */
 export const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.1-flash-lite"] as const;
 
+/**
+ * Complaint photo reading. Measured on 2026-10-20 with 14 society photos (including 4 that show no problem): both scored
+ * 14/14 with a median of 1.4-1.9 s, while the full flash model took from 4 s to over 2 minutes. They are separate models,
+ * so each has its own daily free quota and an outage of one doesn't take out the other.
+ */
+export const PHOTO_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"] as const;
+
 /** Rejects with a labelled error if `promise` hasn't settled within `ms`. */
 export async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   let timeoutId: ReturnType<typeof setTimeout>;
