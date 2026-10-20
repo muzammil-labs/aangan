@@ -86,7 +86,7 @@ writeEnv({
   SUPABASE_PROJECT_REF: ref,
   PLATFORM_ADMIN_EMAILS: adminEmail,
 });
-console.log(`✓ Wrote URL and keys to apps/web/.env.local${adminEmail ? ` (admin: ${adminEmail})` : ""}`);
+console.log(`✓ Wrote URL and keys to ${ENV_FILE}${adminEmail ? ` (admin: ${adminEmail})` : ""}`);
 
 // 3. Migrations ---------------------------------------------------------------------
 await sql(ref, "create schema if not exists app; create table if not exists app.schema_migrations (name text primary key, applied_at timestamptz not null default now());");
