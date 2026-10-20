@@ -107,7 +107,7 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 **Data protection**
 - [ ] Data is encrypted in transit (TLS) and at rest (by the provider).
 - [ ] Phone and KYC numbers are additionally encrypted at column level (Supabase Vault/pgsodium) and shown masked.
-- [ ] Society-level and individual data export and deletion are built and tested.
+- [ ] Society-level and individual data export and deletion are built and tested. (Individual export and deletion: done, migration 0013 and /account. Society-level export: not yet.)
 - [ ] Scheduled jobs enforce the retention periods in section 1.
 
 **Dependencies and build**

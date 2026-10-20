@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { DropdownMenu } from "radix-ui";
-import { Inbox, LogOut, Moon } from "lucide-react";
+import { Inbox, LogOut, Moon, UserRound } from "lucide-react";
 
 const itemClass =
   "flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 text-sm outline-none select-none data-[highlighted]:bg-muted";
@@ -54,6 +54,11 @@ export function UserMenu({ name, email, role }: { name: string; email: string | 
             <DropdownMenu.Item asChild className={itemClass}>
               <Link href="/inbox">
                 <Inbox className="size-4 text-muted-foreground" aria-hidden="true" /> Inbox
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item asChild className={itemClass}>
+              <Link href="/account">
+                <UserRound className="size-4 text-muted-foreground" aria-hidden="true" /> Your account
               </Link>
             </DropdownMenu.Item>
             <DropdownMenu.CheckboxItem

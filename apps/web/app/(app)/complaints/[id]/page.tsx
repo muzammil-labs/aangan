@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, ChevronLeft, CircleDot, MessageSquare, RotateCcw, UserCheck, Wrench, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, CircleDot, MessageSquare, RotateCcw, UserCheck, Wrench, type LucideIcon } from "lucide-react";
 import { Alert, cn, Label, NativeSelect, Textarea } from "@aangan/ui";
 import { SectionCard } from "@/components/app/dashboard";
 import { SubmitButton } from "@/components/app/submit-button";
@@ -29,6 +29,7 @@ const EVENT_TEXT: Record<string, (e: Event) => string> = {
   comment: () => "Reply",
   reopened: () => "Reopened",
   closed: (e) => `Confirmed fixed · rated ${e.data.rating}/5`,
+  escalated: () => "Deadline missed: escalated to the committee",
 };
 const EVENT_ICON: Record<string, LucideIcon> = {
   created: CircleDot,
@@ -37,6 +38,7 @@ const EVENT_ICON: Record<string, LucideIcon> = {
   comment: MessageSquare,
   reopened: RotateCcw,
   closed: CheckCircle2,
+  escalated: AlertTriangle,
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
@@ -148,13 +150,13 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
                 return (
                   <li key={e.id} className="relative flex gap-4 pb-5 last:pb-0">
                     {i < timeline.length - 1 && <span className="absolute start-4 top-8 bottom-0 w-px -translate-x-1/2 bg-border" aria-hidden="true" />}
-                    <span className={cn("relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full", e.kind === "closed" ? "bg-brand text-primary-foreground" : "bg-brand-soft text-brand")}>
+                    <span className={cn("relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full", e.kind === "closed" ? "bg-brand text-primary-foreground" : e.kind === "escalated" ? "bg-destructive/10 text-destructive" : "bg-brand-soft text-brand")}>
                       <Icon className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1 pt-0.5 text-sm">
                       <p className="font-medium">{(EVENT_TEXT[e.kind] ?? (() => e.kind))(e)}</p>
                       {e.note && <p className="mt-1 whitespace-pre-line rounded-lg bg-muted px-3 py-2">{e.note}</p>}
-                      <p className="mt-1 text-xs text-muted-foreground">{e.actor?.full_name ?? "Committee"} · {when(e.created_at)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{e.actor?.full_name ?? (e.kind === "escalated" ? "Aangan" : "Committee")} · {when(e.created_at)}</p>
                     </div>
                   </li>
                 );

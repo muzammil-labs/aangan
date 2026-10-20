@@ -79,6 +79,9 @@ There are **no clients yet**, so anything that only matters for a real society i
 - **Polls**: one vote per flat, secret ballot, results hidden until your flat votes (migration 0006).
 - **Expenses with a second approver and a resident Transparency page**: collected vs spent, spending by category, fund balance, complaint performance (0007).
 - **Offline cash / cheque / bank-transfer receipts with a second confirmer**, posted like UPI payments (0008).
+- **Complaint escalation**: every 15 minutes (pg_cron on Supabase) open complaints past their fix-by time alert the committee, tell the resident, and show on the timeline, once each (0012).
+- **Your data and account (DPDP)**: residents correct their details, download everything Aangan holds about them, and delete their account; personal data goes, the society's records stay without a name (0013). Public `/account/delete` page for the Play listing.
+- **AI photo reading tested**: 14/14 correct on a set of society photos (including 4 that show no problem), about 2 s, with two fast models hedged.
 - **Bank-statement matching**: the treasurer uploads the bank's CSV, Aangan finds each resident's UTR in it, and confirms all exact matches in one click (amount differences and missing UTRs stay in the manual queue). The file is read once and never stored.
 - **Amenity booking**: clubhouse/courts with slots, no double-booking guaranteed in the database, per-flat limit, committee cancel with notice (0010).
 - **Documents**: bylaws, minutes, audit reports; content-checked uploads, private storage, signed links (0009).
@@ -95,7 +98,6 @@ There are **no clients yet**, so anything that only matters for a real society i
    - Android app on the Play Store ([ADR 0009](adr/0009-launch-channels-and-store-rules.md))
 2. **Week 3:**
    - staff logins and work orders
-   - complaint deadlines and escalation
    - trial and plan automation
    - billing heads with split methods + corpus/sinking funds
    - joint owners, NRI owners and caretakers
@@ -104,7 +106,7 @@ There are **no clients yet**, so anything that only matters for a real society i
    - Razorpay Route + Smart Collect (needs company KYC)
    - Hindi + Urdu
    - analytics and status page
-   - DPDP data export/delete self-service
+   - DPDP society-level export (individual export/delete is done)
 4. **Later**, as in [product-plan.md §6.2](product-plan.md):
    - usage charges, move-in/out, parking
    - iPhone app
