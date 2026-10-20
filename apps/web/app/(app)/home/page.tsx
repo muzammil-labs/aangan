@@ -167,7 +167,7 @@ export default async function HomePage() {
               <div className="px-5 py-4">
                 <dt className="text-xs font-medium text-muted-foreground">Collected</dt>
                 <dd className="mt-1 text-xl font-semibold tabular-nums">{formatRupees(Number(sum?.collected_paise ?? 0))}</dd>
-                <div className="mt-2"><Progress value={rate} label={`${rate}% of this month's dues collected`} /></div>
+                <dd className="mt-2"><Progress value={rate} label={`${rate}% of this month's dues collected`} /></dd>
                 <dd className="mt-1 text-xs text-muted-foreground">{rate}% of {formatRupees(Number(sum?.billed_paise ?? 0))}</dd>
               </div>
               <div className="px-5 py-4">
