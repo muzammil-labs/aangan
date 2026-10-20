@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, AlertTriangle, Bell, Clock, CreditCard, IndianRupee, Megaphone, Pin, Plus, QrCode, Wrench } from "lucide-react";
-import { dueStatus, flatLabel, formatRupees } from "@aangan/core";
+import { dueStatus, flatLabel, formatRupees, statementView } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dashboard";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { fetchMemberships, getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
 import { aiPhotoEnabled } from "@/lib/complaints";
+import { getMyDues } from "@/lib/dues";
 import { balanceText, dateLabel } from "@/lib/money";
 import { STATUS_LABELS, STATUS_STYLES } from "@/lib/society";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { AskAangan } from "./ask-aangan";
 
 export const metadata: Metadata = { title: "Home" };
@@ -75,21 +75,8 @@ export default async function HomePage() {
   const committee = isCommittee(memberships);
   const flatMembership = active.find((m) => m.society?.id === society.id && m.unit);
 
-  // Flats this person belongs to (ids aren't in the memberships summary).
-  const { data: unitRows } = await createAdminClient()
-    .from("memberships")
-    .select("unit_id")
-    .eq("profile_id", user.id)
-    .eq("society_id", society.id)
-    .eq("status", "active")
-    .not("unit_id", "is", null);
-  const unitIds = (unitRows ?? []).map((r) => r.unit_id as string);
-
-  const [balances, unpaid, tickets, openMine, notices, inbox, glance] = await Promise.all([
-    Promise.all(unitIds.map(async (id) => Number((await supabase.rpc("unit_balance", { p_unit: id })).data ?? 0))),
-    unitIds.length
-      ? supabase.from("invoices").select("id, due_date, total_paise, paid_paise").in("unit_id", unitIds).in("status", ["issued", "partially_paid"]).order("due_date").limit(1)
-      : Promise.resolve({ data: [] as { id: string; due_date: string; total_paise: number; paid_paise: number }[] }),
+  const [statements, tickets, openMine, notices, inbox, glance] = await Promise.all([
+    getMyDues(supabase, society.id),
     supabase.from("tickets").select("id, number, title, status, sla_due_at, created_at").eq("society_id", society.id).eq("raised_by", user.id).neq("status", "closed").order("created_at", { ascending: false }).limit(5),
     countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("raised_by", user.id).in("status", OPEN)),
     supabase.from("notices").select("id, title, body, pinned, created_at").eq("society_id", society.id).is("deleted_at", null).order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(3),
@@ -104,8 +91,12 @@ export default async function HomePage() {
       : null,
   ]);
 
-  const balance = balances.reduce((a, b) => a + b, 0);
-  const nextInvoice = (unpaid.data ?? [])[0];
+  // Same lines and the same "To pay" as the Dues screen (statementView), so the two never disagree.
+  const views = statements.map(statementView);
+  const balance = views.reduce((a, v) => a + v.total_paise, 0);
+  const overdue = views.map((v) => v.overdue).filter((o) => o !== null).sort((a, b) => a.since.localeCompare(b.since))[0];
+  const nextDue = views.map((v) => v.next_due).filter((d) => d !== null).sort()[0];
+  const payHref = statements.length === 1 ? `/dues/pay/${statements[0].unit_id}` : "/dues";
   const myTickets = (tickets.data ?? []) as Ticket[];
   const noticeList = (notices.data ?? []) as Notice[];
   const activity = (inbox.data ?? []) as InboxItem[];
@@ -118,9 +109,9 @@ export default async function HomePage() {
         description={`${society.name}${flatMembership?.unit ? ` · Flat ${flatLabel(flatMembership.unit)}` : ""} · ${today}`}
         actions={
           <>
-            {balance > 0 && nextInvoice && (
-              <Link href={`/dues/${nextInvoice.id}`} className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
-                <CreditCard className="size-4" aria-hidden="true" /> Pay {formatRupees(nextInvoice.total_paise - nextInvoice.paid_paise)}
+            {balance > 0 && (
+              <Link href={payHref} className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
+                <CreditCard className="size-4" aria-hidden="true" /> Pay {formatRupees(balance)}
               </Link>
             )}
             {/* Desktop already has this in the top bar. */}
@@ -135,9 +126,9 @@ export default async function HomePage() {
         <StatCard
           icon={IndianRupee}
           label="Your dues"
-          value={unitIds.length ? balanceText(balance) : "No flat linked"}
-          detail={balance > 0 && nextInvoice ? `Next payment due ${dateLabel(nextInvoice.due_date)}` : "You're all paid up"}
-          tone={balance > 0 ? "marigold" : "brand"}
+          value={statements.length ? (balance > 0 ? `${formatRupees(balance)} to pay` : balanceText(balance)) : "No flat linked"}
+          detail={balance <= 0 ? "You're all paid up" : overdue ? `Overdue since ${dateLabel(overdue.since)}` : nextDue ? `Due ${dateLabel(nextDue)}` : "See your statement"}
+          tone={balance <= 0 ? "brand" : overdue ? "danger" : "marigold"}
           href="/dues"
         />
         <StatCard

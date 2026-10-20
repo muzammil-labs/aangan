@@ -14,6 +14,8 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 | 5 | **Google sign-in: move the consent screen out of "testing"** | Only test users can sign in until you publish it. | 10 min |
 | 6 | **Rotate the keys you pasted in chat** (Supabase tokens, Gemini key, Google OAuth secret) | They were shared in a conversation. Generate new ones and update `.env.local` and Netlify. | 15 min |
 | 7 | **Sales contact** (`SALES_WHATSAPP`, `SALES_EMAIL`) | The landing page's "Start your free trial" button needs somewhere to go. | 2 min |
+| 8 | **Apply migration 0017 (dues statement) to staging, then production, before merging its PR** | The new Dues screen reads `my_dues`, which doesn't exist until the migration runs. Staging: `AANGAN_ENV_FILE=apps/web/.env.staging node scripts/setup-supabase.mjs`. Production: `APP_URL=https://aangan-society.netlify.app node scripts/setup-supabase.mjs`. Live code keeps working after it (same function signatures). | 5 min |
+| 9 | **Add `PLATFORM_ADMIN_EMAILS` to the "aangan" cloud environment** | Cloud sessions can't sign in as the demo president/treasurer/resident (journey tests skip) without it. The other staging variables are already there. | 2 min |
 
 ## B. Product ideas, in the order I would build them
 
@@ -42,3 +44,4 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 - Amenity slots are fixed-length per amenity; multi-hour events book several slots, up to 3 upcoming per flat.
 - A society with a single committee member cannot approve its own spending: the second approver rule is deliberate and is enforced by the database. The president and treasurer should both have accounts.
 - Dark mode is opt-in from the account menu; light is the default.
+- The shareable receipt picture is English only: its image renderer has no Telugu font bundled yet (the receipt page itself is translated). Add Noto Sans Telugu (TTF, under the 500 KB bundle limit as a subset) when the Telugu review is done.

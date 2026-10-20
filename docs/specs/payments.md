@@ -89,8 +89,8 @@ There are two separate money flows, and they must never mix:
 
 | Situation | Rule |
 |---|---|
-| Partial payment | Applied to the oldest open invoice first (configurable); the invoice becomes `partially_paid` |
-| Overpayment | Becomes advance credit on the flat, used automatically against the next invoice |
+| Partial payment | Settled in this order: the bill the resident chose to pay (if they paid one bill), then arrears carried over, then other open bills oldest due date first; a bill left short becomes `partially_paid` (migration 0017, `app.settle_payment`) |
+| Overpayment | Becomes advance credit on the flat only after arrears and every open bill are cleared, and is used automatically against the next invoice (and against arrears signed off later) |
 | Paid against the wrong flat | Treasurer re-allocates; both flats' ledgers show the correction; audited |
 | Late fee | Rule per society (flat amount or % per month, grace days); generated as a separate invoice line; can be waived through maker-checker |
 | Refund | Direct UPI: the society refunds from its own bank and records a credit note in Aangan. Route: refund through the gateway API |
@@ -100,6 +100,23 @@ There are two separate money flows, and they must never mix:
 | Caretaker pays | A caretaker (a relative managing the flat) can see dues and pay; receipts go to the owner too |
 | GST on maintenance | Society setting: maintenance up to ₹7,500 per flat per month is exempt for RWAs; above that (and above ₹20 lakh turnover) GST applies to the whole amount **[VERIFY with CA]** |
 | Fee handling (Route) | Society setting: `absorb`, `pass_to_resident` (separate convenience-fee line for cards), or `upi_only` |
+
+### 2.3.1 The dues statement (what a resident sees)
+
+One read, `public.my_dues(society)` / `public.dues_statement(unit)` (migration 0017), gives each flat's statement:
+
+| Line | Source | Shown as |
+|---|---|---|
+| Arrears carried over | Dues receivable not on any open invoice (opening balances) | "Arrears carried over · owed before 31 Aug 2026" |
+| Each open bill | Invoice total − paid, oldest due date first | "October 2026 maintenance · INV-000060 · due 10 Oct 2026", with an Overdue / Due today / Due / Part paid chip |
+| Advance in hand | Advance account credit | A negative line, "used on your next bill" |
+| **To pay** | The sum of the lines above | One amount, used everywhere: Dues, Home and Ask Aangan |
+
+- **The rule:** the lines always add up to `unit_balance`. The database builds them from the same ledger sums. The screen checks it again (`statementView().adds_up`), and the PGlite tests and the resident journey test check it too.
+- **Overdue:** a bill is overdue from the day after its due date (India time). The statement shows "Overdue since 10 Oct · 10 days late" for the oldest late bill.
+- **Paying:** "Pay ₹5,750" pays the whole statement. The UTR goes in with no invoice (`submit_flat_utr`), and the treasurer sees "Whole statement". "Pay only October, ₹2,750" uses the bill page and `submit_utr`. A UTR waiting for confirmation is shown, but it never lowers "To pay" until it is confirmed.
+- **Receipts** list arrears, each bill paid and any advance, adding up to the amount received. They can be shared as a picture (`/dues/receipts/[id]/image`, 1080×1350 PNG, read with the resident's own session) or printed.
+- "How is maintenance worked out?" shows each active billing rule, for example "₹2.50 × 1,100 sq ft = ₹2,750 a month", and the due day.
 
 ### 2.4 Billing heads, funds and usage charges
 

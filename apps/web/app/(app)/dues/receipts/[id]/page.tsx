@@ -1,55 +1,58 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatRupees, flatLabel } from "@aangan/core";
-import { PrintButton } from "@/components/app/print-button";
-import { dateLabel, monthLabel } from "@/lib/money";
-import { requireSociety } from "@/lib/society";
 import { LogoMark } from "@/components/app/logo";
+import { PrintButton } from "@/components/app/print-button";
+import { billName, dateFormats } from "@/lib/dues";
+import { getLocale, getT } from "@/lib/i18n-server";
+import { loadReceipt } from "@/lib/receipts";
+import { requireSociety } from "@/lib/society";
+import { ShareReceipt } from "./share-receipt";
 
 export const metadata: Metadata = { title: "Receipt" };
 
-type Receipt = {
-  id: string; receipt_number: string; amount_paise: number; advance_paise: number; received_on: string; method: string;
-  society: { name: string; address: string | null } | null;
-  unit: { number: string; block: { name: string } | null } | null;
-  allocations: { amount_paise: number; invoice: { number: string; period: string | null } | null }[];
-  utr: { utr: string } | null;
-};
-
 export default async function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await requireSociety();
-  const { data } = await supabase
-    .from("payments")
-    .select("id, receipt_number, amount_paise, advance_paise, received_on, method, society:societies(name, address), unit:units(number, block:blocks(name)), allocations:payment_allocations(amount_paise, invoice:invoices(number, period)), utr:utr_submissions(utr)")
-    .eq("id", id)
-    .maybeSingle();
-  if (!data) notFound();
-  const r = data as unknown as Receipt;
+  const [{ supabase }, t, locale] = await Promise.all([requireSociety(), getT(), getLocale()]);
+  const r = await loadReceipt(supabase, id);
+  if (!r) notFound();
+  const fmt = dateFormats(locale);
+  const flat = flatLabel(r.unit);
+  const row = "flex justify-between gap-4 py-2";
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 rounded-2xl border bg-white p-8 text-stone-900 print:border-0 print:p-0">
+    <div className="mx-auto max-w-lg space-y-6 rounded-2xl border bg-white p-6 text-stone-900 sm:p-8 print:border-0 print:p-0">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-(--palette-teal-700)"><LogoMark tone="print" className="size-5" />Payment receipt</p>
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-(--palette-teal-700)"><LogoMark tone="print" className="size-5" />{t("receipt.title")}</p>
           <h1 className="mt-1 text-xl font-semibold">{r.society?.name}</h1>
           {r.society?.address && <p className="text-xs text-stone-500">{r.society.address}</p>}
         </div>
         <div className="text-end text-sm">
           <p className="font-mono font-semibold">{r.receipt_number}</p>
-          <p className="text-stone-500">{dateLabel(r.received_on)}</p>
+          <p className="text-stone-500">{fmt.date(r.received_on)}</p>
         </div>
       </div>
-      <p className="text-sm">Received from flat <strong>{flatLabel(r.unit)}</strong> by {r.method.toUpperCase()}{r.utr ? ` (UTR ${r.utr.utr})` : ""}.</p>
+      <p className="text-sm">
+        {t("receipt.receivedFrom", { flat, method: t(`receipt.methods.${r.method}`) })}
+        {r.utr ? ` (${t("receipt.utr", { utr: r.utr.utr })})` : ""}.
+      </p>
       <ul className="divide-y divide-stone-200 border-y border-stone-200 text-sm">
+        {r.arrears_paise > 0 && <li className={row}><span>{t("receipt.arrears")}</span><span className="tabular-nums">{formatRupees(r.arrears_paise)}</span></li>}
         {r.allocations.map((a, i) => (
-          <li key={i} className="flex justify-between py-2"><span>{monthLabel(a.invoice?.period ?? null)} · {a.invoice?.number}</span><span className="tabular-nums">{formatRupees(a.amount_paise)}</span></li>
+          <li key={i} className={row}>
+            <span>{a.invoice ? `${billName(t, locale, { ...a.invoice, label: null })} · ${a.invoice.number}` : ""}</span>
+            <span className="tabular-nums">{formatRupees(a.amount_paise)}</span>
+          </li>
         ))}
-        {r.advance_paise > 0 && <li className="flex justify-between py-2"><span>Kept as advance</span><span className="tabular-nums">{formatRupees(r.advance_paise)}</span></li>}
-        <li className="flex justify-between py-2 text-base font-semibold"><span>Total received</span><span className="tabular-nums">{formatRupees(r.amount_paise)}</span></li>
+        {r.advance_paise > 0 && <li className={row}><span>{t("receipt.advance")}</span><span className="tabular-nums">{formatRupees(r.advance_paise)}</span></li>}
+        <li className={`${row} text-base font-semibold`}><span>{t("receipt.total")}</span><span className="tabular-nums">{formatRupees(r.amount_paise)}</span></li>
       </ul>
-      <p className="text-xs text-stone-500">Paid directly to the society&apos;s bank account. Generated by Aangan; no signature required.</p>
-      <PrintButton label="Print / save as PDF" />
+      <p className="text-xs text-stone-500">{t("receipt.footer")}</p>
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <ShareReceipt id={r.id} fileName={`${r.receipt_number}.png`} label={t("receipt.share")} />
+        <PrintButton label={t("receipt.print")} />
+      </div>
     </div>
   );
 }

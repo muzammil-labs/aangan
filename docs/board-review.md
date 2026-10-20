@@ -684,6 +684,16 @@ None of the Indian incumbents publishes a price list. Blog estimates, mostly fro
 
 ### Phase 1: The core loops (about 8–10 build days)
 
+**Progress (20 Oct 2026):**
+- **1.1 built, waiting on migration 0017.**
+  - The Dues screen is now a statement: arrears, open bills and advance add up to one "To pay" amount, which Home and Ask Aangan also use.
+  - Late bills say "Overdue since …", on resident and committee screens.
+  - "Pay everything" and "Pay only this bill" both work.
+  - Payments now clear arrears before becoming advance.
+  - Receipts list arrears and can be shared as a picture.
+  - Dues, bill, pay and receipt screens use the message catalogs (Telugu draft).
+  - Before merging, apply 0017 to staging and production (improvement-ideas A8).
+
 | # | Task | Done when |
 |---|---|---|
 | 1.1 | Dues statement: arrears, invoices, payments, advance; overdue states; one consistent "To pay" amount; receipts as shareable images | The balance always equals the sum of the visible lines |
