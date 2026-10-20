@@ -117,6 +117,15 @@ offline_payments (id, society_id, unit_id, method cash|cheque|bank_transfer, amo
 
 Cash, cheque and bank-transfer receipts are recorded by one committee member and confirmed by a different one through `decide_offline_payment()`. Only on confirmation does the money post: receipt number, oldest-invoice-first allocation, advance for any excess, and a balanced ledger entry, the same as a confirmed UPI payment. Visible to committee members who handle money only.
 
+### 2.3c Documents (migration 0009)
+
+```
+documents       (id, society_id, title, category bylaws|minutes|audit|finance|notice|other, path, mime pdf|jpeg|png, bytes <= 10 MB,
+                 uploaded_by, created_at, deleted_at)
+```
+
+Committee (`notices.manage`) adds; every member reads; removal is a soft delete. Files are in the private `society-documents` bucket (no policies): the upload route decides the type from the file's first bytes, never its name, stores it with the service role, and members open it through a 60-second signed link after an RLS-checked lookup. The app caps uploads at 5 MB to stay under the host's request limit.
+
 ### 2.4 Billing and ledger
 
 ```

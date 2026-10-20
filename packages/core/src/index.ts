@@ -5,3 +5,4 @@ export { categorise, suggestTitle, type CategoryKey } from "./complaints/categor
 export { dueStatus, PRIORITY_LABELS, type DueState } from "./complaints/due";
 export { isValidVpa, normaliseUtr, upiAmount, upiPayLink, type UpiLinkInput } from "./payments/upi";
 export { csvCell, toCsv } from "./export/csv";
+export { DOCUMENT_EXTENSION, sniffDocument, type DocumentMime } from "./documents/sniff";

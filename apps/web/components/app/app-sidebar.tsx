@@ -19,6 +19,7 @@ import {
   Wallet,
   Wrench,
   Eye,
+  FolderOpen,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@aangan/ui";
@@ -81,6 +82,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
     { href: "/transparency", label: "Transparency", icon: Eye },
     { href: "/notices", label: "Notices", icon: Megaphone },
     { href: "/polls", label: "Polls", icon: Vote },
+    { href: "/documents", label: "Documents", icon: FolderOpen },
     { href: "/inbox", label: "Inbox", icon: Inbox, count: unread },
   ];
   const committeeItems: Item[] = committee
