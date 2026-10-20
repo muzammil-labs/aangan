@@ -64,6 +64,14 @@ With these, a cloud session can run the app and `npm run test:journeys -w @aanga
 ## How to work so nothing breaks
 1. **Work on a branch and open a PR.** Don't push to `main` from a cloud session. Every production deploy costs 15 of the 300 monthly Netlify credits; merge in batches.
 2. **CI must be green** before merge: lint, typecheck, test, build, gitleaks.
-3. **Migrations:** write them and test them in PGlite in the PR. The founder applies them to production with `APP_URL=https://aangan-society.netlify.app node scripts/setup-supabase.mjs` **before** merging code that needs them. They must stay compatible with the code already live.
+3. **Migrations:** write them and test them in PGlite in the PR. They must stay compatible with the code already live, and they go live **before** the code that needs them. Two ways to apply them to production:
+   - From the founder's machine: `APP_URL=https://aangan-society.netlify.app node scripts/setup-supabase.mjs` (also refreshes auth settings).
+   - From GitHub (no laptop needed; a cloud session can do it when the founder says so):
+     1. Actions → **Nightly backup** → Run workflow; wait for it to pass.
+     2. Actions → **Apply database migrations** → Run workflow with *apply* off (lists what is pending).
+     3. Run it again with *apply* on.
+
+     It uses the `BACKUP_DATABASE_URL` secret, records each file in `app.schema_migrations` exactly like the setup script, and never touches auth settings.
+   - Staging has no GitHub secret yet: apply there with `AANGAN_ENV_FILE=apps/web/.env.staging node scripts/setup-supabase.mjs`.
 4. **Never commit `.env*` files** (gitleaks would also block it).
 5. Run the `aangan-quality-bar` skill before calling a feature done.
