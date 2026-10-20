@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -13,24 +14,37 @@ export type Membership = {
   roles: { role: string }[];
 };
 
-/** The signed-in user, or a redirect to /login. */
-export async function requireUser() {
+/** Who is signed in, from the verified session token. */
+export type AuthUser = { id: string; email: string | null; user_metadata: Record<string, unknown> };
+
+/**
+ * The signed-in user, or a redirect to /login. The session token is verified locally against the project's public
+ * signing key (`getClaims`), so pages don't make a network call to Supabase Auth just to learn who is asking.
+ * Cached per request, so the layout and the page share one check.
+ */
+export const requireUser = cache(async () => {
   if (!isSupabaseConfigured()) redirect("/login");
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/login");
+  const user: AuthUser = {
+    id: claims.sub,
+    email: typeof claims.email === "string" && claims.email ? claims.email : null,
+    user_metadata: (claims.user_metadata as Record<string, unknown> | undefined) ?? {},
+  };
   return { supabase, user };
-}
+});
 
-export async function getProfile(userId: string) {
+/** The person's profile. Cached per request (the layout and the page both need it). */
+export const getProfile = cache(async (userId: string) => {
   const supabase = await createClient();
   const { data } = await supabase.from("profiles").select("id, full_name, preferred_lang").eq("id", userId).maybeSingle();
   return data as { id: string; full_name: string; preferred_lang: string } | null;
-}
+});
 
-export async function getMemberships(userId: string): Promise<Membership[]> {
+/** Memberships straight from the database, bypassing the per-request cache (use after changing them). */
+export async function fetchMemberships(userId: string): Promise<Membership[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("memberships")
@@ -39,6 +53,9 @@ export async function getMemberships(userId: string): Promise<Membership[]> {
     .order("created_at", { ascending: true });
   return (data ?? []) as unknown as Membership[];
 }
+
+/** The person's memberships. Cached per request (the layout, the page and `requireSociety` all need them). */
+export const getMemberships = cache(fetchMemberships);
 
 export function isCommittee(memberships: Membership[]): boolean {
   return memberships.some(

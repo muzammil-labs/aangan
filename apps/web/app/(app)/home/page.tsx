@@ -6,7 +6,7 @@ import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dashboard";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
-import { getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
+import { fetchMemberships, getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
 import { aiPhotoEnabled } from "@/lib/complaints";
 import { balanceText, dateLabel } from "@/lib/money";
 import { STATUS_LABELS, STATUS_STYLES } from "@/lib/society";
@@ -41,8 +41,10 @@ type InboxItem = { id: string; title: string; body: string | null; link: string 
 
 export default async function HomePage() {
   const { supabase, user } = await requireUser();
-  await supabase.rpc("claim_role_grants");
-  const [profile, memberships] = await Promise.all([getProfile(user.id), getMemberships(user.id)]);
+  // Committee roles granted by email before this person signed up are claimed on their first visit; when that
+  // happens, read memberships fresh instead of the per-request copy the layout already loaded.
+  const { data: claimed } = await supabase.rpc("claim_role_grants");
+  const [profile, memberships] = await Promise.all([getProfile(user.id), Number(claimed) > 0 ? fetchMemberships(user.id) : getMemberships(user.id)]);
   const now = new Date();
   const firstName = profile?.full_name.split(" ")[0] ?? "there";
   const active = memberships.filter((m) => m.status === "active" && m.society);

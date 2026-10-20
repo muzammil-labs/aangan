@@ -24,10 +24,10 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Validates the session with Supabase (not just the cookie), so it can't be forged.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Verifies the session token against the project's public signing key (refreshing it when it has expired), so it
+  // can't be forged, without a network call to Supabase Auth on every request.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   const path = request.nextUrl.pathname;
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {

@@ -53,7 +53,7 @@
 
 /* 2. Semantic (light) and 3. component tokens */
 @theme {
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-telugu), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   /* Marketing headlines only (landing, deck, banners); `--font-dm-serif` comes from the app's next/font. */
   --font-serif: var(--font-dm-serif), Georgia, "Times New Roman", serif;

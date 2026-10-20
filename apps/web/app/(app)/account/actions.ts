@@ -22,6 +22,14 @@ export async function updateProfile(_prev: AccountState, formData: FormData): Pr
   return { ok: "Saved." };
 }
 
+/** Switches the interface language from the account menu. */
+export async function setLanguage(lang: string): Promise<void> {
+  if (!LANGS.includes(lang)) return;
+  const { supabase, user } = await requireUser();
+  await supabase.from("profiles").update({ preferred_lang: lang }).eq("id", user.id);
+  revalidatePath("/", "layout");
+}
+
 /** Deletes the account: personal data goes (database function), then the login itself, then the session. */
 export async function deleteAccount(_prev: AccountState, formData: FormData): Promise<AccountState> {
   const { supabase, user } = await requireUser();

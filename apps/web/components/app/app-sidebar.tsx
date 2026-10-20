@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@aangan/ui";
+import { useI18n } from "@/components/app/i18n-provider";
 import { Logo } from "@/components/app/logo";
 
 type Item = { href: string; label: string; icon: LucideIcon; count?: number; exact?: boolean };
@@ -41,6 +42,7 @@ function isActive(pathname: string, item: Item) {
 }
 
 function NavGroup({ title, items, pathname }: { title?: string; items: Item[]; pathname: string }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-1">
       {title && <p className="px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">{title}</p>}
@@ -63,7 +65,7 @@ function NavGroup({ title, items, pathname }: { title?: string; items: Item[]; p
                 {!!item.count && (
                   <span className="min-w-5 rounded-full bg-marigold px-1.5 text-center text-[11px] font-semibold leading-5 text-stone-900">
                     {item.count > 99 ? "99+" : item.count}
-                    <span className="sr-only"> waiting</span>
+                    <span className="sr-only"> {t("shell.waiting")}</span>
                   </span>
                 )}
               </Link>
@@ -78,34 +80,35 @@ function NavGroup({ title, items, pathname }: { title?: string; items: Item[]; p
 /** Desktop sidebar: society context, then navigation grouped by who it's for. */
 export function AppSidebar({ society, unread, committee, admin }: SidebarProps) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const resident: Item[] = [
-    { href: "/complaints", label: "Complaints", icon: Wrench },
-    { href: "/dues", label: "Dues & receipts", icon: IndianRupee },
-    { href: "/transparency", label: "Transparency", icon: Eye },
-    { href: "/notices", label: "Notices", icon: Megaphone },
-    { href: "/polls", label: "Polls", icon: Vote },
-    { href: "/documents", label: "Documents", icon: FolderOpen },
-    { href: "/amenities", label: "Amenities", icon: CalendarDays },
-    { href: "/inbox", label: "Inbox", icon: Inbox, count: unread },
+    { href: "/complaints", label: t("nav.complaints"), icon: Wrench },
+    { href: "/dues", label: t("nav.duesReceipts"), icon: IndianRupee },
+    { href: "/transparency", label: t("nav.transparency"), icon: Eye },
+    { href: "/notices", label: t("nav.notices"), icon: Megaphone },
+    { href: "/polls", label: t("nav.polls"), icon: Vote },
+    { href: "/documents", label: t("nav.documents"), icon: FolderOpen },
+    { href: "/amenities", label: t("nav.amenities"), icon: CalendarDays },
+    { href: "/inbox", label: t("nav.inbox"), icon: Inbox, count: unread },
   ];
   const committeeItems: Item[] = committee
     ? [
-        { href: "/committee", label: "Overview", icon: LayoutDashboard, exact: true },
-        { href: "/committee/payments", label: "Payments", icon: CreditCard, count: committee.paymentsWaiting },
-        { href: "/committee/dues", label: "Collections", icon: BookOpenCheck },
-        { href: "/committee/expenses", label: "Expenses", icon: Wallet },
-        { href: "/committee/billing", label: "Billing", icon: Receipt },
-        { href: "/committee/members", label: "Members", icon: Users, count: committee.joinRequests },
-        { href: "/committee/flats", label: "Flats", icon: Building2 },
-        { href: "/committee/staff", label: "Staff", icon: UserCog },
-        { href: "/committee/activity", label: "Activity", icon: History },
+        { href: "/committee", label: t("nav.overview"), icon: LayoutDashboard, exact: true },
+        { href: "/committee/payments", label: t("nav.payments"), icon: CreditCard, count: committee.paymentsWaiting },
+        { href: "/committee/dues", label: t("nav.collections"), icon: BookOpenCheck },
+        { href: "/committee/expenses", label: t("nav.expenses"), icon: Wallet },
+        { href: "/committee/billing", label: t("nav.billing"), icon: Receipt },
+        { href: "/committee/members", label: t("nav.members"), icon: Users, count: committee.joinRequests },
+        { href: "/committee/flats", label: t("nav.flats"), icon: Building2 },
+        { href: "/committee/staff", label: t("nav.staff"), icon: UserCog },
+        { href: "/committee/activity", label: t("nav.activity"), icon: History },
       ]
     : [];
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center border-b px-5">
-        <Link href="/home" aria-label="Aangan home" className="rounded-lg">
+        <Link href="/home" aria-label={t("shell.home")} className="rounded-lg">
           <Logo />
         </Link>
       </div>
@@ -114,21 +117,21 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
         <div className="border-b px-5 py-4">
           <p className="truncate text-sm font-semibold">{society.name}</p>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {society.flat ? `Flat ${society.flat} · ` : ""}
+            {society.flat ? `${t("shell.flat", { flat: society.flat })} · ` : ""}
             {society.role}
           </p>
         </div>
       )}
 
-      <nav aria-label="Main" className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-        <NavGroup items={[{ href: "/home", label: "Home", icon: Home }]} pathname={pathname} />
-        <NavGroup title="My flat" items={resident} pathname={pathname} />
-        {committee && <NavGroup title="Committee" items={committeeItems} pathname={pathname} />}
-        {admin && <NavGroup title="Platform" items={[{ href: "/admin", label: "Admin", icon: Settings }]} pathname={pathname} />}
+      <nav aria-label={t("nav.main")} className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+        <NavGroup items={[{ href: "/home", label: t("nav.home"), icon: Home }]} pathname={pathname} />
+        <NavGroup title={t("nav.groupMyFlat")} items={resident} pathname={pathname} />
+        {committee && <NavGroup title={t("nav.groupCommittee")} items={committeeItems} pathname={pathname} />}
+        {admin && <NavGroup title={t("nav.groupPlatform")} items={[{ href: "/admin", label: t("nav.admin"), icon: Settings }]} pathname={pathname} />}
       </nav>
 
       <div className="border-t px-5 py-4 text-xs text-muted-foreground">
-        Money goes straight to your society. Aangan never holds it.
+        {t("shell.moneyNote")}
       </div>
     </div>
   );

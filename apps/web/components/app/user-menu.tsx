@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { DropdownMenu } from "radix-ui";
-import { Inbox, LogOut, Moon, UserRound } from "lucide-react";
+import { Check, Inbox, Languages, LogOut, Moon, UserRound } from "lucide-react";
+import { setLanguage } from "@/app/(app)/account/actions";
+import { useI18n } from "@/components/app/i18n-provider";
+import { READY_LOCALES } from "@/lib/i18n";
 
 const itemClass =
   "flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-3 text-sm outline-none select-none data-[highlighted]:bg-muted";
@@ -15,6 +18,8 @@ export function UserMenu({ name, email, role }: { name: string; email: string | 
   // "light" value never has to match during hydration.
   const [dark, setDark] = useState(() => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark");
   const signOut = useRef<HTMLFormElement>(null);
+  const { t, locale } = useI18n();
+  const [pending, startTransition] = useTransition();
 
   function toggleDark(on: boolean) {
     setDark(on);
@@ -32,7 +37,7 @@ export function UserMenu({ name, email, role }: { name: string; email: string | 
       <form ref={signOut} action="/auth/signout" method="post" className="hidden" />
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
-          aria-label={`Account menu for ${name}`}
+          aria-label={t("shell.accountMenu", { name })}
           className="inline-flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span className="inline-flex size-9 items-center justify-center rounded-full bg-brand text-sm font-semibold text-primary-foreground">
@@ -53,12 +58,12 @@ export function UserMenu({ name, email, role }: { name: string; email: string | 
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item asChild className={itemClass}>
               <Link href="/inbox">
-                <Inbox className="size-4 text-muted-foreground" aria-hidden="true" /> Inbox
+                <Inbox className="size-4 text-muted-foreground" aria-hidden="true" /> {t("shell.inbox")}
               </Link>
             </DropdownMenu.Item>
             <DropdownMenu.Item asChild className={itemClass}>
               <Link href="/account">
-                <UserRound className="size-4 text-muted-foreground" aria-hidden="true" /> Your account
+                <UserRound className="size-4 text-muted-foreground" aria-hidden="true" /> {t("shell.yourAccount")}
               </Link>
             </DropdownMenu.Item>
             <DropdownMenu.CheckboxItem
@@ -68,7 +73,7 @@ export function UserMenu({ name, email, role }: { name: string; email: string | 
               className={itemClass}
             >
               <Moon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span className="flex-1">Dark mode</span>
+              <span className="flex-1">{t("shell.darkMode")}</span>
               <span
                 aria-hidden="true"
                 className={`relative h-5 w-9 rounded-full transition-colors ${dark ? "bg-brand" : "bg-input/60"}`}
@@ -77,8 +82,22 @@ export function UserMenu({ name, email, role }: { name: string; email: string | 
               </span>
             </DropdownMenu.CheckboxItem>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Label className="flex items-center gap-2 px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+              <Languages className="size-3.5" aria-hidden="true" /> {t("language.label")}
+            </DropdownMenu.Label>
+            <DropdownMenu.RadioGroup value={locale} onValueChange={(v) => startTransition(() => setLanguage(v))}>
+              {READY_LOCALES.map((l) => (
+                <DropdownMenu.RadioItem key={l} value={l} disabled={pending} lang={l} onSelect={(e) => e.preventDefault()} className={itemClass}>
+                  <span className="flex-1">{t(`language.names.${l}`)}</span>
+                  <DropdownMenu.ItemIndicator>
+                    <Check className="size-4 text-brand" aria-hidden="true" />
+                  </DropdownMenu.ItemIndicator>
+                </DropdownMenu.RadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item onSelect={() => signOut.current?.requestSubmit()} className={`${itemClass} text-destructive`}>
-              <LogOut className="size-4" aria-hidden="true" /> Log out
+              <LogOut className="size-4" aria-hidden="true" /> {t("shell.logOut")}
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>

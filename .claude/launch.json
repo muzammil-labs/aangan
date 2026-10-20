@@ -4,8 +4,29 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--workspace", "@aangan/web"],
-      "env": { "MOCK_AI": "true" },
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "@aangan/web"
+      ],
+      "env": {
+        "MOCK_AI": "true"
+      },
+      "port": 3000
+    },
+    {
+      "name": "web-ai",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "@aangan/web"
+      ],
+      "env": {
+        "MOCK_AI": "false"
+      },
       "port": 3000
     }
   ]

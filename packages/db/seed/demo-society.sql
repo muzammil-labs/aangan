@@ -128,6 +128,9 @@ begin
       perform public.confirm_utr(v_sub);
     end if;
   end loop;
+  -- The demo resident stood in as the payer for every other flat above. Keep their inbox about their own flat only,
+  -- so a demo doesn't open on 90 receipts for other people's payments.
+  delete from public.inbox_items where profile_id = p_resident and kind = 'payment_confirmed';
 
   -- Complaints in every state. Raised as the resident or the president, handled as the president.
   perform pg_temp.act_as(p_resident);
