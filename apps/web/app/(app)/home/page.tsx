@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Bell, Clock, CreditCard, IndianRupee, Megaphone, Pin, Plus, QrCode, Wrench } from "lucide-react";
+import { ArrowRight, AlertTriangle, Bell, Clock, CreditCard, IndianRupee, Megaphone, Pin, Plus, QrCode, Wrench } from "lucide-react";
 import { dueStatus, flatLabel, formatRupees } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dashboard";
@@ -278,6 +278,17 @@ export default async function HomePage() {
           </ul>
         )}
       </SectionCard>
+
+      <Link
+        href="/transparency"
+        className="flex items-center justify-between gap-4 rounded-xl border bg-brand-soft p-5 text-brand-strong transition-colors hover:border-brand/40"
+      >
+        <span>
+          <span className="block text-sm font-semibold">See where the society&apos;s money goes</span>
+          <span className="block text-sm opacity-80">Collections, spending by category and complaint performance, open to every resident.</span>
+        </span>
+        <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+      </Link>
     </div>
   );
 }

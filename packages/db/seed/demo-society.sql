@@ -27,6 +27,8 @@ declare
   v_plumber uuid; v_electrician uuid; v_housekeeping uuid; v_security uuid; v_lift uuid;
   v_ticket uuid;
   v_sub uuid;
+  v_exp record;
+  v_exp_id uuid;
   b text;
   f int;
   n int;
@@ -171,6 +173,31 @@ begin
   values (v_soc, p_president, 'common', 'parking', 'Outside cars using visitor parking', 'Cars without society stickers are parking in visitor slots overnight.')
   returning id into v_ticket;
   perform public.update_ticket(v_ticket, 'assigned', v_security, 'Venkat to check stickers at the gate.');
+
+  -- Expenses: the treasurer records, the president approves (a second person always decides). One is left pending.
+  perform pg_temp.act_as(p_treasurer);
+  for v_exp in
+    select * from (values
+      ('electricity', 'Common-area power bill', 'TSSPDCL', 3850000, 3),
+      ('security', 'Security guards, monthly contract', 'Sentinel Security Services', 6200000, 3),
+      ('housekeeping', 'Housekeeping staff and supplies', 'CleanCo', 3100000, 3),
+      ('lift_amc', 'Lift AMC, quarterly instalment', 'Otis Service', 2500000, 40),
+      ('repairs', 'Booster pump valve replaced', 'Ramesh Plumbing', 1850000, 12),
+      ('garden', 'Garden upkeep and plants', 'Green Thumb Nursery', 1200000, 20),
+      ('electricity', 'Common-area power bill (last month)', 'TSSPDCL', 3700000, 33),
+      ('security', 'Security guards, monthly contract (last month)', 'Sentinel Security Services', 6200000, 33),
+      ('events', 'Diwali get-together decorations', 'Shree Decorators', 2400000, 1)
+    ) as t(category, description, vendor, amount_paise, days_ago)
+  loop
+    insert into public.expenses (society_id, spent_on, category, description, vendor, amount_paise, recorded_by)
+    values (v_soc, current_date - v_exp.days_ago, v_exp.category, v_exp.description, v_exp.vendor, v_exp.amount_paise, p_treasurer)
+    returning id into v_exp_id;
+    if v_exp.description not like 'Diwali%' then
+      perform pg_temp.act_as(p_president);
+      perform public.decide_expense(v_exp_id, true, null);
+      perform pg_temp.act_as(p_treasurer);
+    end if;
+  end loop;
 
   -- Notices.
   insert into public.notices (society_id, title, body, pinned, created_by)

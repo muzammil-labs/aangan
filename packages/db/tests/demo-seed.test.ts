@@ -79,4 +79,16 @@ describe("demo society seed", () => {
   it("refuses to run twice", async () => {
     await expect(db.query("select pg_temp.seed_demo_society($1, $2, $3, null)", [PRES, TREAS, RES])).rejects.toThrow(/demo_exists/);
   });
+
+  it("has approved expenses for the transparency page and one still waiting for approval", async () => {
+    const r = await one<{ approved: number; pending: number; self_approved: number }>(
+      db,
+      `select count(*) filter (where status = 'approved')::int as approved,
+              count(*) filter (where status = 'pending')::int as pending,
+              count(*) filter (where decided_by = recorded_by)::int as self_approved
+       from public.expenses where society_id = $1`,
+      [soc],
+    );
+    expect(r).toEqual({ approved: 8, pending: 1, self_approved: 0 });
+  });
 });

@@ -16,7 +16,9 @@ import {
   UserCog,
   Users,
   Vote,
+  Wallet,
   Wrench,
+  Eye,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@aangan/ui";
@@ -76,6 +78,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
   const resident: Item[] = [
     { href: "/complaints", label: "Complaints", icon: Wrench },
     { href: "/dues", label: "Dues & receipts", icon: IndianRupee },
+    { href: "/transparency", label: "Transparency", icon: Eye },
     { href: "/notices", label: "Notices", icon: Megaphone },
     { href: "/polls", label: "Polls", icon: Vote },
     { href: "/inbox", label: "Inbox", icon: Inbox, count: unread },
@@ -85,6 +88,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
         { href: "/committee", label: "Overview", icon: LayoutDashboard, exact: true },
         { href: "/committee/payments", label: "Payments", icon: CreditCard, count: committee.paymentsWaiting },
         { href: "/committee/dues", label: "Collections", icon: BookOpenCheck },
+        { href: "/committee/expenses", label: "Expenses", icon: Wallet },
         { href: "/committee/billing", label: "Billing", icon: Receipt },
         { href: "/committee/members", label: "Members", icon: Users, count: committee.joinRequests },
         { href: "/committee/flats", label: "Flats", icon: Building2 },
