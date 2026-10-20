@@ -9,3 +9,4 @@ export { DOCUMENT_EXTENSION, sniffDocument, type DocumentMime } from "./document
 export { describeAudit, type AuditEntry } from "./audit/describe";
 export { amenitySlots, dateRange, istInstant, istToday, type Slot } from "./amenities/slots";
 export { matchSubmissions, parseStatement, type MatchResult, type MatchStatus, type StatementEntry, type StatementParse, type SubmissionRef } from "./payments/statement";
+export { contentWords, findSimilar, type SimilarCandidate } from "./complaints/similar";

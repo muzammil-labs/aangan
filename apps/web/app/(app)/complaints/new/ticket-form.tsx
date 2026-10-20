@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, LoaderCircle, Sparkles } from "lucide-react";
+import { Camera, LoaderCircle, Sparkles, Users } from "lucide-react";
 import { categorise } from "@aangan/core";
 import { Alert, Button, Label, NativeSelect, Textarea } from "@aangan/ui";
 import { COMPLAINT_CATEGORIES } from "@/lib/complaints";
 import { compressPhoto as compress } from "@/lib/compress-photo";
-import { classifyPhoto, createTicket, type PhotoSuggestion } from "./actions";
+import { classifyPhoto, createTicket, meToo, similarComplaints, type PhotoSuggestion, type SimilarComplaint } from "./actions";
 
 const LABELS = Object.fromEntries(COMPLAINT_CATEGORIES.map((c) => [c.key, c.label]));
 
@@ -23,11 +23,35 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
   const [reading, setReading] = useState<Reading>({ state: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [isCommon, setIsCommon] = useState(units.length === 0);
+  const [similar, setSimilar] = useState<SimilarComplaint[]>([]);
   const keywordGuess = useMemo(() => categorise(description), [description]);
   const ai = reading.state === "done" ? reading.suggestion : null;
   const chosen = category ?? ai?.category ?? keywordGuess;
   // The AI's title only fits while the description is still the AI's own.
   const title = ai && description.trim() === ai.description ? ai.title : "";
+
+  // For common-area problems, look for an open complaint about the same thing (debounced while typing).
+  useEffect(() => {
+    const text = description.trim();
+    if (!isCommon || text.length < 6) {
+      const t = setTimeout(() => setSimilar([]), 0);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => {
+      similarComplaints(text, chosen).then(setSimilar).catch(() => setSimilar([]));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [description, chosen, isCommon]);
+
+  function onMeToo(id: string) {
+    setError(null);
+    startTransition(async () => {
+      const r = await meToo(id);
+      if (!r.ok) setError(r.message);
+      else router.push(`/complaints/${id}?metoo=1`);
+    });
+  }
 
   async function onPhoto(file: File | null) {
     setPhoto(null);
@@ -128,15 +152,37 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
         <legend className="text-sm font-medium">Where?</legend>
         {units.map((u, i) => (
           <label key={u.id} className="flex min-h-11 items-center gap-3 rounded-lg border bg-card px-3 text-sm">
-            <input type="radio" name="unit" value={u.id} defaultChecked={i === 0} className="size-5 shrink-0 accent-[var(--color-primary)]" />
+            <input type="radio" name="unit" value={u.id} defaultChecked={i === 0} onChange={() => setIsCommon(false)} className="size-5 shrink-0 accent-[var(--color-primary)]" />
             My flat ({u.label})
           </label>
         ))}
         <label className="flex min-h-11 items-center gap-3 rounded-lg border bg-card px-3 text-sm">
-          <input type="radio" name="unit" value="" defaultChecked={units.length === 0} className="size-5 shrink-0 accent-[var(--color-primary)]" />
+          <input type="radio" name="unit" value="" defaultChecked={units.length === 0} onChange={() => setIsCommon(true)} className="size-5 shrink-0 accent-[var(--color-primary)]" />
           Common area (lobby, lift, parking, garden…)
         </label>
       </fieldset>
+
+      {similar.length > 0 && (
+        <section aria-live="polite" className="space-y-3 rounded-xl border border-brand/30 bg-brand-soft/60 p-4">
+          <p className="flex items-center gap-2 text-sm font-medium text-brand-strong">
+            <Users className="size-4" aria-hidden="true" /> Already reported? Add your flat instead of a new complaint.
+          </p>
+          <ul className="space-y-2">
+            {similar.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">#{s.number} {s.title}</p>
+                  <p className="text-xs text-muted-foreground">{s.affected} {s.affected === 1 ? "flat" : "flats"} affected so far</p>
+                </div>
+                <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => onMeToo(s.id)} className="shrink-0 bg-card">
+                  Me too
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">Something different? Send your complaint below as usual.</p>
+        </section>
+      )}
 
       <Button type="submit" disabled={pending || reading.state === "reading"} className="w-full">
         {pending ? "Sending…" : reading.state === "reading" ? "Reading photo…" : "Send complaint"}

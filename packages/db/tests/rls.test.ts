@@ -11,7 +11,7 @@ const TENANT_TABLES = [
   "unit_contacts", "opening_balances", "pending_role_grants",
   "staff", "tickets", "ticket_events", "ticket_media", "inbox_items", "notices", "notice_reads", "society_counters",
   "billing_rules", "invoices", "invoice_lines", "ledger_entries", "utr_submissions",
-  "payments", "payment_allocations", "polls", "poll_votes", "expenses", "offline_payments", "documents", "amenities", "bookings",
+  "payments", "payment_allocations", "polls", "poll_votes", "expenses", "offline_payments", "documents", "amenities", "bookings", "ticket_supporters",
 ] as const;
 
 let db: PGlite;

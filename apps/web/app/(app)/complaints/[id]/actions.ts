@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { emailProfiles, profilesWithPermission } from "@/lib/notify";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
@@ -65,4 +66,14 @@ export async function closeTicket(formData: FormData) {
     await emailProfiles(managers, `Complaint #${ticket.number} was reopened`, note ?? ticket.title, `/complaints/${id}`);
   }
   revalidatePath(`/complaints/${id}`);
+}
+
+/** "This affects me too": adds the resident's flat to an open common-area complaint. */
+export async function supportComplaint(formData: FormData) {
+  const { supabase } = await requireSociety();
+  const id = String(formData.get("ticket"));
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/complaints");
+  const { error } = await supabase.rpc("support_ticket", { p_ticket: id });
+  revalidatePath(`/complaints/${id}`);
+  redirect(`/complaints/${id}${error ? "" : "?metoo=1"}`);
 }

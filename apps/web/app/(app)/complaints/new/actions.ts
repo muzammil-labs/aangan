@@ -2,7 +2,7 @@
 
 import sharp from "sharp";
 import { classifyComplaintPhoto } from "@aangan/ai";
-import { suggestTitle } from "@aangan/core";
+import { findSimilar, suggestTitle } from "@aangan/core";
 import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled } from "@/lib/complaints";
 import { emailProfiles, profilesWithPermission } from "@/lib/notify";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
@@ -88,4 +88,43 @@ export async function classifyPhoto(formData: FormData): Promise<PhotoSuggestion
 
   const result = await classifyComplaintPhoto({ jpegBase64: jpeg.toString("base64"), categories: COMPLAINT_CATEGORIES });
   return result ? { ok: true, ...result } : { ok: false };
+}
+
+export type SimilarComplaint = { id: string; number: number; title: string; affected: number };
+
+/** Open common-area complaints that look like the same problem, so the resident can add "me too" instead of a duplicate. */
+export async function similarComplaints(text: string, category: string): Promise<SimilarComplaint[]> {
+  const { supabase, society } = await requireSociety();
+  if (!society || text.trim().length < 6) return [];
+  const { data } = await supabase
+    .from("tickets")
+    .select("id, number, title, description, category_key, supporters:ticket_supporters(count)")
+    .eq("society_id", society.id)
+    .eq("area", "common")
+    .in("status", ["open", "assigned", "in_progress"])
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const rows = (data ?? []) as unknown as { id: string; number: number; title: string; description: string | null; category_key: string; supporters: { count: number }[] }[];
+  const ranked = findSimilar(text.slice(0, 500), CATEGORY_KEYS.includes(category) ? category : null,
+    rows.map((r) => ({ id: r.id, text: `${r.title} ${r.description ?? ""}`, category: r.category_key })));
+  return ranked.map((m) => {
+    const r = rows.find((x) => x.id === m.id)!;
+    return { id: r.id, number: r.number, title: r.title, affected: 1 + (r.supporters?.[0]?.count ?? 0) };
+  });
+}
+
+const SUPPORT_ERRORS: Record<string, string> = {
+  own_ticket: "That's your own complaint.",
+  already_supported: "You've already added your flat to this one.",
+  not_open: "That complaint is already fixed or closed.",
+  not_common: "Only common-area complaints can be shared.",
+};
+
+/** Adds the resident's flat to an existing complaint ("me too"). */
+export async function meToo(ticketId: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { supabase } = await requireSociety();
+  const { error } = await supabase.rpc("support_ticket", { p_ticket: ticketId });
+  if (!error) return { ok: true };
+  const key = Object.keys(SUPPORT_ERRORS).find((k) => error.message.includes(k));
+  return { ok: false, message: key ? SUPPORT_ERRORS[key] : "Couldn't add your flat. Try again." };
 }

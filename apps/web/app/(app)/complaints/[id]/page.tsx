@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, CheckCircle2, ChevronLeft, CircleDot, MessageSquare, RotateCcw, UserCheck, Wrench, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Users, ChevronLeft, CircleDot, MessageSquare, RotateCcw, UserCheck, Wrench, type LucideIcon } from "lucide-react";
 import { Alert, cn, Label, NativeSelect, Textarea } from "@aangan/ui";
 import { SectionCard } from "@/components/app/dashboard";
 import { SubmitButton } from "@/components/app/submit-button";
 import { signedPhotoUrls } from "@/lib/photos";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
-import { closeTicket, commentTicket, updateTicket } from "./actions";
+import { closeTicket, commentTicket, supportComplaint, updateTicket } from "./actions";
 import { dueStatus, flatLabel, PRIORITY_LABELS } from "@aangan/core";
 
 export const metadata: Metadata = { title: "Complaint" };
@@ -52,9 +52,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-export default async function ComplaintPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ photo?: string }> }) {
+export default async function ComplaintPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ photo?: string; metoo?: string }> }) {
   const { id } = await params;
-  const { photo } = await searchParams;
+  const { photo, metoo } = await searchParams;
   const { supabase, user, society, can } = await requireSociety();
   const { data } = await supabase
     .from("tickets")
@@ -66,11 +66,15 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
   const manager = can("tickets.manage");
   const isRaiser = t.raised_by === user.id;
 
-  const [{ data: events }, { data: media }, { data: staff }] = await Promise.all([
+  const [{ data: events }, { data: media }, { data: staff }, { data: supporters }] = await Promise.all([
     supabase.from("ticket_events").select("id, kind, note, data, created_at, actor:profiles(full_name)").eq("ticket_id", id).order("created_at"),
     supabase.from("ticket_media").select("path, kind").eq("ticket_id", id).order("created_at"),
     manager && society ? supabase.from("staff").select("id, name").eq("society_id", society.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
+    supabase.from("ticket_supporters").select("profile_id").eq("ticket_id", id),
   ]);
+  const others = (supporters ?? []).length;
+  const iSupport = (supporters ?? []).some((s) => s.profile_id === user.id);
+  const canSupport = t.area === "common" && !isRaiser && !iSupport && ["open", "assigned", "in_progress"].includes(t.status);
   const urls = await signedPhotoUrls((media ?? []).map((m) => m.path as string));
   const due = dueStatus(t.sla_due_at, t.status);
   const photos = (media ?? []).filter((m) => urls[m.path as string]);
@@ -95,6 +99,18 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
         </h1>
       </div>
 
+      {metoo && (
+        <Alert variant="success">Added your flat. The committee can see {others + 1} flats are affected, and you&apos;ll get the updates.</Alert>
+      )}
+      {canSupport && (
+        <form action={supportComplaint} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/30 bg-brand-soft/60 p-4">
+          <p className="flex items-center gap-2 text-sm text-brand-strong">
+            <Users className="size-4 shrink-0" aria-hidden="true" /> Same problem for you? Add your flat so the committee knows how many are affected.
+          </p>
+          <input type="hidden" name="ticket" value={t.id} />
+          <SubmitButton size="sm" variant="outline" className="bg-card">This affects me too</SubmitButton>
+        </form>
+      )}
       {photo === "failed" && <Alert variant="warning">Your complaint was sent, but the photo didn&apos;t upload. You can describe it in a reply.</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start [&>*]:min-w-0">
@@ -183,6 +199,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
               <Fact label={due.state === "done" ? "Target was" : "Fix by"}>
                 <span className={due.state === "overdue" ? "text-destructive" : due.state === "due_soon" ? "text-warning" : undefined}>{due.state === "done" ? when(t.sla_due_at) : due.label}</span>
               </Fact>
+              {t.area === "common" && <Fact label="Flats affected">{others + 1}</Fact>}
               <Fact label="Assigned to">{t.staff?.name ?? <span className="font-normal text-muted-foreground">Not yet</span>}</Fact>
               {t.rating && <Fact label="Rating">{t.rating} out of 5</Fact>}
             </dl>

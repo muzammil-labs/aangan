@@ -79,6 +79,8 @@ There are **no clients yet**, so anything that only matters for a real society i
 - **Polls**: one vote per flat, secret ballot, results hidden until your flat votes (migration 0006).
 - **Expenses with a second approver and a resident Transparency page**: collected vs spent, spending by category, fund balance, complaint performance (0007).
 - **Offline cash / cheque / bank-transfer receipts with a second confirmer**, posted like UPI payments (0008).
+- **Snap the bill (AI)**: the treasurer photographs a vendor bill and Aangan fills amount, date (Indian day-first), vendor and category; tested on real-looking bills, about 2 s. Pattern from the MIT-licensed bhimrazy/receipt-ocr, with our own validation.
+- **"Me too" complaints**: while a resident describes a common-area problem, matching open complaints appear; one tap adds their flat instead of a duplicate, and the committee sees how many flats are affected (0014).
 - **Complaint escalation**: every 15 minutes (pg_cron on Supabase) open complaints past their fix-by time alert the committee, tell the resident, and show on the timeline, once each (0012).
 - **Your data and account (DPDP)**: residents correct their details, download everything Aangan holds about them, and delete their account; personal data goes, the society's records stay without a name (0013). Public `/account/delete` page for the Play listing.
 - **AI photo reading tested**: 14/14 correct on a set of society photos (including 4 that show no problem), about 2 s, with two fast models hedged.
