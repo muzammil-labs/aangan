@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Plus, Wrench } from "lucide-react";
 import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 import { dueStatus, flatLabel, type DueState } from "@aangan/core";
 
@@ -41,12 +42,15 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Complaints</h1>
-        <Link href="/complaints/new" className={cn(buttonVariants(), "gap-2")}>
-          <Plus className="size-4" aria-hidden="true" /> Report a problem
-        </Link>
-      </div>
+      <PageHeader
+        title="Complaints"
+        description="Every problem gets a number, a target fix time and a clear status."
+        actions={
+          <Link href="/complaints/new" className={cn(buttonVariants(), "gap-2")}>
+            <Plus className="size-4" aria-hidden="true" /> Report a problem
+          </Link>
+        }
+      />
       {manager && (
         <div className="flex gap-2 text-sm">
           <Link href="/complaints" aria-current={showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", showAll ? "bg-primary text-primary-foreground" : "bg-card")}>All in society</Link>

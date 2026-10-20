@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import Link from "next/link";
 import { Alert, Input, Label } from "@aangan/ui";
+import { AuthShell } from "@/components/app/auth-shell";
 import { verifyEmailCode } from "../actions";
 
 export const metadata: Metadata = { title: "Enter your code" };
@@ -9,8 +10,8 @@ export const metadata: Metadata = { title: "Enter your code" };
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
+    <AuthShell>
+      <div>
         <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Enter the code we sent you, or tap the link in the email.
@@ -42,6 +43,6 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
           </Link>
         </p>
       </div>
-    </main>
+    </AuthShell>
   );
 }

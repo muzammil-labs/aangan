@@ -4,6 +4,7 @@ import { IndianRupee } from "lucide-react";
 import { formatRupees, flatLabel } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
 import { INVOICE_STATUS, balanceText, dateLabel, monthLabel } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSociety } from "@/lib/society";
@@ -38,7 +39,7 @@ export default async function DuesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Dues</h1>
+      <PageHeader title="Dues & receipts" description={`${society.name} · pay by UPI straight to your society`} />
       {balances.map(({ unit, balance }) => (
         <section key={unit.id} className="rounded-xl border bg-card p-5">
           <p className="text-sm text-muted-foreground">Flat {flatLabel(unit)}</p>

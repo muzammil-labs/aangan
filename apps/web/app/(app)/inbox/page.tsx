@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bell } from "lucide-react";
 import { cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
 import { requireUser } from "@/lib/auth";
 import { markAllRead } from "./actions";
 
@@ -17,14 +18,17 @@ export default async function InboxPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
-        {unread > 0 && (
-          <form action={markAllRead}>
-            <SubmitButton variant="outline">Mark all read</SubmitButton>
-          </form>
-        )}
-      </div>
+      <PageHeader
+        title="Inbox"
+        description={unread ? `${unread} unread` : "You're all caught up"}
+        actions={
+          unread > 0 && (
+            <form action={markAllRead}>
+              <SubmitButton variant="outline">Mark all read</SubmitButton>
+            </form>
+          )
+        }
+      />
       {items.length === 0 ? (
         <EmptyState icon={Bell} title="Nothing yet" body="Updates on your complaints and notices from your committee will appear here." />
       ) : (

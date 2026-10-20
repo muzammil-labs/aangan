@@ -5,7 +5,7 @@ import { Alert, Input, Label } from "@aangan/ui";
 import { SetupNeeded } from "@/components/app/setup-needed";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sendEmailCode, signInWithGoogle } from "./actions";
-import { Logo } from "@/components/app/logo";
+import { AuthShell } from "@/components/app/auth-shell";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -23,12 +23,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const message = error ? ERRORS[error] : undefined;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <Link href="/" aria-label="Aangan home" className="inline-flex rounded-lg">
-          <Logo size="lg" />
-        </Link>
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">Log in to your society</h1>
+    <AuthShell>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Log in to your society</h1>
         <p className="mt-1 text-sm text-muted-foreground">Use Google or get a code by email.</p>
 
         {!isSupabaseConfigured() ? (
@@ -74,6 +71,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </div>
         )}
       </div>
-    </main>
+    </AuthShell>
   );
 }
