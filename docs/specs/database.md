@@ -107,6 +107,16 @@ expenses        (id, society_id, spent_on, category, description, vendor, amount
 
 Recorded by `billing.manage`; decided through `decide_expense()` by another person with `billing.manage` or `payments.approve`. Members read only approved rows. `transparency_summary()` returns collected vs spent per month, spending by category, fund balance and complaint performance (aggregates only).
 
+### 2.3b Offline payments (migration 0008)
+
+```
+offline_payments (id, society_id, unit_id, method cash|cheque|bank_transfer, amount_paise, received_on, reference, note,
+                  status pending|confirmed|rejected, recorded_by, decided_by, decided_at, decision_note, payment_id)
+                  check: decided_by <> recorded_by; confirmed <=> payment_id is not null
+```
+
+Cash, cheque and bank-transfer receipts are recorded by one committee member and confirmed by a different one through `decide_offline_payment()`. Only on confirmation does the money post: receipt number, oldest-invoice-first allocation, advance for any excess, and a balanced ledger entry, the same as a confirmed UPI payment. Visible to committee members who handle money only.
+
 ### 2.4 Billing and ledger
 
 ```
