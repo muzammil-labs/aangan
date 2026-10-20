@@ -23,6 +23,19 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
 - `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
 - `docs/` — **board review and master plan (`board-review.md`): the reference for what "good" means and the build order; its quality bar is the `aangan-quality-bar` skill** (project skills in `.claude/skills/`: `aangan-quality-bar`, `aangan-ai-feature`, `aangan-journey-test`), **improvement ideas and the decisions waiting on the owner (`improvement-ideas.md`)**, **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), brand guide (`brand-guidelines.md`: logo, voice, terminology), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
 
+## Working rules (learned the hard way; apply in every session, local or cloud)
+
+- **Production, not demo.** Build every feature against real auth, database and payment rails. Mocks are for tests only. A "demo" for prospects means the real product on a capped free trial, never fake data or a demo mode.
+- **Push rarely.** Every production deploy on Netlify costs 15 of 300 monthly credits. Commit locally, push to `main` in batches (about 10 deploys a month), and from cloud sessions work on a branch and open a PR. `netlify.toml`'s `ignore` rule skips commits that only touch docs, tests, migrations, scripts or `.claude/`.
+- **Migrations go live before the code.** Apply them with `APP_URL=https://aangan-society.netlify.app node scripts/setup-supabase.mjs` (without `APP_URL` it resets the auth site URL to localhost), then push the code that needs them. Keep them compatible with the code already live.
+- **Turbo strips env vars.** Any variable read at build time must be listed in `turbo.json` `build.env` (APP_URL once went missing this way).
+- **No explicit `<head>` in the root layout.** Netlify injects a comment into `<head>`, which caused hydration error #418 on the live site only. The theme script lives in `<body>`.
+- **Inspire, don't copy.** Reference designs (for example the old CivicPulse v10 page) give patterns: layout, photos, motion, editorial type. Write Aangan's own copy, and never carry over invented testimonials or stats.
+- **Setup comes last.** Don't block on keys, domains or accounts. Build what can be verified offline (PGlite, unit tests, `next build`) and collect setup needs in `docs/improvement-ideas.md` §A.
+- **Check test results before committing.** Read the turbo summary; don't pipe it through `grep`. A `grep` once hid a failing test that was then pushed.
+- **AI free tier:** Gemini allows about 20 requests a day per model. Real residents need billing turned on (no training on their data).
+- **Cloud sessions:** see `docs/runbooks/cloud-sessions.md` (what works without secrets, which secrets are risky, branch + PR flow).
+
 ## Skills (local and cloud sessions)
 
 `.claude/settings.json` declares two plugin marketplaces, so every session (including Claude Code on the web) installs them from GitHub:
