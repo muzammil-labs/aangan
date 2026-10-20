@@ -65,3 +65,12 @@ export function salesContact(env: Env = process.env): { href: string; label: str
   }
   return null;
 }
+
+/**
+ * The origin to send people to after login, logout and gated pages. When APP_URL is set it wins over the request's own
+ * host: behind a CDN the function can see an internal address (Netlify's branch-deploy host, `main--site.netlify.app`),
+ * and a redirect there drops the session cookie. Without APP_URL (local development) the request's origin is used.
+ */
+export function siteOrigin(requestOrigin: string, env: Env = process.env): string {
+  return env.APP_URL ? new URL(normalise(env.APP_URL)).origin : requestOrigin;
+}

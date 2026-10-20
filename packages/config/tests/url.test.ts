@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absoluteUrl, appHost, appUrl, emailFrom, salesContact } from "../src/url";
+import { absoluteUrl, appHost, appUrl, emailFrom, salesContact, siteOrigin } from "../src/url";
 
 describe("appUrl", () => {
   it("prefers APP_URL over everything else", () => {
@@ -53,5 +53,15 @@ describe("salesContact", () => {
     expect(salesContact({ SALES_EMAIL: "hello@aangan.in" })!.href).toMatch(/^mailto:hello@aangan\.in\?subject=/);
     expect(salesContact({ SALES_EMAIL: "not-an-email", SALES_WHATSAPP: "123" })).toBeNull();
     expect(salesContact({})).toBeNull();
+  });
+});
+
+describe("siteOrigin", () => {
+  it("uses APP_URL's origin even when the request arrives on an internal host", () => {
+    expect(siteOrigin("https://main--aangan-society.netlify.app", { APP_URL: "https://aangan-society.netlify.app/" })).toBe("https://aangan-society.netlify.app");
+    expect(siteOrigin("http://localhost:3000", { APP_URL: "aangan.in" })).toBe("https://aangan.in");
+  });
+  it("falls back to the request's own origin when APP_URL isn't set (local development)", () => {
+    expect(siteOrigin("http://localhost:3000", {})).toBe("http://localhost:3000");
   });
 });

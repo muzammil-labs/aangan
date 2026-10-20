@@ -1,3 +1,4 @@
+import { siteOrigin } from "@aangan/config";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -6,9 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * leave the token in the address bar and browser history. `path` may carry its own query (e.g. /login?error=link).
  */
 export function redirectTo(request: NextRequest, path: string): NextResponse {
-  const url = request.nextUrl.clone();
-  const [pathname, query = ""] = path.split("?");
-  url.pathname = pathname;
-  url.search = query ? `?${query}` : "";
+  // Built from APP_URL when set: behind Netlify the request can carry an internal host that would lose the session cookie.
+  const url = new URL(path, siteOrigin(request.nextUrl.origin));
   return NextResponse.redirect(url);
 }

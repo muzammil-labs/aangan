@@ -1,3 +1,4 @@
+import { siteOrigin } from "@aangan/config";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
@@ -30,10 +31,7 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   if (!user && PROTECTED.some((p) => path === p || path.startsWith(`${p}/`))) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    const redirect = NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(new URL("/login", siteOrigin(request.nextUrl.origin)));
     const invite = path.match(/^\/join\/([0-9a-f]{12})$/)?.[1];
     if (invite) {
       redirect.cookies.set(JOIN_COOKIE, invite, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 3600, path: "/" });
