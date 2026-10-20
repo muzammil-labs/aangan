@@ -7,3 +7,4 @@ export { isValidVpa, normaliseUtr, upiAmount, upiPayLink, type UpiLinkInput } fr
 export { csvCell, toCsv } from "./export/csv";
 export { DOCUMENT_EXTENSION, sniffDocument, type DocumentMime } from "./documents/sniff";
 export { describeAudit, type AuditEntry } from "./audit/describe";
+export { amenitySlots, dateRange, istInstant, istToday, type Slot } from "./amenities/slots";

@@ -79,6 +79,7 @@ There are **no clients yet**, so anything that only matters for a real society i
 - **Polls**: one vote per flat, secret ballot, results hidden until your flat votes (migration 0006).
 - **Expenses with a second approver and a resident Transparency page**: collected vs spent, spending by category, fund balance, complaint performance (0007).
 - **Offline cash / cheque / bank-transfer receipts with a second confirmer**, posted like UPI payments (0008).
+- **Amenity booking**: clubhouse/courts with slots, no double-booking guaranteed in the database, per-flat limit, committee cancel with notice (0010).
 - **Documents**: bylaws, minutes, audit reports; content-checked uploads, private storage, signed links (0009).
 - **Activity log** (plain-English audit trail), **setup checklist** for a new society, **CSV export** of flats with dues.
 - **AI photo reading is on** (Gemini, hedged across two models). The free key allows ~20 reads a day per model, so **turn on billing before real residents use it**.

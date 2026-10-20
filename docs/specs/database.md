@@ -126,6 +126,15 @@ documents       (id, society_id, title, category bylaws|minutes|audit|finance|no
 
 Committee (`notices.manage`) adds; every member reads; removal is a soft delete. Files are in the private `society-documents` bucket (no policies): the upload route decides the type from the file's first bytes, never its name, stores it with the service role, and members open it through a 60-second signed link after an RLS-checked lookup. The app caps uploads at 5 MB to stay under the host's request limit.
 
+### 2.3d Amenity booking (migration 0010)
+
+```
+amenities       (id, society_id, name, description, open_time, close_time, slot_minutes 30..240, advance_days, active)
+bookings        (id, society_id, amenity_id, unit_id, booked_by, starts_at, ends_at, status confirmed|cancelled, cancelled_at/by)
+```
+
+Bookings are written only by `book_amenity()`, which locks per amenity (advisory lock) and checks: member of that flat, amenity active, in the future and within `advance_days`, inside opening hours on a slot boundary (India time), no overlap with a confirmed booking, and at most 3 upcoming bookings per flat per amenity. `cancel_booking()` lets the booker, anyone in the flat, or the committee cancel a future booking; a committee cancellation notifies the booker. All members can see who holds which slot (flat only, not the person).
+
 ### 2.4 Billing and ledger
 
 ```

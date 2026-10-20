@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpenCheck,
+  CalendarDays,
   Building2,
   CreditCard,
   Home,
@@ -84,6 +85,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
     { href: "/notices", label: "Notices", icon: Megaphone },
     { href: "/polls", label: "Polls", icon: Vote },
     { href: "/documents", label: "Documents", icon: FolderOpen },
+    { href: "/amenities", label: "Amenities", icon: CalendarDays },
     { href: "/inbox", label: "Inbox", icon: Inbox, count: unread },
   ];
   const committeeItems: Item[] = committee
