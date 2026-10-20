@@ -46,7 +46,7 @@ There are **no clients yet**, so anything that only matters for a real society i
 | Society setup | Admin page to create a society; Excel import of flats **and opening balances**; invite QR/link; join request → committee approval | No self-serve society signup yet |
 | Roles | Resident, committee admin, treasurer | The full permission matrix comes later |
 | Complaints | Photo or text; category; assign to a staff member by name; status (open → assigned → in progress → resolved → closed); timeline; resident sees updates | Keyword-based categories. The existing Gemini AI sits behind a switch, **off until Google startup credits arrive**, so trials stay ₹0. Staff don't log in yet |
-| Notices | Committee posts notices; residents see them in the app; **"Share to WhatsApp group"** button | Polls and documents later |
+| Notices | Committee posts notices; residents see them in the app; **"Share to WhatsApp group"** button | Polls and documents were pulled forward (see below) |
 | Dues | Billing rule (fixed or per sq ft) + one-off charges; monthly invoice run; double-entry ledger; opening balances posted; invoice page with **UPI link + QR to the society's business UPI**; resident submits UTR (duplicate UTRs blocked); treasurer confirms; receipt page; defaulter list; collected-vs-outstanding summary | Bank-statement auto-matching and Razorpay later |
 | Notifications | In-app inbox + email | No paid channels at all, so a trial can't cost money |
 | Security | Row-level security on every table + isolation tests; security headers and CSP; Supabase's built-in login rate limits; photos resized and location data stripped; Privacy Policy, Terms and consent at signup | Upstash rate limits and Turnstile later |
@@ -74,14 +74,22 @@ There are **no clients yet**, so anything that only matters for a real society i
 - **Pitch deck:** [sales/committee-pitch.html](sales/committee-pitch.html)
 - **First sign-up checklist:** [runbooks/first-signup.md](runbooks/first-signup.md)
 
+## Pulled forward from later weeks (built, tested, live)
+
+- **Polls**: one vote per flat, secret ballot, results hidden until your flat votes (migration 0006).
+- **Expenses with a second approver and a resident Transparency page**: collected vs spent, spending by category, fund balance, complaint performance (0007).
+- **Offline cash / cheque / bank-transfer receipts with a second confirmer**, posted like UPI payments (0008).
+- **Documents**: bylaws, minutes, audit reports; content-checked uploads, private storage, signed links (0009).
+- **Activity log** (plain-English audit trail), **setup checklist** for a new society, **CSV export** of flats with dues.
+- **AI photo reading is on** (Gemini, hedged across two models). The free key allows ~20 reads a day per model, so **turn on billing before real residents use it**.
+- Light theme by default with an opt-in dark mode; desktop sidebar shell; branded 404 and error pages.
+
 ## Moved to weeks 2–4 (in order)
 
 1. **Week 2:**
    - WhatsApp login and free-window alerts (once Meta approves)
    - bank-statement matching
    - Telugu
-   - polls and documents
-   - offline cash/cheque entry with a second approver
    - Upstash rate limits + Turnstile
    - Android app on the Play Store ([ADR 0009](adr/0009-launch-channels-and-store-rules.md))
 2. **Week 3:**
