@@ -24,6 +24,43 @@ This covers most of the plan in `docs/board-review.md`. Start every cloud sessio
 
 Rotate the keys that were pasted in chat before putting any of them into a cloud environment (docs/improvement-ideas.md, A6).
 
+## Setting up the staging project (once, on the founder's machine)
+
+1. **Create the project.** In the Supabase dashboard, choose New project. Name it **`aangan-staging`** (the name must contain "staging"), pick region **Mumbai**, and use the free plan.
+2. **Create the staging env file** `apps/web/.env.staging` with two lines (it is git-ignored, like every `.env*` file):
+   ```
+   SUPABASE_ACCESS_TOKEN=<your Supabase personal access token>
+   PLATFORM_ADMIN_EMAILS=<your email>
+   ```
+3. **Build the schema and the demo society** from the repo root:
+   ```bash
+   AANGAN_ENV_FILE=apps/web/.env.staging node scripts/setup-supabase.mjs
+   AANGAN_ENV_FILE=apps/web/.env.staging node scripts/seed-demo.mjs
+   ```
+   - The setup step writes the staging URL and keys into `.env.staging`.
+   - It refuses to touch any project whose name doesn't contain "staging", so production (and `.env.local`) can't be changed by mistake.
+   - Run the same setup command again whenever a new migration is added.
+4. **Copy these values from `apps/web/.env.staging` into the cloud environment's variables** (Claude Code on the web: the environment's settings → Environment variables):
+
+   | Variable | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | from `.env.staging` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from `.env.staging` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | from `.env.staging` (staging only, never production's) |
+   | `PLATFORM_ADMIN_EMAILS` | your email (demo logins are its `+president` / `+treasurer` / `+resident` aliases) |
+   | `MOCK_AI` | `true` |
+
+   **Leave these out of the cloud environment:**
+   - `SUPABASE_ACCESS_TOKEN`: it controls every project on your account, including production.
+   - Every production key.
+   - `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY` and `DATABASE_URL`.
+
+   Optional:
+   - `GEMINI_API_KEY`, as a separate key (free tier) for real AI tests.
+   - `TOKENROUTER_API_KEY`.
+
+With these, a cloud session can run the app and `npm run test:journeys -w @aangan/web` against staging.
+
 ## How to work so nothing breaks
 1. **Work on a branch and open a PR.** Don't push to `main` from a cloud session. Every production deploy costs 15 of the 300 monthly Netlify credits; merge in batches.
 2. **CI must be green** before merge: lint, typecheck, test, build, gitleaks.

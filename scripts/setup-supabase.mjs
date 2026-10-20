@@ -56,6 +56,11 @@ if (!project) {
   for (const p of projects) console.error(`  ${p.id}  ${p.name}`);
   process.exit(1);
 }
+// Pointed at a staging env file (AANGAN_ENV_FILE), only ever touch a project whose name says staging.
+if (process.env.AANGAN_ENV_FILE && !/staging/i.test(project.name)) {
+  console.error(`Refusing: ${ENV_FILE} is a staging file but "${project.name}" isn't a staging project. Name it e.g. aangan-staging.`);
+  process.exit(1);
+}
 const ref = project.id;
 console.log(`✓ Project: ${project.name} (${ref}, ${project.region})${project.status === "ACTIVE_HEALTHY" ? "" : `  status: ${project.status}`}`);
 

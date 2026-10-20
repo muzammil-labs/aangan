@@ -1,10 +1,12 @@
 // Tiny helpers to read and update apps/web/.env.local without touching other lines or comments.
 import { existsSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const ENV_FILE = join(ROOT, "apps", "web", ".env.local");
+// AANGAN_ENV_FILE points the scripts at another env file (e.g. apps/web/.env.staging for the staging project),
+// so setting up staging can never overwrite the production keys in .env.local.
+export const ENV_FILE = process.env.AANGAN_ENV_FILE ? resolve(ROOT, process.env.AANGAN_ENV_FILE) : join(ROOT, "apps", "web", ".env.local");
 const TEMPLATE = join(ROOT, ".env.example");
 
 export function ensureEnvFile() {
