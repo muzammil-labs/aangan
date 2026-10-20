@@ -65,6 +65,24 @@ begin
     end loop;
   end if;
 
+  -- Money invariants: what an invoice says is paid must equal the payments allocated to it, and every payment
+  -- must be fully accounted for (allocated to invoices, or held as advance).
+  select count(*) into bad from (
+    select i.id from public.invoices i
+     where i.paid_paise <> coalesce((select sum(a.amount_paise) from public.payment_allocations a where a.invoice_id = i.id), 0)
+  ) x;
+  if bad > 0 then
+    raise exception 'restore check: % invoices have a paid amount that differs from their payment allocations', bad;
+  end if;
+
+  select count(*) into bad from (
+    select p.id from public.payments p
+     where p.amount_paise <> p.advance_paise + coalesce((select sum(a.amount_paise) from public.payment_allocations a where a.payment_id = p.id), 0)
+  ) x;
+  if bad > 0 then
+    raise exception 'restore check: % payments are not fully allocated or held as advance', bad;
+  end if;
+
   raise notice 'restore check passed';
 end
 $$;

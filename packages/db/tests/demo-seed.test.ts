@@ -71,6 +71,17 @@ describe("demo society seed", () => {
     await expect(db.exec(verifySql)).resolves.toBeDefined();
   });
 
+  it("the restore check catches an invoice whose paid amount disagrees with its payments", async () => {
+    const inv = (await db.query<{ id: string }>("select id from public.invoices where society_id = $1 and status = 'paid' limit 1", [soc])).rows[0]!;
+    await db.query("update public.invoices set paid_paise = paid_paise - 100 where id = $1", [inv.id]);
+    try {
+      await expect(db.exec(verifySql)).rejects.toThrow(/differs from their payment allocations/);
+    } finally {
+      await db.query("update public.invoices set paid_paise = paid_paise + 100 where id = $1", [inv.id]);
+    }
+    await expect(db.exec(verifySql)).resolves.toBeDefined();
+  });
+
   it("is visible to its members only through RLS", async () => {
     const seen = await as(db, RES, () => db.query("select id from public.societies"));
     expect(seen.rows).toEqual([{ id: soc }]);

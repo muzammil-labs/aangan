@@ -9,7 +9,7 @@ Aangan's free tier has no provider backups, so a GitHub Actions job backs up the
 1. **Counts** the rows of every table (`packages/db/backup/counts.sql`).
 2. **Dumps** the data of the `public` and `app` schemas, a schema-only copy for reference, and `auth.users` (id and email only) with `pg_dump`/`psql` from the `postgres:17` image.
 3. **Encrypts** everything into one `aangan-<date>.tar.gz.gpg` file (AES-256, your passphrase) and uploads it as an artifact kept for 30 days. The plain files are deleted.
-4. **Restore test:** decrypts that file and rebuilds the database in a throwaway Postgres: Supabase shim → every migration → `prepare-restore.sql` (empties the tables) → `auth.users` → `pg_restore --data-only` → `verify-restore.sql`. The job fails if a ledger doesn't balance, a row lost its parent, or a table that had rows came back empty.
+4. **Restore test:** decrypts that file and rebuilds the database in a throwaway Postgres: Supabase shim → every migration → `prepare-restore.sql` (empties the tables) → `auth.users` → `pg_restore --data-only` → `verify-restore.sql`. The job fails if a ledger doesn't balance, an invoice's paid amount differs from the payments allocated to it, a payment isn't fully allocated or held as advance, a row lost its parent, or a table that had rows came back empty. So every night also proves the society books are internally consistent.
 
 Until the two secrets below exist the job just prints a notice and passes. A failed scheduled run emails you (GitHub notifies whoever last edited the schedule).
 
