@@ -38,15 +38,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${jakarta.variable} ${dmSerif.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Light is the default; apply a saved "dark" choice (user menu) before first paint. */}
+      <body className="font-sans antialiased">
+        {/* Light is the default; apply a saved "dark" choice (user menu) before first paint. Kept in the body, not an
+            explicit <head>, so a host that injects a comment into <head> can't break hydration. */}
         <script
           dangerouslySetInnerHTML={{
             __html: "try{if(localStorage.getItem('aangan-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}",
           }}
         />
-      </head>
-      <body className="font-sans antialiased">{children}</body>
+        {children}
+      </body>
     </html>
   )
 }
