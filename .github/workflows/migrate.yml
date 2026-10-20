@@ -54,18 +54,28 @@ jobs:
           pg() { docker run --rm --network host -e DATABASE_URL -v "$PWD:/work" -w /work "$PG_IMAGE" psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 
           # Supabase's "Direct connection" string (db.<ref>.supabase.co) is IPv6-only and GitHub's runners have no IPv6,
-          # so use the same credentials through the session pooler (Mumbai, where Aangan's projects live).
+          # so use the same credentials through the session pooler. The pooler host depends on the project's region;
+          # a pooler in the wrong region answers "Tenant or user not found", so try Mumbai first, then the rest.
           if [[ "$DATABASE_URL" =~ ^postgres(ql)?://[^:/@]+:(.+)@db\.([a-z0-9]+)\.supabase\.co(:5432)?/([^?]+) ]]; then
             pass="${BASH_REMATCH[2]}"; ref="${BASH_REMATCH[3]}"; db="${BASH_REMATCH[5]}"
             echo "::add-mask::$pass"
             DATABASE_URL=""
-            for host in aws-0-ap-south-1 aws-1-ap-south-1; do
-              export DATABASE_URL="postgresql://postgres.$ref:$pass@$host.pooler.supabase.com:5432/$db"
-              if pg -c "select 1" >/dev/null 2>&1; then echo "Using the session pooler ($host); the direct connection is IPv6-only."; break; fi
-              DATABASE_URL=""
+            for region in ap-south-1 ap-southeast-1 ap-southeast-2 ap-northeast-1 ap-northeast-2 us-east-1 us-east-2 us-west-1 us-west-2 \
+                          eu-west-1 eu-west-2 eu-west-3 eu-central-1 eu-central-2 eu-north-1 ca-central-1 sa-east-1; do
+              for n in 0 1; do
+                host="aws-$n-$region.pooler.supabase.com"
+                export DATABASE_URL="postgresql://postgres.$ref:$pass@$host:5432/$db"
+                if err="$(pg -c "select 1" 2>&1 >/dev/null)"; then echo "Using the session pooler $host (the direct connection is IPv6-only)."; break 2; fi
+                DATABASE_URL=""
+                if grep -qi "password authentication failed" <<<"$err"; then
+                  echo "::error::$host found the project but rejected the password in $SECRET_NAME. Reset it (Supabase → Project Settings → Database) and update the secret."
+                  exit 1
+                fi
+                grep -qi "tenant or user not found" <<<"$err" || echo "  $host: $(head -1 <<<"$err")"
+              done
             done
             if [ -z "$DATABASE_URL" ]; then
-              echo "::error::Couldn't reach $ref through the session pooler. Put the Session pooler URI (Supabase → Connect) in $SECRET_NAME."
+              echo "::error::No Supabase session pooler accepted project $ref. Put the Session pooler URI (Supabase → Connect) in $SECRET_NAME."
               exit 1
             fi
           fi
