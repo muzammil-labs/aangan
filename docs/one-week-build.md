@@ -83,6 +83,10 @@ There are **no clients yet**, so anything that only matters for a real society i
 - **"Me too" complaints**: while a resident describes a common-area problem, matching open complaints appear; one tap adds their flat instead of a duplicate, and the committee sees how many flats are affected (0014).
 - **Complaint escalation**: every 15 minutes (pg_cron on Supabase) open complaints past their fix-by time alert the committee, tell the resident, and show on the timeline, once each (0012).
 - **Your data and account (DPDP)**: residents correct their details, download everything Aangan holds about them, and delete their account; personal data goes, the society's records stay without a name (0013). Public `/account/delete` page for the Play listing.
+- **Ask Aangan (AI helpdesk)**: residents ask routine questions on Home ("when is maintenance due?", "clubhouse timings?", "which of my complaints are late?") and get answers only from their own society's facts, read with their own permissions, plus a one-tap next step. Declines what it doesn't know and ignores prompt injection; about 1 to 4 s. Idea from Condo Control's AI resident helpdesk.
+- **AI notice drafts with Telugu**: the committee jots rough notes and gets a clear notice, optionally with a Telugu version below, to edit before posting.
+- **AI fair use**: a per-person daily allowance on every AI feature, so one person can't use up the society's AI (0016).
+- **"Me too" updates and poll quorum** (0015): residents who pressed "Me too" hear when the complaint moves; polls can require a share of flats to vote (Loomio-style quorum).
 - **AI photo reading tested**: 14/14 correct on a set of society photos (including 4 that show no problem), about 2 s, with two fast models hedged.
 - **Bank-statement matching**: the treasurer uploads the bank's CSV, Aangan finds each resident's UTR in it, and confirms all exact matches in one click (amount differences and missing UTRs stay in the manual queue). The file is read once and never stored.
 - **Amenity booking**: clubhouse/courts with slots, no double-booking guaranteed in the database, per-flat limit, committee cancel with notice (0010).
