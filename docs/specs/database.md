@@ -91,9 +91,11 @@ notices         (id, society_id, title, body, audience jsonb, pinned boolean, em
                  created_by, published_at, expires_at, deleted_at)
 notice_reads    (notice_id, profile_id, read_at)                      pk (notice_id, profile_id)
 polls           (id, society_id, question, details, options text[2..8], closes_at, closed_at, created_by, created_at)   -- migration 0006
-poll_votes      (poll_id, unit_id, society_id, option_index, voted_by, voted_at)   pk (poll_id, unit_id): one vote per flat, no changes
-                 -- Secret ballot: members can read only their own flats' rows; counts come from poll_results(), which hides them
-                 -- until the caller's flat has voted or the poll is closed. Votes are written only by cast_vote(); close_poll() ends a poll.
+poll_votes      (poll_id, unit_id, society_id, option_index, voted_at)   pk (poll_id, unit_id): one vote per flat, no changes
+                 -- Secret ballot by schema (migration 0011): the voter is not stored, and members can read only
+                 -- (poll_id, unit_id, society_id, voted_at) of their own flats, never option_index. Counts come only from
+                 -- poll_results(), hidden from everyone (committee included) until the caller's flat has voted or the poll closed.
+                 -- Votes are written only by cast_vote(); close_poll() ends a poll.
 documents       (id, society_id, title, r2_key, mime, bytes, visible_to role_code[], uploaded_by, deleted_at)
 ```
 
@@ -410,3 +412,7 @@ The ₹0 trial depends on all of these, not just the 500 MB database. Figures ar
 | Gemini via Google for Startups | Start tier about $2,000 for unfunded startups **[VERIFY]** | AI helpdesk | Rules-based categorisation for trials when credits run out |
 
 A weekly script ([operations.md §6](operations.md)) reads these usages and alerts at 80%.
+
+### Hardening (migration 0011)
+
+Column-level update grants on `documents` (title, category, deleted_at) and `amenities` (descriptive columns only); document paths must start with the society's id; `cancel_booking` requires an active membership; dates on expenses and offline payments, and poll option text, are validated by check constraints. Source: the security review of migrations 0006 to 0010.

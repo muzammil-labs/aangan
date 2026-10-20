@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { appHost } from "@aangan/config";
 import { DOCUMENT_EXTENSION, sniffDocument } from "@aangan/core";
 import { DOCUMENT_KEYS, MAX_DOCUMENT_BYTES } from "@/lib/documents";
 import { requireSociety } from "@/lib/society";
@@ -13,6 +14,22 @@ const fail = (error: string, status = 400) => Response.json({ ok: false, error }
 export async function POST(request: Request) {
   const { supabase, user, society, can } = await requireSociety();
   if (!society || !can("notices.manage")) return fail("Only the committee can add documents.", 403);
+
+  // Route handlers don't get the origin check server actions have; the session cookie is SameSite=Lax, and this closes the rest.
+  const origin = request.headers.get("origin");
+  if (origin) {
+    // Behind a CDN the Host header can differ from the public address, so also accept the forwarded host and APP_URL's host.
+    const allowed = [request.headers.get("host"), request.headers.get("x-forwarded-host"), new URL(request.url).host, appHost()];
+    let host = "";
+    try {
+      host = new URL(origin).host;
+    } catch {
+      /* malformed Origin: treated as a mismatch below */
+    }
+    if (!allowed.includes(host)) return fail("That request came from another site.", 403);
+  }
+  // Refuse an oversized body from its declared length, before it is read into memory.
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_DOCUMENT_BYTES + 512 * 1024) return fail("That file is over 5 MB. Compress it and try again.", 413);
 
   let form: FormData;
   try {

@@ -83,27 +83,34 @@ describe("voting", () => {
   it("residents can't write votes directly", async () => {
     const poll = await post();
     await expect(
-      rows(ids.resA, "insert into public.poll_votes (poll_id, unit_id, society_id, option_index, voted_by) values ($1, $2, $3, 0, $4)",
-        [poll, ids.unitA101, ids.societyA, ids.resA]),
+      rows(ids.resA, "insert into public.poll_votes (poll_id, unit_id, society_id, option_index) values ($1, $2, $3, 0)",
+        [poll, ids.unitA101, ids.societyA]),
     ).rejects.toThrow(/permission denied/);
   });
 });
 
 describe("secret ballot and results", () => {
-  it("nobody can read how another flat voted, not even the committee", async () => {
+  it("nobody can read what another flat chose, and nobody can read their own choice either", async () => {
     const poll = await post();
     await vote(ids.resA, poll, ids.unitA101, 2);
-    expect(await rows(ids.presA, "select * from public.poll_votes")).toEqual([]);
-    expect(await rows(ids.treasA, "select * from public.poll_votes")).toEqual([]);
-    expect(await rows(ids.resB, "select * from public.poll_votes")).toEqual([]);
-    expect(await rows(ids.resA, "select option_index from public.poll_votes")).toEqual([{ option_index: 2 }]);
+    // Only "which of my flats have voted" is readable; the chosen option isn't, for anyone.
+    expect(await rows(ids.resA, "select poll_id, unit_id from public.poll_votes")).toHaveLength(1);
+    expect(await rows(ids.presA, "select poll_id, unit_id from public.poll_votes")).toEqual([]);
+    expect(await rows(ids.resB, "select poll_id from public.poll_votes")).toEqual([]);
+    await expect(rows(ids.resA, "select option_index from public.poll_votes")).rejects.toThrow(/permission denied/);
+    await expect(rows(ids.presA, "select * from public.poll_votes")).rejects.toThrow(/permission denied/);
   });
 
-  it("counts stay hidden from a member until their flat has voted; committee always sees them", async () => {
+  it("the schema doesn't record who cast a vote", async () => {
+    const cols = await db.query<{ column_name: string }>("select column_name from information_schema.columns where table_schema = 'public' and table_name = 'poll_votes'");
+    expect(cols.rows.map((r) => r.column_name)).not.toContain("voted_by");
+  });
+
+  it("counts stay hidden from every member, committee included, until their own flat has voted", async () => {
     const poll = await post();
     await vote(ids.presA, poll, ids.unitA102, 0);
-    const before = await results(ids.resA, poll);
-    expect(before).toMatchObject({ closed: false, voted: false, flats_total: 2, flats_voted: 1, counts: null });
+    expect(await results(ids.treasA, poll)).toMatchObject({ closed: false, voted: false, flats_total: 2, flats_voted: 1, counts: null });
+    expect(await results(ids.resA, poll)).toMatchObject({ voted: false, counts: null });
     await vote(ids.resA, poll, ids.unitA101, 1);
     expect((await results(ids.resA, poll)).counts).toEqual([1, 1, 0]);
     expect((await results(ids.presA, poll)).counts).toEqual([1, 1, 0]);
@@ -115,7 +122,15 @@ describe("secret ballot and results", () => {
     await expect(rows(ids.resA, "select public.close_poll($1)", [poll])).rejects.toThrow(/not_allowed/);
     await rows(ids.presA, "select public.close_poll($1)", [poll]);
     expect(await results(ids.resA, poll)).toMatchObject({ closed: true, counts: [1, 0, 0] });
+    expect(await results(ids.treasA, poll)).toMatchObject({ closed: true, counts: [1, 0, 0] });
     await expect(results(ids.resB, poll)).rejects.toThrow(/not_allowed/);
     await expect(results(ids.outsider, poll)).rejects.toThrow(/not_allowed/);
+  });
+
+  it("blank or oversized choices are refused by the database", async () => {
+    const insert = (options: string) =>
+      rows(ids.presA, `insert into public.polls (society_id, question, options, closes_at, created_by) values ($1, 'A fair question', ${options}, $2, $3)`, [ids.societyA, tomorrow(), ids.presA]);
+    await expect(insert("array['Yes', '  ']")).rejects.toThrow(/check constraint/);
+    await expect(insert("array['Yes', repeat('x', 101)]")).rejects.toThrow(/check constraint/);
   });
 });
