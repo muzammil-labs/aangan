@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { parseRupeesToPaise } from "@aangan/core";
+import { redirect } from "next/navigation";
+import { flatLabel, matchSubmissions, parseRupeesToPaise, parseStatement } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
 import { emailProfiles } from "@/lib/notify";
 
@@ -90,4 +91,75 @@ export async function decideOfflinePayment(formData: FormData) {
   if (error) console.error("[decideOfflinePayment]", error.message);
   revalidatePath("/committee/payments");
   revalidatePath("/committee");
+}
+
+export type StatementRow = {
+  id: string;
+  flat: string;
+  person: string;
+  utr: string;
+  amountPaise: number;
+  status: "match" | "amount_differs" | "not_found";
+  statementAmountPaise?: number;
+};
+export type StatementState = { message?: string; rows?: StatementRow[]; credits?: number };
+
+const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
+
+/** Reads the bank statement a treasurer uploads and matches it to the pending UPI payments. Nothing is confirmed here. */
+export async function matchStatement(_prev: StatementState, formData: FormData): Promise<StatementState> {
+  const { supabase, society, can } = await requireCommittee();
+  if (!can("payments.confirm")) return { message: "Only the treasurer can confirm payments." };
+
+  const file = formData.get("statement");
+  if (!(file instanceof File) || file.size === 0) return { message: "Choose your bank statement (a CSV file)." };
+  if (file.size > MAX_STATEMENT_BYTES) return { message: "That file is over 2 MB. Download a shorter date range from your bank and try again." };
+
+  const parsed = parseStatement(await file.text());
+  if (!parsed.ok) return { message: parsed.error };
+
+  const { data } = await supabase
+    .from("utr_submissions")
+    .select("id, utr, amount_paise, unit:units(number, block:blocks(name)), person:profiles!utr_submissions_submitted_by_fkey(full_name)")
+    .eq("society_id", society.id)
+    .eq("status", "submitted")
+    .order("created_at")
+    .limit(300);
+  const pending = (data ?? []) as unknown as { id: string; utr: string; amount_paise: number; unit: { number: string; block: { name: string } | null } | null; person: { full_name: string } | null }[];
+  if (pending.length === 0) return { message: "No UPI payments are waiting to be confirmed.", credits: parsed.entries.length };
+
+  const matches = matchSubmissions(parsed.entries, pending.map((p) => ({ id: p.id, utr: p.utr, amountPaise: Number(p.amount_paise) })));
+  const byId = new Map(pending.map((p) => [p.id, p]));
+  const rows: StatementRow[] = matches.map((m) => {
+    const p = byId.get(m.submissionId)!;
+    return {
+      id: p.id,
+      flat: p.unit ? flatLabel(p.unit) : "—",
+      person: p.person?.full_name ?? "Resident",
+      utr: p.utr,
+      amountPaise: Number(p.amount_paise),
+      status: m.status,
+      statementAmountPaise: m.statementAmountPaise,
+    };
+  });
+  return { rows, credits: parsed.entries.length };
+}
+
+/** Confirms the ticked, matched payments one by one through the same database function as a manual confirmation. */
+export async function confirmMatched(formData: FormData) {
+  const { supabase, can } = await requireCommittee();
+  if (!can("payments.confirm")) redirect("/committee/payments");
+  const ids = formData.getAll("id").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200);
+  let confirmed = 0;
+  for (const id of ids) {
+    const { data: sub } = await supabase.from("utr_submissions").select("submitted_by").eq("id", id).maybeSingle();
+    const { data, error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: null, p_note: "Matched with the bank statement" });
+    if (!error) {
+      confirmed++;
+      if (sub) await emailProfiles([sub.submitted_by as string], "Payment received", "Your society has confirmed your payment. Your receipt is in Aangan.", `/dues/receipts/${data}`);
+    }
+  }
+  revalidatePath("/committee/payments");
+  revalidatePath("/committee");
+  redirect(`/committee/payments?confirmed=${confirmed}&of=${ids.length}`);
 }

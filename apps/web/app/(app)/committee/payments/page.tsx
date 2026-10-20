@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatRupees, flatLabel } from "@aangan/core";
-import { Input } from "@aangan/ui";
+import { Alert, Input } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { EmptyRow, SectionCard } from "@/components/app/dashboard";
 import { PageHeader } from "@/components/app/page-header";
@@ -10,6 +10,7 @@ import { requireCommittee } from "@/lib/committee";
 import { dateLabel } from "@/lib/money";
 import { confirmPayment, decideOfflinePayment, rejectPayment } from "./actions";
 import { OfflineForm } from "./offline-form";
+import { StatementForm } from "./statement-form";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -28,7 +29,8 @@ type Recent = { id: string; receipt_number: string; amount_paise: number; receiv
 
 const METHOD = { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer", upi: "UPI" } as Record<string, string>;
 
-export default async function PaymentsPage() {
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string }> }) {
+  const { confirmed, of } = await searchParams;
   const { supabase, user, society, can } = await requireCommittee();
   const confirmer = can("payments.confirm");
   const canRecord = confirmer || can("billing.manage");
@@ -62,6 +64,12 @@ export default async function PaymentsPage() {
       <PageHeader title="Payments" description="Check each UPI payment against the bank statement, record cash and cheques, and confirm." />
       <CommitteeTabs />
 
+      {confirmed !== undefined && (
+        <Alert variant={Number(confirmed) > 0 ? "success" : "warning"}>
+          {Number(confirmed)} of {Number(of ?? confirmed)} payments confirmed from your bank statement. Receipts were issued and residents were told.
+        </Alert>
+      )}
+      {confirmer && subs.length > 0 && <StatementForm />}
       {canRecord && <OfflineForm units={units} today={today} />}
 
       <SectionCard title={`UPI payments waiting to be confirmed (${subs.length})`}>

@@ -79,6 +79,7 @@ There are **no clients yet**, so anything that only matters for a real society i
 - **Polls**: one vote per flat, secret ballot, results hidden until your flat votes (migration 0006).
 - **Expenses with a second approver and a resident Transparency page**: collected vs spent, spending by category, fund balance, complaint performance (0007).
 - **Offline cash / cheque / bank-transfer receipts with a second confirmer**, posted like UPI payments (0008).
+- **Bank-statement matching**: the treasurer uploads the bank's CSV, Aangan finds each resident's UTR in it, and confirms all exact matches in one click (amount differences and missing UTRs stay in the manual queue). The file is read once and never stored.
 - **Amenity booking**: clubhouse/courts with slots, no double-booking guaranteed in the database, per-flat limit, committee cancel with notice (0010).
 - **Documents**: bylaws, minutes, audit reports; content-checked uploads, private storage, signed links (0009).
 - **Activity log** (plain-English audit trail), **setup checklist** for a new society, **CSV export** of flats with dues.
@@ -89,7 +90,6 @@ There are **no clients yet**, so anything that only matters for a real society i
 
 1. **Week 2:**
    - WhatsApp login and free-window alerts (once Meta approves)
-   - bank-statement matching
    - Telugu
    - Upstash rate limits + Turnstile
    - Android app on the Play Store ([ADR 0009](adr/0009-launch-channels-and-store-rules.md))

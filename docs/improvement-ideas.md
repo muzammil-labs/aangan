@@ -17,7 +17,7 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 
 ## B. Product ideas, in the order I would build them
 
-1. **Bank-statement matching**: upload the society's bank CSV; Aangan matches UTRs to resident submissions and offers one-tap confirmation. The biggest time-saver for treasurers, and the thing residents' payment trust depends on.
+1. ~~Bank-statement matching~~ **Built** (Committee, Payments). Next step on this theme: remember each bank's column layout, and auto-suggest the match as soon as a resident submits.
 2. **Automatic reminders and escalation**: scheduled WhatsApp/email reminders before and after the due date, and an alert to the president when a complaint breaches its deadline. Needs email (A3) first.
 3. **Telugu (and Hindi) interface**: the largest adoption lever for older residents and staff in Hyderabad. The text is already centralised enough to translate page by page.
 4. **Monthly report PDF** for the committee and notice board: collected, spent, pending, complaints closed. The data already exists on the transparency page.
