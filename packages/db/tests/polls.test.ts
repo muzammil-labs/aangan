@@ -134,3 +134,23 @@ describe("secret ballot and results", () => {
     await expect(insert("array['Yes', repeat('x', 101)]")).rejects.toThrow(/check constraint/);
   });
 });
+
+describe("quorum", () => {
+  it("reports whether enough flats have voted", async () => {
+    const [p] = await rows<{ id: string }>(ids.presA,
+      `insert into public.polls (society_id, question, options, closes_at, created_by, quorum_percent)
+       values ($1, 'Approve the 2026-27 budget?', array['Yes', 'No'], $2, $3, 60) returning id`, [ids.societyA, tomorrow(), ids.presA]);
+    await vote(ids.presA, p.id, ids.unitA102, 0);
+    expect(await results(ids.presA, p.id)).toMatchObject({ quorum_percent: 60, quorum_met: false }); // 1 of 2 flats = 50%
+    await vote(ids.resA, p.id, ids.unitA101, 1);
+    expect(await results(ids.presA, p.id)).toMatchObject({ quorum_met: true });
+  });
+
+  it("is absent for polls without a quorum, and must be between 1 and 100", async () => {
+    const poll = await post();
+    expect(await results(ids.presA, poll)).toMatchObject({ quorum_percent: null, quorum_met: null });
+    await expect(rows(ids.presA, "insert into public.polls (society_id, question, options, closes_at, created_by, quorum_percent) values ($1, 'A fair question', array['Yes','No'], $2, $3, 150)",
+      [ids.societyA, tomorrow(), ids.presA])).rejects.toThrow(/check constraint/);
+  });
+});
+

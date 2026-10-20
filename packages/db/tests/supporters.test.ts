@@ -47,4 +47,15 @@ describe("support_ticket", () => {
     await expect(as(db, ids.presA, () => db.query(
       "insert into public.ticket_supporters (ticket_id, profile_id, society_id) values ($1, $2, $3)", [common, ids.presA, ids.societyA]))).rejects.toThrow(/permission denied/);
   });
+
+  it("supporters are told when the committee acts on the complaint, but not about their own actions", async () => {
+    await support(ids.treasA, common);
+    await as(db, ids.presA, () => db.query("select public.update_ticket($1, 'in_progress', null, 'Technician on the way')", [common]));
+    const got = await db.query<{ title: string; body: string }>("select title, body from public.inbox_items where profile_id = $1 and kind = 'ticket_supported_update'", [ids.treasA]);
+    expect(got.rows).toHaveLength(1);
+    expect(got.rows[0]!.title).toMatch(/you joined: work started/);
+    expect(got.rows[0]!.body).toBe("Technician on the way");
+    // The president acted, so the president (not a supporter anyway) gets nothing from the trigger.
+    expect(await count(db, "select 1 from public.inbox_items where profile_id = $1 and kind = 'ticket_supported_update'", [ids.presA])).toBe(0);
+  });
 });

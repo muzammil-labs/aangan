@@ -32,6 +32,7 @@ export function PollForm() {
           <Label htmlFor="options">Choices (one per line, 2 to 8)</Label>
           <Textarea id="options" name="options" required rows={4} placeholder={"Yes\nNo\nNext year"} />
         </div>
+        <div className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="days">Open for</Label>
           <select id="days" name="days" defaultValue="7" className="h-11 w-full rounded-lg border bg-card px-3 text-sm">
@@ -41,6 +42,18 @@ export function PollForm() {
             <option value="14">14 days</option>
             <option value="30">30 days</option>
           </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="quorum">Quorum</Label>
+          <select id="quorum" name="quorum" defaultValue="0" className="h-11 w-full rounded-lg border bg-card px-3 text-sm">
+            <option value="0">None</option>
+            <option value="25">25% of flats</option>
+            <option value="33">33% of flats</option>
+            <option value="50">50% of flats</option>
+            <option value="66">66% of flats</option>
+            <option value="75">75% of flats</option>
+          </select>
+        </div>
         </div>
       </div>
       <Button type="submit" disabled={pending}>{pending ? "Starting…" : "Start poll"}</Button>

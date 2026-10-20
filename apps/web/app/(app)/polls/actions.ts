@@ -18,6 +18,7 @@ export async function createPoll(_prev: PollState, formData: FormData): Promise<
     .map((o) => o.trim())
     .filter(Boolean);
   const days = Number(formData.get("days"));
+  const quorum = Number(formData.get("quorum") ?? 0);
 
   if (question.length < 5 || question.length > 200) return { message: "Write the question (5–200 characters)." };
   if (details.length > 1000) return { message: "Keep the details under 1,000 characters." };
@@ -25,6 +26,7 @@ export async function createPoll(_prev: PollState, formData: FormData): Promise<
   if (options.some((o) => o.length > 100)) return { message: "Keep each choice under 100 characters." };
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return { message: "Each choice should be different." };
   if (![1, 3, 7, 14, 30].includes(days)) return { message: "Choose how long the poll stays open." };
+  if (!(quorum === 0 || (Number.isInteger(quorum) && quorum >= 1 && quorum <= 100))) return { message: "Choose a quorum between 1% and 100%, or none." };
 
   const { error } = await supabase.from("polls").insert({
     society_id: society.id,
@@ -32,6 +34,7 @@ export async function createPoll(_prev: PollState, formData: FormData): Promise<
     details: details || null,
     options,
     closes_at: new Date(Date.now() + days * DAY).toISOString(),
+    quorum_percent: quorum || null,
     created_by: user.id,
   });
   if (error) return { message: "Couldn't start the poll. Try again." };

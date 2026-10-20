@@ -14,7 +14,7 @@ import { VoteForm } from "./vote-form";
 export const metadata: Metadata = { title: "Polls" };
 
 type Poll = { id: string; question: string; details: string | null; options: string[]; closes_at: string; closed_at: string | null; created_at: string };
-type Results = { closed: boolean; voted: boolean; flats_total: number; flats_voted: number; counts: number[] | null };
+type Results = { closed: boolean; voted: boolean; flats_total: number; flats_voted: number; counts: number[] | null; quorum_percent: number | null; quorum_met: boolean | null };
 type MyUnit = { unit_id: string; unit: { number: string; block: { name: string } | null } };
 
 const dateTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
@@ -81,6 +81,11 @@ export default async function PollsPage() {
                   {r ? ` · ${r.flats_voted} of ${r.flats_total} flats voted` : ""}
                 </p>
                 {r && <div className="mt-2 max-w-xs"><Progress value={turnout} label={`${turnout}% of flats have voted`} /></div>}
+                {r?.quorum_percent && (
+                  <p className={`mt-2 text-xs font-medium ${r.quorum_met ? "text-brand-strong" : closed ? "text-destructive" : "text-muted-foreground"}`}>
+                    Quorum {r.quorum_percent}% of flats: {r.quorum_met ? "reached" : closed ? "not reached, so the result doesn't count" : "not reached yet"}
+                  </p>
+                )}
 
                 {todo.length > 0 && (
                   <div className="mt-5 space-y-6">
