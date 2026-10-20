@@ -53,6 +53,23 @@ jobs:
           echo "Target: $TARGET"
           pg() { docker run --rm --network host -e DATABASE_URL -v "$PWD:/work" -w /work "$PG_IMAGE" psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 
+          # Supabase's "Direct connection" string (db.<ref>.supabase.co) is IPv6-only and GitHub's runners have no IPv6,
+          # so use the same credentials through the session pooler (Mumbai, where Aangan's projects live).
+          if [[ "$DATABASE_URL" =~ ^postgres(ql)?://[^:/@]+:(.+)@db\.([a-z0-9]+)\.supabase\.co(:5432)?/([^?]+) ]]; then
+            pass="${BASH_REMATCH[2]}"; ref="${BASH_REMATCH[3]}"; db="${BASH_REMATCH[5]}"
+            echo "::add-mask::$pass"
+            DATABASE_URL=""
+            for host in aws-0-ap-south-1 aws-1-ap-south-1; do
+              export DATABASE_URL="postgresql://postgres.$ref:$pass@$host.pooler.supabase.com:5432/$db"
+              if pg -c "select 1" >/dev/null 2>&1; then echo "Using the session pooler ($host); the direct connection is IPv6-only."; break; fi
+              DATABASE_URL=""
+            done
+            if [ -z "$DATABASE_URL" ]; then
+              echo "::error::Couldn't reach $ref through the session pooler. Put the Session pooler URI (Supabase → Connect) in $SECRET_NAME."
+              exit 1
+            fi
+          fi
+
           pg -c "create schema if not exists app; create table if not exists app.schema_migrations (name text primary key, applied_at timestamptz not null default now());"
           applied="$(pg -At -c "select name from app.schema_migrations")"
           pending=()
