@@ -6,6 +6,7 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 
 | # | What | Why it matters | How long |
 |---|---|---|---|
+| 0 | **Netlify deploys are paused until about 19 Nov** (free plan: 300 credits a month, 15 per production deploy, all used) | The live site is frozen on the build of 20 Oct 07:19. New code (amenity booking, security hardening, activity log polish, upload checks) is committed and tested but not live. The database is already updated and works with the old site. Options: wait for the reset; upgrade the Netlify team (Usage & billing, Upgrade); or move hosting. After either, press **Trigger deploy** once. `netlify.toml` now skips docs/tests/migration-only commits to save credits. | 5 min to upgrade |
 | 1 | **Turn on billing for the Gemini API key** (Google AI Studio → Billing) | The free key allows about 20 photo reads a day per model, so AI photo reading stops after a handful of complaints. A read costs a fraction of a rupee. | 5 min |
 | 2 | **Supabase: move off the free plan before launch** | Free projects **pause after about a week of inactivity** (the whole app goes down) and have no point-in-time backup. Nightly backups already run to GitHub, but a paused project is an outage. | 5 min |
 | 3 | **Domain + Resend (email sender)** | Supabase's built-in email is limited to a few messages per hour, and the login email is plain. With a domain, 6-digit login codes and branded email become possible. See `docs/runbooks/domain-setup.md`. | 30 min |
