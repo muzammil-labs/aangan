@@ -20,6 +20,7 @@ import {
   Wrench,
   Eye,
   FolderOpen,
+  History,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@aangan/ui";
@@ -95,6 +96,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
         { href: "/committee/members", label: "Members", icon: Users, count: committee.joinRequests },
         { href: "/committee/flats", label: "Flats", icon: Building2 },
         { href: "/committee/staff", label: "Staff", icon: UserCog },
+        { href: "/committee/activity", label: "Activity", icon: History },
       ]
     : [];
 
