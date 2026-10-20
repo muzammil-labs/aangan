@@ -16,7 +16,7 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
   - `components/marketing/` — landing-page pieces (hero photo slider, before/after slider, reveal); photos come from Unsplash through `next/image`.
   - Signed-in areas live in `app/(app)`: home, complaints, dues, transparency, notices, polls, documents, inbox, and `committee/` (overview, payments, collections, expenses, billing, members, flats, staff, activity). Shared UI: `components/app/` (`dashboard.tsx` StatCard/SectionCard, `page-header.tsx`, `auth-shell.tsx`, `app-sidebar.tsx`).
   - Anything that moves money or approves spending needs a second person (maker-checker), enforced in the database (`check (decided_by <> recorded_by)`), not just the UI.
-  - Applying migrations to the live project: `APP_URL=https://aangan-app.netlify.app node scripts/setup-supabase.mjs` (without `APP_URL` it resets the auth site URL to localhost).
+  - Applying migrations to the live project: `APP_URL=https://aangan-society.netlify.app node scripts/setup-supabase.mjs` (without `APP_URL` it resets the auth site URL to localhost).
 - `packages/ai` (`@aangan/ai`) — Gemini client, model ladder, `withTimeout`, output parsing and `classifyComplaintPhoto`. All model access goes through here.
 - `packages/db` (`@aangan/db`) — SQL migrations in `migrations/` (schema, RLS policies, triggers; forward-only, never edit one that has run). Tests run every migration in PGlite (in-process Postgres, no Docker) with a Supabase auth shim; `tests/rls.test.ts` must cover every table with `society_id`.
 - `packages/config` (`@aangan/config`) — `appUrl()`/`absoluteUrl()`/`emailFrom()`: the ONLY source of the public address (`APP_URL`). Never hard-code a domain; see `docs/runbooks/domain-setup.md`.

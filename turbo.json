@@ -12,7 +12,14 @@
       ],
       "env": [
         "MOCK_AI",
-        "NEXT_PUBLIC_*"
+        "NEXT_PUBLIC_*",
+        "APP_URL",
+        "URL",
+        "DEPLOY_PRIME_URL",
+        "SALES_WHATSAPP",
+        "SALES_EMAIL",
+        "EMAIL_FROM",
+        "AI_ENABLED"
       ]
     },
     "lint": {},

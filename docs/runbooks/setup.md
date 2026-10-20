@@ -25,7 +25,7 @@ Everything Aangan needs from outside this repo, in the order to do it. About 60�
 | Supabase | Project `farbvpdqhpblnrypieiz`, **Mumbai (ap-south-1)**; migrations 0001–0005 applied; Google sign-in on; stock login-link email (custom 6-digit-code email needs Resend, step 9) |
 | Gemini | Key set, `AI_ENABLED=true`. `gemini-flash-latest` first, `gemini-flash-lite-latest` as a hedge (starts on error or after 3.5 s). **Free tier is capped at 20 requests/day/model: turn on billing (Google AI Studio → Billing) before real residents use it** |
 | Demo society | Lakeview Residency seeded (`npm run db:seed-demo`) |
-| Netlify | Live at https://aangan-app.netlify.app (project `aangan-app`, deploys from `main`); production public, Deploy Previews private; "Powered by Netlify" badge off |
+| Netlify | Live at https://aangan-society.netlify.app (project `aangan-society` on the second Netlify account, team `maistro`, deploys from `main`; the first account's site `aangan-app` ran out of free credits on 2026-10-20 and is frozen); production public, Deploy Previews private; "Powered by Netlify" badge off |
 | Netlify env | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (public, listed in `SECRETS_SCAN_OMIT_KEYS` in `netlify.toml`), `SUPABASE_SERVICE_ROLE_KEY`, `PLATFORM_ADMIN_EMAILS`, `GEMINI_API_KEY`, `AI_ENABLED`, `APP_URL` |
 | Backups | Secrets `BACKUP_DATABASE_URL` (Mumbai session pooler, port 5432) and `BACKUP_PASSPHRASE` set; first run 2026-10-20 succeeded in 1m35s including the restore test; runs nightly at 02:00 IST |
 | Not done yet | `SALES_WHATSAPP`/`SALES_EMAIL` (step 8), domain + Resend (step 9), real UPI ID, Google consent screen out of Testing mode |
