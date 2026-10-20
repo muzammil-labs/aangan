@@ -1,13 +1,18 @@
 # Applies pending database migrations to production from GitHub, so a cloud session (or the founder's phone) can
 # put a migration live without a laptop. Same bookkeeping as scripts/setup-supabase.mjs: each file runs in one
 # transaction and is recorded in app.schema_migrations. Auth settings are not touched (run setup-supabase.mjs for those).
-# Uses BACKUP_DATABASE_URL (the production session-pooler URL, postgres role). Run "Nightly backup" first.
-# Leave "apply" off to only list what is pending.
+# Production uses BACKUP_DATABASE_URL (the production session-pooler URL, postgres role); run "Nightly backup" first.
+# Staging uses STAGING_DATABASE_URL (the aangan-staging session-pooler URL). Leave "apply" off to only list what is pending.
 name: Apply database migrations
 
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Which database"
+        type: choice
+        options: [staging, production]
+        default: staging
       apply:
         description: "Apply the pending migrations (off = only list them)"
         type: boolean
@@ -26,7 +31,9 @@ jobs:
     timeout-minutes: 15
     env:
       PG_IMAGE: postgres:17
-      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      PRODUCTION_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      STAGING_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      TARGET: ${{ inputs.target }}
       APPLY: ${{ inputs.apply }}
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +41,16 @@ jobs:
       - name: Migrate
         run: |
           set -euo pipefail
-          if [ -z "$DATABASE_URL" ]; then echo "::error::BACKUP_DATABASE_URL is not set."; exit 1; fi
+          # Chosen here, not with `a && b || c` in the workflow expression, which would fall through to the other
+          # database when one secret is empty.
+          case "$TARGET" in
+            production) DATABASE_URL="$PRODUCTION_URL"; SECRET_NAME=BACKUP_DATABASE_URL ;;
+            staging) DATABASE_URL="$STAGING_URL"; SECRET_NAME=STAGING_DATABASE_URL ;;
+            *) echo "::error::Unknown target $TARGET"; exit 1 ;;
+          esac
+          if [ -z "$DATABASE_URL" ]; then echo "::error::$SECRET_NAME is not set (repo Settings → Secrets and variables → Actions)."; exit 1; fi
+          export DATABASE_URL
+          echo "Target: $TARGET"
           pg() { docker run --rm --network host -e DATABASE_URL -v "$PWD:/work" -w /work "$PG_IMAGE" psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 
           pg -c "create schema if not exists app; create table if not exists app.schema_migrations (name text primary key, applied_at timestamptz not null default now());"
@@ -44,12 +60,12 @@ jobs:
             grep -qxF "$f" <<<"$applied" || pending+=("$f")
           done
 
-          if [ "${#pending[@]}" -eq 0 ]; then echo "Database already up to date."; exit 0; fi
+          if [ "${#pending[@]}" -eq 0 ]; then echo "::notice::$TARGET is up to date."; exit 0; fi
           echo "Pending: ${pending[*]}"
-          if [ "$APPLY" != "true" ]; then echo "::notice::Dry run: ${#pending[@]} pending migration(s); run again with apply on."; exit 0; fi
+          if [ "$APPLY" != "true" ]; then echo "::notice::$TARGET dry run: ${#pending[@]} pending migration(s); run again with apply on."; exit 0; fi
 
           for f in "${pending[@]}"; do
             pg --single-transaction -f "packages/db/migrations/$f" -c "insert into app.schema_migrations (name) values ('$f')"
             echo "✓ Applied $f"
           done
-          echo "::notice::Applied ${#pending[@]} migration(s): ${pending[*]}"
+          echo "::notice::$TARGET: applied ${#pending[@]} migration(s): ${pending[*]}"
