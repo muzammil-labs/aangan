@@ -12,6 +12,7 @@ build/
 dist/
 .turbo/
 coverage/
+packages/db/.cache/
 *.tsbuildinfo
 next-env.d.ts
 

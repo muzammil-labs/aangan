@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Megaphone, Pin } from "lucide-react";
 import { absoluteUrl } from "@aangan/config";
+import { Alert } from "@aangan/ui";
 import { CommunityTabs } from "@/components/app/community-tabs";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -15,14 +16,15 @@ export default async function NoticesPage() {
   if (!society) return <EmptyState icon={Megaphone} title="Join your society first" body="Notices from your committee will appear here." />;
   const manager = can("notices.manage");
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("notices")
-    .select("id, title, body, pinned, important, created_at, author:profiles(full_name)")
+    .select("id, title, body, pinned, important, created_at, author:profiles!notices_created_by_fkey(full_name)")
     .eq("society_id", society.id)
     .is("deleted_at", null)
     .order("pinned", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(50);
+  if (error) console.error("[notices] load failed:", error.message);
   const notices = data ?? [];
 
   // Record that this person has seen these notices (read receipts for the committee).
@@ -43,7 +45,9 @@ export default async function NoticesPage() {
       <PageHeader title="Notices" description={`${society.name} · announcements from your committee`} />
       <CommunityTabs current="notices" />
       {manager && <NoticeForm />}
-      {notices.length === 0 ? (
+      {error ? (
+        <Alert variant="error">We couldn&apos;t load the notices just now. Refresh the page, and tell your committee if it keeps happening.</Alert>
+      ) : notices.length === 0 ? (
         <EmptyState icon={Megaphone} title="No notices yet" body="Announcements from your committee will appear here." />
       ) : (
         <ul className="space-y-3">

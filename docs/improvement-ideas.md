@@ -30,7 +30,7 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 ## C. Engineering hardening (I can do these without you)
 
 - **Error monitoring**: Sentry (or similar) is planned in the docs but not wired. Add before pilots so failures in the field are visible.
-- **Signed-in browser tests in CI**: current Playwright tests cover signed-out behaviour; the signed-in flows (pay, confirm, book, vote) are verified by hand and by database tests. A seeded test society in CI would catch UI regressions.
+- **Signed-in browser tests in CI**: current Playwright tests cover signed-out behaviour; the signed-in flows (pay, confirm, book, vote) are verified by hand and by database tests. A seeded test society in CI would catch UI regressions. A real example of why: the Notices page showed "No notices yet" for weeks because its database query was ambiguous (fixed 2026-10-20); only a test that asserts seeded notices appear would have caught it. Until then, `scripts` content sweeps (log in as each role, assert data appears) are the stand-in.
 - **Rate limiting** on login, uploads and booking (Upstash or Netlify edge rules).
 - **Uptime check and status page** (a free monitor on `/` and `/login`).
 - **Money invariants as a nightly job**: assert that ledger debits equal credits per society and that invoice `paid` totals match payment allocations; alert on any difference.
