@@ -1,0 +1,43 @@
+# Improvement ideas and decisions waiting on you
+
+Written 2026-10-20 after the build session that added polls, expenses, transparency, offline payments, documents, amenity booking, the activity log and the new shell. Nothing here blocks the product today.
+
+## A. Needs you (do these before real residents; none is urgent for a demo)
+
+| # | What | Why it matters | How long |
+|---|---|---|---|
+| 1 | **Turn on billing for the Gemini API key** (Google AI Studio → Billing) | The free key allows about 20 photo reads a day per model, so AI photo reading stops after a handful of complaints. A read costs a fraction of a rupee. | 5 min |
+| 2 | **Supabase: move off the free plan before launch** | Free projects **pause after about a week of inactivity** (the whole app goes down) and have no point-in-time backup. Nightly backups already run to GitHub, but a paused project is an outage. | 5 min |
+| 3 | **Domain + Resend (email sender)** | Supabase's built-in email is limited to a few messages per hour, and the login email is plain. With a domain, 6-digit login codes and branded email become possible. See `docs/runbooks/domain-setup.md`. | 30 min |
+| 4 | **Real society UPI ID** | Needed for the ₹1 test payment and for real dues. Add it in Committee, Billing. | 2 min |
+| 5 | **Google sign-in: move the consent screen out of "testing"** | Only test users can sign in until you publish it. | 10 min |
+| 6 | **Rotate the keys you pasted in chat** (Supabase tokens, Gemini key, Google OAuth secret) | They were shared in a conversation. Generate new ones and update `.env.local` and Netlify. | 15 min |
+| 7 | **Sales contact** (`SALES_WHATSAPP`, `SALES_EMAIL`) | The landing page's "Start your free trial" button needs somewhere to go. | 2 min |
+
+## B. Product ideas, in the order I would build them
+
+1. **Bank-statement matching**: upload the society's bank CSV; Aangan matches UTRs to resident submissions and offers one-tap confirmation. The biggest time-saver for treasurers, and the thing residents' payment trust depends on.
+2. **Automatic reminders and escalation**: scheduled WhatsApp/email reminders before and after the due date, and an alert to the president when a complaint breaches its deadline. Needs email (A3) first.
+3. **Telugu (and Hindi) interface**: the largest adoption lever for older residents and staff in Hyderabad. The text is already centralised enough to translate page by page.
+4. **Monthly report PDF** for the committee and notice board: collected, spent, pending, complaints closed. The data already exists on the transparency page.
+5. **Meetings and AGM tools**: agendas, attendance, quorum and minutes stored under Documents; reuses polls for resolutions.
+6. **Vendor and AMC register**: contracts, renewal dates and reminders (lift, DG, water tank). Ties into expenses.
+7. **Resident directory (opt-in)** with emergency contacts and vehicle details. Needs a clear consent screen under the privacy notice.
+8. **Android app via Capacitor** with push notifications, after email and WhatsApp alerts exist.
+9. **Keep MyGate at the gate**: do not build visitor management now; revisit once there are paying societies who ask for it.
+
+## C. Engineering hardening (I can do these without you)
+
+- **Error monitoring**: Sentry (or similar) is planned in the docs but not wired. Add before pilots so failures in the field are visible.
+- **Signed-in browser tests in CI**: current Playwright tests cover signed-out behaviour; the signed-in flows (pay, confirm, book, vote) are verified by hand and by database tests. A seeded test society in CI would catch UI regressions.
+- **Rate limiting** on login, uploads and booking (Upstash or Netlify edge rules).
+- **Uptime check and status page** (a free monitor on `/` and `/login`).
+- **Money invariants as a nightly job**: assert that ledger debits equal credits per society and that invoice `paid` totals match payment allocations; alert on any difference.
+- **Pagination** on long lists (flats with dues, invoices, activity) once a society has years of data.
+
+## D. Known limits to keep in mind
+
+- Uploads are capped at 5 MB (the host's request limit); larger files must be compressed.
+- Amenity slots are fixed-length per amenity; multi-hour events book several slots, up to 3 upcoming per flat.
+- A society with a single committee member cannot approve its own spending: the second approver rule is deliberate and is enforced by the database. The president and treasurer should both have accounts.
+- Dark mode is opt-in from the account menu; light is the default.

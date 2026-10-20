@@ -21,7 +21,7 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
 - `packages/db` (`@aangan/db`) — SQL migrations in `migrations/` (schema, RLS policies, triggers; forward-only, never edit one that has run). Tests run every migration in PGlite (in-process Postgres, no Docker) with a Supabase auth shim; `tests/rls.test.ts` must cover every table with `society_id`.
 - `packages/config` (`@aangan/config`) — `appUrl()`/`absoluteUrl()`/`emailFrom()`: the ONLY source of the public address (`APP_URL`). Never hard-code a domain; see `docs/runbooks/domain-setup.md`.
 - `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
-- `docs/` — **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), brand guide (`brand-guidelines.md`: logo, voice, terminology), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
+- `docs/` — **improvement ideas and the decisions waiting on the owner (`improvement-ideas.md`)**, **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), brand guide (`brand-guidelines.md`: logo, voice, terminology), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
 
 ## Commands (from the repo root)
 

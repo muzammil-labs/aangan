@@ -24,13 +24,31 @@ test("landing page loads with no errors or CSP violations, and leads to log in",
 });
 
 
-for (const path of ["/home", "/complaints", "/dues", "/notices", "/inbox", "/committee", "/admin"]) {
+for (const path of [
+  "/home", "/complaints", "/dues", "/notices", "/inbox", "/committee", "/admin",
+  "/polls", "/documents", "/transparency", "/amenities", "/committee/expenses", "/committee/payments", "/committee/activity",
+]) {
   test(`${path} sends signed-out visitors to log in`, async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: "Log in to your society" })).toBeVisible();
   });
 }
+
+test("an unknown address shows the branded 404 page", async ({ page }) => {
+  const res = await page.goto("/this-page-does-not-exist");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "We can't find that page" })).toBeVisible();
+});
+
+test("the upload, download and export endpoints don't work for signed-out visitors", async ({ request }) => {
+  const upload = await request.post("/documents/upload", { multipart: { title: "x", category: "bylaws" }, maxRedirects: 0 });
+  expect([303, 307, 401, 403]).toContain(upload.status());
+  const download = await request.get("/documents/00000000-0000-4000-8000-000000000000/download", { maxRedirects: 0 });
+  expect([307, 401, 403, 404]).toContain(download.status());
+  const csv = await request.get("/committee/dues/export", { maxRedirects: 0 });
+  expect([307, 401, 403, 404]).toContain(csv.status());
+});
 
 test("legal pages are public and linked from the landing page", async ({ page }) => {
   for (const [link, name] of [["Privacy", /privacy notice/i], ["Terms", /terms/i]] as const) {

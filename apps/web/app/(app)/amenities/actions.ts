@@ -6,6 +6,8 @@ import { requireSociety } from "@/lib/society";
 
 export type AmenityState = { ok?: string; message?: string };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SLOTS = [30, 60, 90, 120, 180, 240];
 
@@ -68,6 +70,7 @@ export async function bookSlot(formData: FormData) {
   const { supabase } = await requireSociety();
   const amenity = String(formData.get("amenity"));
   const date = String(formData.get("date") ?? "");
+  if (!UUID.test(amenity) || !DATE.test(date)) redirect("/amenities");
   const { error } = await supabase.rpc("book_amenity", {
     p_amenity: amenity,
     p_unit: String(formData.get("unit")),
@@ -82,6 +85,7 @@ export async function cancelBooking(formData: FormData) {
   const { supabase } = await requireSociety();
   const amenity = String(formData.get("amenity"));
   const date = String(formData.get("date") ?? "");
+  if (!UUID.test(amenity) || !DATE.test(date)) redirect("/amenities");
   const { error } = await supabase.rpc("cancel_booking", { p_booking: String(formData.get("id")) });
   revalidatePath("/amenities");
   redirect(`/amenities/${amenity}?date=${encodeURIComponent(date)}&r=${error ? codeOf(error.message) : "cancelled"}`);
