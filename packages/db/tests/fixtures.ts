@@ -103,4 +103,6 @@ export async function seed(db: PGlite): Promise<void> {
     "insert into public.payments (society_id, unit_id, method, amount_paise, received_on, receipt_number, confirmed_by) values ($1, $2, 'upi', 300000, current_date, 'RCPT-000001', $3) returning id",
     [ids.societyB, ids.unitB101, ids.presB]);
   await db.query("insert into public.payment_allocations (payment_id, invoice_id, society_id, amount_paise) values ($1, $2, $3, 300000)", [payB[0].id, invB[0].id, ids.societyB]);
+  // What confirm_utr does after allocating: the invoice shows what was paid (the nightly restore check relies on this).
+  await db.query("update public.invoices set paid_paise = 300000, status = 'paid' where id = $1", [invB[0].id]);
 }
