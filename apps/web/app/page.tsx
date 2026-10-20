@@ -7,6 +7,7 @@ import {
   ClipboardList,
   IndianRupee,
   Megaphone,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   Upload,
@@ -174,6 +175,8 @@ export default function Home() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium">
         Skip to main content
       </a>
+      {/* Reading progress along the top edge (CSS scroll timeline, globals.css; hidden where unsupported). */}
+      <div aria-hidden="true" className="scroll-progress" />
 
       <header className="site-header sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/75">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
@@ -489,6 +492,7 @@ export default function Home() {
             <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
               <li><Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0 sm:py-1">Privacy</Link></li>
               <li><Link href="/terms" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0 sm:py-1">Terms</Link></li>
+              <li><Link href="/cookies" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0 sm:py-1">Cookies</Link></li>
             </ul>
           </nav>
           {trial && (
@@ -509,6 +513,17 @@ export default function Home() {
           </div>
         </div>
       </footer>
+
+      {trial?.href.startsWith('https://wa.me/') && (
+        <a
+          href={trial.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed end-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-primary-foreground shadow-[0_12px_28px_-12px_var(--color-primary)] transition-[translate] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0"
+        >
+          <MessageCircle className="size-5" aria-hidden="true" /> Chat with us
+        </a>
+      )}
     </>
   )
 }

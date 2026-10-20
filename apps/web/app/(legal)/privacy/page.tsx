@@ -22,6 +22,7 @@ export default function PrivacyPage() {
           as notices, amenity rules and your own dues) are sent to Google&apos;s Gemini AI to write the answer. Questions and
           answers are not stored. Committee members who ask AI to draft a notice send their notes the same way.
         </li>
+        <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
       </ul>
     </main>

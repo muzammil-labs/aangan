@@ -54,6 +54,18 @@ html {
 @supports (animation-timeline: scroll()) {
   .site-header { animation: header-elevate linear both; animation-timeline: scroll(); animation-range: 0 120px; }
 }
+/* Landing reading progress: a thin teal bar that grows with the scroll. */
+.scroll-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block; position: fixed; inset: 0 0 auto 0; z-index: 50; height: 3px;
+    background: var(--color-brand); transform-origin: 0 50%; transform: scaleX(0);
+    animation: scroll-progress linear both; animation-timeline: scroll(root);
+  }
+}
+@keyframes scroll-progress { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .scroll-progress { display: none; } }
+
 @keyframes header-elevate {
   to { box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.3); }
 }
