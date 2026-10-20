@@ -68,10 +68,10 @@ With these, a cloud session can run the app and `npm run test:journeys -w @aanga
    - From the founder's machine: `APP_URL=https://aangan-society.netlify.app node scripts/setup-supabase.mjs` (also refreshes auth settings).
    - From GitHub (no laptop needed; a cloud session can do it when the founder says so):
      1. Actions → **Nightly backup** → Run workflow; wait for it to pass.
-     2. Actions → **Apply database migrations** → Run workflow with *apply* off (lists what is pending).
+     2. Actions → **Apply database migrations** → Run workflow, target *production*, *apply* off (lists what is pending).
      3. Run it again with *apply* on.
 
-     It uses the `BACKUP_DATABASE_URL` secret, records each file in `app.schema_migrations` exactly like the setup script, and never touches auth settings.
-   - Staging has no GitHub secret yet: apply there with `AANGAN_ENV_FILE=apps/web/.env.staging node scripts/setup-supabase.mjs`.
+     Production uses the `BACKUP_DATABASE_URL` secret. The workflow records each file in `app.schema_migrations` exactly like the setup script, and never touches auth settings.
+   - Staging: the same workflow with target *staging* (the default). It needs the repo secret `STAGING_DATABASE_URL`: Supabase → aangan-staging → **Connect** → *Session pooler* URI (port 5432) with the database password filled in. Without that secret, use `AANGAN_ENV_FILE=apps/web/.env.staging node scripts/setup-supabase.mjs`. Apply to staging first, run the journey tests, then production.
 4. **Never commit `.env*` files** (gitleaks would also block it).
 5. Run the `aangan-quality-bar` skill before calling a feature done.
