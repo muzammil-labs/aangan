@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { getProfile, requireUser } from "@/lib/auth";
 import { INVITE_RE } from "@/lib/join-redirect";
 import { requestJoin } from "./actions";
-import { Logo } from "@/components/app/logo";
+import { AuthShell } from "@/components/app/auth-shell";
 import { Alert, Label, NativeSelect } from "@aangan/ui";
 
 export const metadata: Metadata = { title: "Join your society" };
@@ -43,11 +43,11 @@ export default async function JoinPage({
   ]);
   if (!society) {
     return (
-      <main className="mx-auto max-w-sm px-4 py-16">
+      <AuthShell>
         <h1 className="text-2xl font-semibold tracking-tight">Invite not found</h1>
         <p className="mt-2 text-sm text-muted-foreground">{ERRORS.invite}</p>
-        <Link href="/home" className="mt-6 inline-block text-sm text-primary underline">Go home</Link>
-      </main>
+        <Link href="/home" className="mt-6 inline-block text-sm font-medium text-primary underline">Go home</Link>
+      </AuthShell>
     );
   }
 
@@ -57,9 +57,8 @@ export default async function JoinPage({
   }
 
   return (
-    <main className="mx-auto max-w-sm px-4 py-12">
-      <Logo size="lg" className="mb-6" />
-      <p className="text-sm text-muted-foreground">You&apos;re joining</p>
+    <AuthShell>
+      <p className="text-sm text-muted-foreground">You&apos;re invited to join</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">{society.society_name}</h1>
 
       {error && ERRORS[error] && (
@@ -101,6 +100,6 @@ export default async function JoinPage({
           <p className="text-xs text-muted-foreground">Your committee approves new members. If your email is already on the society&apos;s list, you&apos;re in straight away.</p>
         </form>
       )}
-    </main>
+    </AuthShell>
   );
 }

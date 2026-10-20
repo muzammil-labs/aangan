@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
+import { PageHeader } from "@/components/app/page-header";
 import { requireCommittee } from "@/lib/committee";
 import { ImportForm } from "./import-form";
 import { flatLabel } from "@aangan/core";
@@ -21,10 +22,7 @@ export default async function FlatsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Flats</h1>
-        <p className="text-sm text-muted-foreground">{units.length} flats in {society.name}</p>
-      </div>
+      <PageHeader title="Flats" description={<>{units.length} flats in {society.name}</>} />
       <CommitteeTabs />
 
       {can("society.manage") && (

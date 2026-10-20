@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
+import { PageHeader } from "@/components/app/page-header";
 import { ASSIGNABLE_ROLES, ROLE_LABELS, requireCommittee } from "@/lib/committee";
 import { addRole, removeRole } from "../actions";
 import { flatLabel } from "@aangan/core";
@@ -30,10 +31,7 @@ export default async function MembersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Members</h1>
-        <p className="text-sm text-muted-foreground">{members.length} active in {society.name}</p>
-      </div>
+      <PageHeader title="Members" description={<>{members.length} active in {society.name}</>} />
       <CommitteeTabs />
       <ul className="divide-y rounded-xl border bg-card">
         {members.map((m) => {

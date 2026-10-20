@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import { Input, Label, NativeSelect } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
+import { PageHeader } from "@/components/app/page-header";
 import { requireCommittee } from "@/lib/committee";
 import { addStaff, toggleStaff } from "../actions";
 
@@ -16,10 +17,7 @@ export default async function StaffPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Staff</h1>
-        <p className="text-sm text-muted-foreground">People complaints can be assigned to.</p>
-      </div>
+      <PageHeader title="Staff" description={<>People complaints can be assigned to.</>} />
       <CommitteeTabs />
       {manage && (
         <form action={addStaff} className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-[1fr_12rem_auto] sm:items-end">

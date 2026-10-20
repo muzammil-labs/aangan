@@ -3,6 +3,7 @@ import { SubmitButton } from "@/components/app/submit-button";
 import { formatRupees, flatLabel } from "@aangan/core";
 import { cn } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
+import { PageHeader } from "@/components/app/page-header";
 import { requireCommittee } from "@/lib/committee";
 import { INVOICE_STATUS, monthLabel } from "@/lib/money";
 import { toggleRule } from "./actions";
@@ -28,10 +29,7 @@ export default async function BillingPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Billing</h1>
-        <p className="text-sm text-muted-foreground">Residents pay straight to the society&apos;s account by UPI. Aangan never holds the money.</p>
-      </div>
+      <PageHeader title="Billing" description={<>Residents pay straight to the society&apos;s account by UPI. Aangan never holds the money.</>} />
       <CommitteeTabs />
 
       <section className="space-y-3 rounded-xl border bg-card p-5">
