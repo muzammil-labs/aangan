@@ -97,6 +97,16 @@ poll_votes      (poll_id, unit_id, society_id, option_index, voted_by, voted_at)
 documents       (id, society_id, title, r2_key, mime, bytes, visible_to role_code[], uploaded_by, deleted_at)
 ```
 
+### 2.3a Expenses (migration 0007)
+
+```
+expenses        (id, society_id, spent_on, category, description, vendor, amount_paise, status pending|approved|rejected,
+                 recorded_by, recorded_at, decided_by, decided_at, decision_note)
+                 check: decided_by <> recorded_by  -- a second person always decides; enforced by the database, not just the app
+```
+
+Recorded by `billing.manage`; decided through `decide_expense()` by another person with `billing.manage` or `payments.approve`. Members read only approved rows. `transparency_summary()` returns collected vs spent per month, spending by category, fund balance and complaint performance (aggregates only).
+
 ### 2.4 Billing and ledger
 
 ```

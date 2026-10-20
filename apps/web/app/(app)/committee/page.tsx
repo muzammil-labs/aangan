@@ -9,6 +9,7 @@ import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { CopyButton } from "@/components/app/copy-button";
 import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dashboard";
 import { PageHeader } from "@/components/app/page-header";
+import { SetupChecklist } from "@/components/app/setup-checklist";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
 import { dateLabel } from "@/lib/money";
@@ -32,9 +33,9 @@ export default async function CommitteePage() {
   const nowIso = now.toISOString();
   const money = can("billing.manage") || can("payments.confirm");
 
-  const [{ data: soc }, { data: pending }, { data: balances }, openCount, overdueCount, { data: lateRows }, { data: waitingRows }, waitingCount, summary, defaulters] =
+  const [{ data: soc }, { data: pending }, { data: balances }, openCount, overdueCount, { data: lateRows }, { data: waitingRows }, waitingCount, summary, defaulters, unitCount, ruleCount, invoiceCount, residentCount, noticeCount] =
     await Promise.all([
-      supabase.from("societies").select("invite_code").eq("id", society.id).single(),
+      supabase.from("societies").select("invite_code, upi_id").eq("id", society.id).single(),
       supabase
         .from("memberships")
         .select("id, relation, created_at, profile:profiles!memberships_profile_id_fkey(full_name, email), unit:units(number, block:blocks(name))")
@@ -60,6 +61,11 @@ export default async function CommitteePage() {
       money ? countOf(supabase.from("utr_submissions").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("status", "submitted")) : 0,
       supabase.rpc("collection_summary", { p_society: society.id, p_period: nowIso.slice(0, 10) }).maybeSingle<Summary>(),
       money ? supabase.rpc("defaulters", { p_society: society.id }) : Promise.resolve({ data: null }),
+      countOf(supabase.from("units").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
+      countOf(supabase.from("billing_rules").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
+      countOf(supabase.from("invoices").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
+      countOf(supabase.from("memberships").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("status", "active").not("unit_id", "is", null)),
+      countOf(supabase.from("notices").select("id", { count: "exact", head: true }).eq("society_id", society.id).is("deleted_at", null)),
     ]);
 
   const inviteUrl = absoluteUrl(`/join/${soc?.invite_code}`);
@@ -72,6 +78,14 @@ export default async function CommitteePage() {
   const late = (lateRows ?? []) as unknown as Late[];
   const waiting = (waitingRows ?? []) as unknown as Waiting[];
   const requests = (pending ?? []) as unknown as Pending[];
+  const steps = [
+    { key: "flats", title: "Add your flats", body: "Upload the flat list (blocks, numbers, areas) from a spreadsheet.", href: "/committee/flats", done: unitCount > 0 },
+    { key: "upi", title: "Set the society's UPI ID", body: "Where residents pay. Use the society account, never a personal one.", href: "/committee/billing", done: !!soc?.upi_id },
+    { key: "rule", title: "Add the monthly maintenance charge", body: "Per sq ft or the same for every flat.", href: "/committee/billing", done: ruleCount > 0 },
+    { key: "invoices", title: "Send the first invoices", body: "One tap creates this month's invoices for every flat.", href: "/committee/billing", done: invoiceCount > 0 },
+    { key: "invite", title: "Invite residents", body: "Share the link or QR in your WhatsApp group.", href: "/committee#invite", done: residentCount >= 3 },
+    { key: "notice", title: "Post a welcome notice", body: "Tell residents what Aangan is for and how to pay.", href: "/notices", done: noticeCount > 0 },
+  ];
   const month = now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
 
   return (
@@ -93,6 +107,7 @@ export default async function CommitteePage() {
         }
       />
       <CommitteeTabs />
+      <SetupChecklist steps={steps} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
         <StatCard
@@ -204,6 +219,7 @@ export default async function CommitteePage() {
           )}
         </SectionCard>
 
+        <div id="invite" className="min-w-0 scroll-mt-24">
         <SectionCard title="Invite residents">
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start">
             <div className="w-36 shrink-0 rounded-lg border bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="QR code for the invite link" role="img" />
@@ -234,6 +250,7 @@ export default async function CommitteePage() {
             </div>
           </div>
         </SectionCard>
+        </div>
       </div>
 
       {can("billing.manage") && unsigned.length > 0 && (
