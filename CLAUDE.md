@@ -23,6 +23,14 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
 - `packages/ui` (`@aangan/ui`) — design system: shadcn primitives, `cn`, and the "Courtyard teal" tokens in `src/styles/theme.css` (light + dark).
 - `docs/` — **board review and master plan (`board-review.md`): the reference for what "good" means and the build order; its quality bar is the `aangan-quality-bar` skill** (project skills in `.claude/skills/`: `aangan-quality-bar`, `aangan-ai-feature`, `aangan-journey-test`), **improvement ideas and the decisions waiting on the owner (`improvement-ideas.md`)**, **one-week build checklist (`one-week-build.md`)**, product plan (`product-plan.md`), brand guide (`brand-guidelines.md`: logo, voice, terminology), specs (`specs/`: security, auth, payments, ui-ux, database, architecture, platform, operations) and ADRs (`adr/`). Update the matching spec in the same change as the behaviour.
 
+## Skills (local and cloud sessions)
+
+`.claude/settings.json` declares two plugin marketplaces, so every session (including Claude Code on the web) installs them from GitHub:
+- **ECC** (`ecc@ecc`, github.com/affaan-m/ECC): `ecc:plan`, `ecc:council`, `ecc:product-lens`, `ecc:tdd-workflow`, `ecc:e2e-testing`, `ecc:security-review`, `ecc:accessibility`, `ecc:browser-qa`, `ecc:code-review` and the rest.
+- **UI/UX Pro Max** (`ui-ux-pro-max@ui-ux-pro-max-skill`, github.com/nextlevelbuilder/ui-ux-pro-max-skill): `ui-ux-pro-max:ui-ux-pro-max`, `:design-system`, `:ui-styling`, `:brand`, `:design`, `:banner-design`, `:slides`.
+
+The project's own skills live in `.claude/skills/` (`aangan-quality-bar`, `aangan-ai-feature`, `aangan-journey-test`); use them for every feature. If a cloud session can't reach a marketplace, the plugin skills are missing but the project skills still load.
+
 ## Commands (from the repo root)
 
 - `npm run dev` — dev server for `apps/web` on :3000

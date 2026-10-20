@@ -11,7 +11,7 @@
   # Each production deploy costs 15 of the free plan's 300 monthly credits, so skip builds that can't change the site:
   # docs, tests, database migrations/seed (the web app doesn't import @aangan/db) and CI files. Exit 0 = skip, exit 1 = build.
   # A first build (no cached commit) makes git diff fail, which also builds.
-  ignore = 'cd "$(git rev-parse --show-toplevel)" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ":(exclude)docs" ":(exclude)*.md" ":(exclude)packages/db" ":(exclude)apps/web/e2e" ":(exclude)apps/web/tests" ":(exclude)packages/*/tests" ":(exclude).github" ":(exclude)scripts"'
+  ignore = 'cd "$(git rev-parse --show-toplevel)" && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- . ":(exclude)docs" ":(exclude)*.md" ":(exclude)packages/db" ":(exclude)apps/web/e2e" ":(exclude)apps/web/tests" ":(exclude)packages/*/tests" ":(exclude).github" ":(exclude)scripts" ":(exclude).claude"'
 
 [build.environment]
   NODE_VERSION = "22"
