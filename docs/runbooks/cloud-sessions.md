@@ -1,10 +1,26 @@
 # Working in a cloud session (Claude Code on the web)
 
-A cloud session starts from a fresh clone of the GitHub repo. It gets everything committed: code, `docs/`, CLAUDE.md, the project skills in `.claude/skills/`, and the ECC and UI/UX Pro Max plugins declared in `.claude/settings.json`. It does **not** get anything that lives only on the founder's laptop:
+A cloud session starts from a fresh clone of the GitHub repo. It gets everything committed: code, `docs/`, CLAUDE.md, and the project skills in `.claude/skills/`. It does **not** get anything that lives only on the founder's laptop:
 - `apps/web/.env.local` (secrets)
 - the local Claude memory notes (their rules are copied into CLAUDE.md's "Working rules")
 - Playwright browsers
 - the local dev server
+
+## Plugins (ECC, UI/UX Pro Max)
+
+`.claude/settings.json` declares both marketplaces, but a cloud session does **not** install them on its own: on 20 Oct 2026 a fresh session had no plugins, so `/ecc:plan` was missing. GitHub is reachable, so they can be installed by hand:
+
+```bash
+claude plugin marketplace add https://github.com/affaan-m/ECC.git
+claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill
+claude plugin install ecc@ecc --scope user
+claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill --scope user
+```
+
+- **In a running session:** Claude runs the four commands, then you type `/reload-plugins` so they load without a restart.
+- **For every new session:** put the same four lines (each ending in `|| true`, so a GitHub hiccup doesn't fail the setup) in the environment's **Setup script** (the cloud environment menu in the session's title bar, then Edit). The setup script runs before Claude starts, so the plugins load from the first prompt. Not yet confirmed in a fresh session.
+- Use `--scope user`: `--scope project` reorders the keys in `.claude/settings.json` and leaves the working tree dirty.
+- **Cost:** ECC adds about 47,500 tokens to every session (its skill list) and turns on its hooks by default (`standard` profile, running on Bash calls, prompts, session start and stop). If that's too much, set `hooks_enabled` to false with `claude plugin configure ecc@ecc`, or keep only UI/UX Pro Max (7 skills, no hooks).
 
 ## What works with no secrets at all
 - `npm ci`, then `npx turbo run lint typecheck test build`: everything CI runs. Database tests use PGlite (in-process Postgres), and AI tests use fixtures.

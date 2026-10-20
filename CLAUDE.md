@@ -38,7 +38,7 @@ npm workspaces + Turborepo. Run installs and scripts from the repo root.
 
 ## Skills (local and cloud sessions)
 
-`.claude/settings.json` declares two plugin marketplaces, so every session (including Claude Code on the web) installs them from GitHub:
+`.claude/settings.json` declares two plugin marketplaces. Local sessions install them from GitHub; cloud sessions don't, so install them by hand or through the environment's setup script (`docs/runbooks/cloud-sessions.md`, "Plugins"):
 - **ECC** (`ecc@ecc`, github.com/affaan-m/ECC): `ecc:plan`, `ecc:council`, `ecc:product-lens`, `ecc:tdd-workflow`, `ecc:e2e-testing`, `ecc:security-review`, `ecc:accessibility`, `ecc:browser-qa`, `ecc:code-review` and the rest.
 - **UI/UX Pro Max** (`ui-ux-pro-max@ui-ux-pro-max-skill`, github.com/nextlevelbuilder/ui-ux-pro-max-skill): `ui-ux-pro-max:ui-ux-pro-max`, `:design-system`, `:ui-styling`, `:brand`, `:design`, `:banner-design`, `:slides`.
 
