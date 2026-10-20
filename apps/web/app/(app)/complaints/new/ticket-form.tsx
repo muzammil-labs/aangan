@@ -6,25 +6,10 @@ import { Camera, LoaderCircle, Sparkles } from "lucide-react";
 import { categorise } from "@aangan/core";
 import { Alert, Button, Label, NativeSelect, Textarea } from "@aangan/ui";
 import { COMPLAINT_CATEGORIES } from "@/lib/complaints";
+import { compressPhoto as compress } from "@/lib/compress-photo";
 import { classifyPhoto, createTicket, type PhotoSuggestion } from "./actions";
 
 const LABELS = Object.fromEntries(COMPLAINT_CATEGORIES.map((c) => [c.key, c.label]));
-
-/** Shrinks a photo on the phone (≤1600px JPEG) so upload and AI reading are fast on mobile data. */
-async function compress(file: File): Promise<File> {
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
-    return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
-  } catch {
-    return file;
-  }
-}
 
 type Suggestion = Extract<PhotoSuggestion, { ok: true }>;
 type Reading = { state: "idle" } | { state: "reading" } | { state: "done"; suggestion: Suggestion } | { state: "no_issue" } | { state: "failed" };

@@ -6,6 +6,7 @@ import { EmptyRow, SectionCard } from "@/components/app/dashboard";
 import { PageHeader } from "@/components/app/page-header";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
+import { aiPhotoEnabled } from "@/lib/complaints";
 import { expenseLabel } from "@/lib/expenses";
 import { dateLabel } from "@/lib/money";
 import { decideExpense } from "./actions";
@@ -48,7 +49,7 @@ export default async function ExpensesPage() {
     <div className="space-y-8">
       <PageHeader title="Expenses" description={`${society.name} · every spend needs a second committee member's approval`} />
       <CommitteeTabs />
-      {can("billing.manage") && <ExpenseForm today={today} />}
+      {can("billing.manage") && <ExpenseForm today={today} aiEnabled={aiPhotoEnabled()} />}
 
       <SectionCard title={`Waiting for approval (${pending.length})`}>
         {pending.length === 0 ? (

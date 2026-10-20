@@ -1,4 +1,4 @@
-import { getGemini, PHOTO_MODELS, withTimeout } from "./gemini";
+import { readPhotoHedged } from "./hedge";
 import { parseModelJson } from "./parse";
 
 // Complaint photo → category, title and description for a housing society (not a city).
@@ -62,11 +62,9 @@ export function parsePhotoClassification(raw: string, keys: readonly string[]): 
 }
 
 /**
- * Classifies a complaint photo (JPEG, already re-encoded without metadata). Asks the first photo model right away
- * and, if it hasn't answered after `hedgeMs`, asks a second model in parallel; the first usable answer wins.
- * One slow or overloaded model (the lite models spike to 40 s) therefore never holds the form up. Everything
- * runs inside one time budget. Returns null if every attempt fails; callers fall back to the free keyword
- * rules. Server-only.
+ * Classifies a complaint photo (JPEG, already re-encoded without metadata) using the hedged photo models, so one slow
+ * or overloaded model never holds the form up. Returns null if every attempt fails; callers fall back to the free
+ * keyword rules. Server-only.
  */
 export async function classifyComplaintPhoto(opts: {
   jpegBase64: string;
@@ -76,42 +74,13 @@ export async function classifyComplaintPhoto(opts: {
   /** How long the first model gets alone before the second is started. */
   hedgeMs?: number;
 }): Promise<PhotoClassification | null> {
-  const { jpegBase64, categories, budgetMs = 8000, hedgeMs = 2500 } = opts;
-  const deadline = Date.now() + budgetMs;
-  const keys = categories.map((c) => c.key);
-  const prompt = complaintPhotoPrompt(categories);
-
-  let answered = false;
-  const attempt = async (model: string): Promise<PhotoClassification> => {
-    const left = deadline - Date.now();
-    if (answered || left < 1500) throw new Error("skipped");
-    try {
-      const res = await withTimeout(
-        getGemini().models.generateContent({
-          model,
-          contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: jpegBase64 } }, { text: prompt }] }],
-          // Room for the model's own thinking tokens as well as the short JSON answer.
-          config: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 2048 },
-        }),
-        left,
-        `classify (${model})`,
-      );
-      const parsed = parsePhotoClassification(res.text ?? "", keys);
-      if (!parsed) throw new Error("unusable reply");
-      answered = true;
-      return parsed;
-    } catch (err) {
-      console.error(`[classifyComplaintPhoto] ${model} failed:`, err instanceof Error ? err.message.slice(0, 200) : err);
-      throw err;
-    }
-  };
-
-  // The second model starts when the first fails (quota, overload) or has been silent for `hedgeMs`.
-  const first = attempt(PHOTO_MODELS[0]);
-  const second = Promise.race([new Promise((r) => setTimeout(r, hedgeMs)), first.catch(() => undefined)]).then(() => attempt(PHOTO_MODELS[1]));
-  try {
-    return await Promise.any([first, second]);
-  } catch {
-    return null;
-  }
+  const keys = opts.categories.map((c) => c.key);
+  return readPhotoHedged({
+    jpegBase64: opts.jpegBase64,
+    prompt: complaintPhotoPrompt(opts.categories),
+    parse: (raw) => parsePhotoClassification(raw, keys),
+    label: "classifyComplaintPhoto",
+    budgetMs: opts.budgetMs,
+    hedgeMs: opts.hedgeMs,
+  });
 }

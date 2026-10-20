@@ -7,3 +7,4 @@ export {
   type ComplaintCategory,
   type PhotoClassification,
 } from "./complaint";
+export { billPrompt, parseBillReading, readExpenseBill, type BillCategory, type BillReading } from "./bill";
