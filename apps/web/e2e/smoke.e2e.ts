@@ -27,7 +27,7 @@ test("landing page loads with no errors or CSP violations, and leads to log in",
 for (const path of [
   "/home", "/complaints", "/dues", "/notices", "/inbox", "/committee", "/admin",
   "/polls", "/documents", "/transparency", "/amenities", "/committee/expenses", "/committee/payments", "/committee/activity",
-  "/emergency", "/committee/vendors",
+  "/emergency", "/committee/vendors", "/reports", "/reports/2026-10",
 ]) {
   test(`${path} sends signed-out visitors to log in`, async ({ page }) => {
     await page.goto(path);

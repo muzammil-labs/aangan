@@ -22,7 +22,7 @@ export function BottomNav({ showCommittee }: { showCommittee: boolean }) {
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
     >
       <ul className={cn("mx-auto grid max-w-lg", items.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
         {items.map(({ href, label, icon: Icon }) => {

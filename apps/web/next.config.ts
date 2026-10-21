@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
   // Complaint photos are compressed on the phone (≤1600px JPEG) but allow headroom for multipart overhead.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   outputFileTracingRoot: monorepoRoot,
+  // The report picture reads its fonts from disk (assets/fonts); tell the bundler to ship them with that route.
+  outputFileTracingIncludes: { "/reports/[month]/image": ["./assets/fonts/**"] },
   turbopack: {
     root: monorepoRoot,
   },

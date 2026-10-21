@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Eye, IndianRupee, PiggyBank, ShieldCheck, Wallet } from "lucide-react";
 import { amcState, byRenewal, formatRupees, istToday } from "@aangan/core";
-import { cn } from "@aangan/ui";
+import { buttonVariants, cn } from "@aangan/ui";
 import { EmptyRow, SectionCard, StatCard } from "@/components/app/dashboard";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -63,7 +64,11 @@ export default async function TransparencyPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Transparency" description={`${society.name} · what came in, what went out, and how problems are handled`} />
+      <PageHeader
+        title="Transparency"
+        description={`${society.name} · what came in, what went out, and how problems are handled`}
+        actions={<Link href="/reports" className={cn(buttonVariants({ variant: "outline" }), "bg-card")}>{t("report.indexTitle")}</Link>}
+      />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
         <StatCard icon={IndianRupee} label="Collected this month" value={formatRupees(Number(now?.collected_paise ?? 0))} />

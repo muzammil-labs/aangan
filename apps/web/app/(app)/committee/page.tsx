@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { CheckCircle2, Megaphone, Receipt } from "lucide-react";
+import { CheckCircle2, FileText, Megaphone, Receipt } from "lucide-react";
 import { absoluteUrl } from "@aangan/config";
 import { formatRupees } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
@@ -77,6 +77,9 @@ export default async function CommitteePage() {
           <>
             <Link href="/notices" className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
               <Megaphone className="size-4" aria-hidden="true" /> {t("nav.notices")}
+            </Link>
+            <Link href="/reports" className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
+              <FileText className="size-4" aria-hidden="true" /> {t("report.indexTitle")}
             </Link>
             {can("billing.manage") && (
               <Link href="/committee/billing" className={cn(buttonVariants(), "gap-2")}>

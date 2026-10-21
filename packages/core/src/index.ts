@@ -14,3 +14,4 @@ export { COMPLAINT_FILTERS, filterComplaints, isOverdue, parseFilter, type Compl
 export { billState, daysBetween, statementView, type BillState, type DuesStatement, type OpenInvoice, type StatementLine, type StatementView } from "./payments/dues";
 export { amcState, byRenewal, isValidGstin, normaliseGstin, RENEWAL_WINDOW_DAYS, type AmcState } from "./vendors/amc";
 export { NATIONAL_NUMBERS, normalisePhone, telHref, type NationalNumberKey } from "./emergency/contacts";
+export { isFutureMonth, monthSlug, parseReportMonth, recentMonths, shareOf } from "./report/months";

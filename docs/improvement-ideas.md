@@ -23,7 +23,7 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 1. ~~Bank-statement matching~~ **Built** (Committee, Payments). Next step on this theme: remember each bank's column layout, and auto-suggest the match as soon as a resident submits.
 2. **Automatic reminders and escalation**: scheduled WhatsApp/email reminders before and after the due date, and an alert to the president when a complaint breaches its deadline. Needs email (A3) first.
 3. **Telugu (and Hindi) interface**: the largest adoption lever for older residents and staff in Hyderabad. The text is already centralised enough to translate page by page.
-4. **Monthly report PDF** for the committee and notice board: collected, spent, pending, complaints closed. The data already exists on the transparency page.
+4. ~~Monthly report PDF~~ **Built** ("Aangan Clear": Reports, one page a month, print or save as PDF, picture for WhatsApp in English and Telugu; migration 0024). Next step: email it to the committee on the 1st, once email delivery (A10) is on.
 5. **Meetings and AGM tools**: agendas, attendance, quorum and minutes stored under Documents; reuses polls for resolutions.
 6. ~~Vendor and AMC register~~ **Built** (Committee, Vendors; running contracts on Transparency; migration 0022). Next step: an inbox reminder to the treasurer 30 days before a contract ends.
 7. **Resident directory (opt-in)** with emergency contacts and vehicle details. Needs a clear consent screen under the privacy notice.
@@ -45,4 +45,4 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 - Amenity slots are fixed-length per amenity; multi-hour events book several slots, up to 3 upcoming per flat.
 - A society with a single committee member cannot approve its own spending: the second approver rule is deliberate and is enforced by the database. The president and treasurer should both have accounts.
 - Dark mode is opt-in from the account menu; light is the default.
-- The shareable receipt picture is English only: its image renderer has no Telugu font bundled yet (the receipt page itself is translated). Add Noto Sans Telugu (TTF, under the 500 KB bundle limit as a subset) when the Telugu review is done.
+- The shareable receipt picture is English only. The Telugu, Latin and rupee fonts are now bundled in `apps/web/assets/fonts/` (the monthly report uses them), so the receipt can follow once its Telugu is reviewed: load them with `loadReportFonts()` and use `REPORT_FONT_FAMILY`.

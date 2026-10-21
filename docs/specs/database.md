@@ -149,6 +149,10 @@ Two read-only functions, `security definer`, run as the caller (`auth.uid()`), r
 - `resident_today(society)`: open polls none of the caller's flats has voted on (with flats voted of flats total), the caller's own open complaints (staff name, ETA, whether staff marked it fixed), the month's billed and collected maintenance, complaints fixed and approved spending this month (the same sources as Transparency), and the newest notice with whether the caller has opened it.
 - `committee_today(society)`: queues that appear only for the permission that acts on them: payments waiting (`payments.confirm` or `billing.manage`), expenses recorded by someone else (`payments.approve` or `billing.manage`; the caller's own are never offered, matching the maker-checker rule in 0007), overdue complaints (`tickets.manage`) and join requests (`members.approve`); each with a total and the first four. Plus the month's numbers (collected, flats with a bill past its due date for money roles, complaints fixed on time in 90 days, share of residents who opened the newest notice) and the counts the first-weeks checklist needs. Callers with none of these permissions are refused.
 
+### 2.3g Monthly report (migration 0024)
+
+`monthly_report(society, month)`: one calendar month in India time, read-only, `security definer`, members only, refusing months that haven't started. Returns collected (payments by `received_on`), maintenance billed and paid for that month, approved spending in total and by category, the fund at the start and end (all payments minus all approved expenses to that date), what was owed at month end and the advance held (ledger `dues_receivable` and `advance` as of month end) with the number of flats owing, complaints raised, fixed and fixed on time (and average rating), and the contracts running (0022). It also returns `checks`, three comparisons against the ledger: the month's collected total against the bank debits posted for those payments, all money in to date against the ledger's bank balance, and whether every entry group balances. The report is only called "checked" when all three are true.
+
 ### 2.4 Billing and ledger
 
 ```
