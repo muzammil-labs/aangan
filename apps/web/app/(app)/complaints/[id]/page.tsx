@@ -8,6 +8,8 @@ import { SubmitButton } from "@/components/app/submit-button";
 import { signedPhotoUrls } from "@/lib/photos";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 import { closeTicket, commentTicket, supportComplaint, updateTicket } from "./actions";
+import { ShareCard } from "./share-card";
+import { getT } from "@/lib/i18n-server";
 import { dueStatus, flatLabel, PRIORITY_LABELS } from "@aangan/core";
 
 export const metadata: Metadata = { title: "Complaint" };
@@ -25,12 +27,24 @@ type Event = { id: string; kind: string; note: string | null; data: Record<strin
 const EVENT_TEXT: Record<string, (e: Event) => string> = {
   created: () => "Complaint raised",
   assigned: (e) => `Assigned to ${e.data.staff ?? "staff"}`,
-  status: (e) => (e.data.status === "resolved" ? "Marked fixed" : e.data.status === "in_progress" ? "Work started" : "Updated"),
+  status: (e) =>
+    e.data.status === "resolved"
+      ? e.data.no_photo ? "Marked fixed, without a photo" : "Marked fixed"
+      : e.data.status === "in_progress"
+        ? typeof e.data.eta === "string" ? `On the way, arriving by ${clock(e.data.eta)}` : "Work started"
+        : "Updated",
   comment: () => "Reply",
   reopened: () => "Reopened",
   closed: (e) => `Confirmed fixed · rated ${e.data.rating}/5`,
   escalated: () => "Deadline missed: escalated to the committee",
+  photo: () => "Photo of the fix added",
+  link_issued: (e) => `Job link sent to ${e.data.staff ?? "staff"}`,
+  link_revoked: (e) => (e.data.reason === "reissued" ? "Earlier job link replaced" : "Job link stopped"),
 };
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+/** Who did it: the person, or the staff member acting from their job link. */
+const actorName = (e: Event) =>
+  e.actor?.full_name ?? (typeof e.data.staff === "string" && (e.data.via === "link" || e.kind === "photo") ? e.data.staff : e.kind === "escalated" ? "Aangan" : "Committee");
 const EVENT_ICON: Record<string, LucideIcon> = {
   created: CircleDot,
   assigned: UserCheck,
@@ -66,12 +80,18 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
   const manager = can("tickets.manage");
   const isRaiser = t.raised_by === user.id;
 
-  const [{ data: events }, { data: media }, { data: staff }, { data: supporters }] = await Promise.all([
+  const showShare = manager && !!t.assigned_staff_id && t.status !== "closed";
+  const [{ data: events }, { data: media }, { data: staff }, { data: supporters }, { data: liveLink }, tr] = await Promise.all([
     supabase.from("ticket_events").select("id, kind, note, data, created_at, actor:profiles(full_name)").eq("ticket_id", id).order("created_at"),
     supabase.from("ticket_media").select("path, kind").eq("ticket_id", id).order("created_at"),
     manager && society ? supabase.from("staff").select("id, name").eq("society_id", society.id).eq("active", true).order("name") : Promise.resolve({ data: [] }),
     supabase.from("ticket_supporters").select("profile_id").eq("ticket_id", id),
+    showShare
+      ? supabase.from("job_links").select("created_at, expires_at").eq("ticket_id", id).is("revoked_at", null).maybeSingle()
+      : Promise.resolve({ data: null }),
+    getT(),
   ]);
+  const live = liveLink as { created_at: string; expires_at: string } | null;
   const others = (supporters ?? []).length;
   const iSupport = (supporters ?? []).some((s) => s.profile_id === user.id);
   const canSupport = t.area === "common" && !isRaiser && !iSupport && ["open", "assigned", "in_progress"].includes(t.status);
@@ -172,7 +192,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
                     <div className="min-w-0 flex-1 pt-0.5 text-sm">
                       <p className="font-medium">{(EVENT_TEXT[e.kind] ?? (() => e.kind))(e)}</p>
                       {e.note && <p className="mt-1 whitespace-pre-line rounded-lg bg-muted px-3 py-2">{e.note}</p>}
-                      <p className="mt-1 text-xs text-muted-foreground">{e.actor?.full_name ?? (e.kind === "escalated" ? "Aangan" : "Committee")} · {when(e.created_at)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{actorName(e)} · {when(e.created_at)}</p>
                     </div>
                   </li>
                 );
@@ -204,6 +224,24 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
               {t.rating && <Fact label="Rating">{t.rating} out of 5</Fact>}
             </dl>
           </SectionCard>
+
+          {showShare && t.staff && (
+            <ShareCard
+              ticketId={t.id}
+              labels={{
+                title: tr("share.title", { name: t.staff.name }),
+                intro: tr("share.intro", { name: t.staff.name }),
+                create: tr("share.create", { name: t.staff.name }),
+                creating: tr("share.creating"),
+                whatsapp: tr("share.whatsapp"),
+                copy: tr("share.copy"),
+                copied: tr("share.copied"),
+                revoke: tr("share.revoke"),
+                shownOnce: tr("share.shownOnce"),
+                live: live ? tr("share.live", { date: when(live.created_at), expires: when(live.expires_at) }) : null,
+              }}
+            />
+          )}
 
           {manager && t.status !== "closed" && (
             <SectionCard title="Update this complaint">

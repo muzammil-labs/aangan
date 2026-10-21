@@ -40,6 +40,16 @@ export function contentSecurityPolicy({ supabaseUrl, dev }: { supabaseUrl?: stri
   return parts.join("; ");
 }
 
+/**
+ * Extra headers for staff job links (/j/<token>): the token is the only credential, so it must not leak through the
+ * Referer header, sit in a shared cache, or be indexed. Applied after securityHeaders, so these win.
+ */
+export const JOB_LINK_HEADERS: { key: string; value: string }[] = [
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Cache-Control", value: "no-store, max-age=0" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+];
+
 export function securityHeaders(opts: { supabaseUrl?: string; dev: boolean }): { key: string; value: string }[] {
   const headers = [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(opts) },
