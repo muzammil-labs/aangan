@@ -4,12 +4,16 @@ import { requireSociety } from "@/lib/society";
 import { TicketForm } from "./ticket-form";
 import { aiPhotoEnabled } from "@/lib/complaints";
 import { flatLabel } from "@aangan/core";
+import { getT } from "@/lib/i18n-server";
 
-export const metadata: Metadata = { title: "Report a problem" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("ticket.meta.title") };
+}
 
 export default async function NewComplaintPage() {
   const { society, user } = await requireSociety();
-  if (!society) return <p className="text-sm text-muted-foreground">Join your society first.</p>;
+  const t = await getT();
+  if (!society) return <p className="text-sm text-muted-foreground">{t("ticket.form.joinFirst")}</p>;
   // Flats this person belongs to (unit ids, not membership ids).
   const { data } = await createAdminClient()
     .from("memberships")
@@ -25,7 +29,7 @@ export default async function NewComplaintPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Report a problem</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("ticket.form.title")}</h1>
       <TicketForm units={units} aiEnabled={aiPhotoEnabled()} />
     </div>
   );

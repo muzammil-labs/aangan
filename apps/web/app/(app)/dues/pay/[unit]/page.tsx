@@ -11,7 +11,9 @@ import { getLocale, getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
 import { UtrForm } from "../../utr-form";
 
-export const metadata: Metadata = { title: "Pay dues" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("home.payDuesTitle") };
+}
 
 /** One UPI payment for everything on a flat's statement. The treasurer's confirmation settles arrears, then bills oldest-first. */
 export default async function PayStatementPage({ params }: { params: Promise<{ unit: string }> }) {

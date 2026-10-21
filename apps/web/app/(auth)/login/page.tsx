@@ -6,27 +6,33 @@ import { SetupNeeded } from "@/components/app/setup-needed";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sendEmailCode, signInWithGoogle } from "./actions";
 import { AuthShell } from "@/components/app/auth-shell";
+import { RichText } from "@/components/app/rich-text";
+import { createT } from "@/lib/i18n";
+import { getPublicLocale } from "@/lib/i18n-public";
 
-export const metadata: Metadata = { title: "Log in" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: createT(await getPublicLocale())("auth.metaLogin") };
+}
 
-const ERRORS: Record<string, string> = {
-  google: "Google sign-in didn't work. Try again, or use an email code.",
-  email: "Enter a valid email address.",
-  send: "We couldn't send the code. Try again in a minute.",
-  rate: "Too many codes requested. Wait a few minutes and try again.",
-  expired: "That code request expired. Enter your email again.",
-  link: "That sign-in link is invalid or has expired. Request a new code.",
-};
+const ERRORS = {
+  google: "auth.errGoogle",
+  email: "auth.errEmail",
+  send: "auth.errSend",
+  rate: "auth.errRate",
+  expired: "auth.errExpired",
+  link: "auth.errLink",
+} as const;
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
-  const message = error ? ERRORS[error] : undefined;
+  const t = createT(await getPublicLocale());
+  const message = error && error in ERRORS ? t(ERRORS[error as keyof typeof ERRORS]) : undefined;
 
   return (
     <AuthShell>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Log in to your society</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Use Google or get a code by email.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("auth.loginTitle")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("auth.loginIntro")}</p>
 
         {!isSupabaseConfigured() ? (
           <div className="mt-6">
@@ -42,31 +48,36 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
             <form action={signInWithGoogle}>
               <SubmitButton variant="outline" className="w-full">
-                Continue with Google
+                {t("auth.google")}
               </SubmitButton>
             </form>
 
             <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
-              or
+              {t("auth.or")}
               <span className="h-px flex-1 bg-border" />
             </div>
 
             <form action={sendEmailCode} className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="email">
-                  Email
+                  {t("auth.email")}
                 </Label>
                 <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required placeholder="you@example.com" />
               </div>
               <SubmitButton className="w-full">
-                Email me a code
+                {t("auth.emailCode")}
               </SubmitButton>
             </form>
 
             <p className="text-xs text-muted-foreground">
-              By continuing you agree to the <Link href="/terms" className="underline">Terms</Link> and{" "}
-              <Link href="/privacy" className="underline">Privacy notice</Link>.
+              <RichText
+                text={t("auth.agree")}
+                parts={{
+                  terms: <Link href="/terms" className="underline">{t("auth.terms")}</Link>,
+                  privacy: <Link href="/privacy" className="underline">{t("auth.privacy")}</Link>,
+                }}
+              />
             </p>
           </div>
         )}

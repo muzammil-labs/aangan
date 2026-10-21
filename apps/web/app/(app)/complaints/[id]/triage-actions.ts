@@ -54,7 +54,7 @@ export async function suggestTriage(_prev: TriageState, formData: FormData): Pro
   let s: { severity: Severity; safety: boolean; staffId: string | null; reply: string; reason: string } | null = null;
 
   if (process.env.MOCK_AI === "true") {
-    s = { severity: "high", safety: false, staffId: staff[0]?.id ?? null, reply: "Thank you for reporting this. We've asked our plumber to take a look today.", reason: "Leak inside a flat" };
+    s = { severity: "high", safety: false, staffId: staff[0]?.id ?? null, reply: "Thank you for reporting this. We've asked our plumber to take a look today.", reason: "Leak inside a flat" }; // i18n-ok: canned MOCK_AI value for tests
     source = "ai";
   } else if (aiPhotoEnabled()) {
     if (await takeAiQuota(supabase, society.id, "complaint_triage")) {

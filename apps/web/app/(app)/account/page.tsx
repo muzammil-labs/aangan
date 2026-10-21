@@ -7,7 +7,9 @@ import { getMemberships, getProfile, requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n-server";
 import { DeleteForm, EmailForm, ProfileForm } from "./forms";
 
-export const metadata: Metadata = { title: "Your account" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("shell.yourAccount") };
+}
 
 const MONEY_ROLES = ["president", "secretary", "treasurer"];
 
@@ -23,9 +25,9 @@ export default async function AccountPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Your account" description={user.email ?? undefined} />
+      <PageHeader title={t("shell.yourAccount")} description={user.email ?? undefined} />
 
-      <SectionCard title="Your details">
+      <SectionCard title={t("account.details")}>
         <ProfileForm name={profile?.full_name ?? ""} lang={profile?.preferred_lang ?? "en"} />
       </SectionCard>
 
@@ -42,19 +44,18 @@ export default async function AccountPage() {
         </SectionCard>
       </section>
 
-      <SectionCard title="Your data">
+      <SectionCard title={t("account.dataTitle")}>
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl text-sm text-muted-foreground">
-            Download everything Aangan holds about you: your profile, memberships, complaints, payment submissions, bookings and
-            notifications, as a file you can open or keep.
+            {t("account.dataBody")}
           </p>
           <a href="/account/export" className={cn(buttonVariants({ variant: "outline" }), "shrink-0 gap-2 bg-card")}>
-            <Download className="size-4" aria-hidden="true" /> Download my data
+            <Download className="size-4" aria-hidden="true" /> {t("account.download")}
           </a>
         </div>
       </SectionCard>
 
-      <SectionCard title="Delete your account">
+      <SectionCard title={t("account.deleteTitle")}>
         <DeleteForm blocked={blocked} />
       </SectionCard>
     </div>

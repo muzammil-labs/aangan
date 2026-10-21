@@ -2,9 +2,11 @@
 
 import { useActionState } from "react";
 import { Alert, Button, Input, Label, NativeSelect } from "@aangan/ui";
+import { useI18n } from "@/components/app/i18n-provider";
 import { deleteAccount, saveEmailPrefs, updateProfile, type AccountState } from "./actions";
 
 export function ProfileForm({ name, lang }: { name: string; lang: string }) {
+  const { t } = useI18n();
   const [state, action, pending] = useActionState<AccountState, FormData>(updateProfile, {});
   return (
     <form action={action} className="space-y-4 p-5">
@@ -12,43 +14,44 @@ export function ProfileForm({ name, lang }: { name: string; lang: string }) {
       {state.ok && <Alert variant="success">{state.ok}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="full_name">Your name</Label>
+          <Label htmlFor="full_name">{t("account.name")}</Label>
           <Input id="full_name" name="full_name" required maxLength={120} defaultValue={name} autoComplete="name" />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="preferred_lang">Language</Label>
+          <Label htmlFor="preferred_lang">{t("language.label")}</Label>
           <NativeSelect id="preferred_lang" name="preferred_lang" defaultValue={lang}>
-            <option value="en">English</option>
-            <option value="te">తెలుగు (coming soon)</option>
-            <option value="hi">हिन्दी (coming soon)</option>
-            <option value="ur">اردو (coming soon)</option>
+            <option value="en">{t("language.names.en")}</option>
+            <option value="te">{t("account.langTe")}</option>
+            <option value="hi">{t("account.langHi")}</option>
+            <option value="ur">{t("account.langUr")}</option>
           </NativeSelect>
         </div>
       </div>
-      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+      <Button type="submit" disabled={pending}>{pending ? t("account.saving") : t("notifications.save")}</Button>
     </form>
   );
 }
 
 export function DeleteForm({ blocked }: { blocked: boolean }) {
+  const { t } = useI18n();
   const [state, action, pending] = useActionState<AccountState, FormData>(deleteAccount, {});
   return (
     <form action={action} className="space-y-4 p-5">
       <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
-        <li>You leave your society and lose access straight away.</li>
-        <li>Your name, email and notifications are deleted.</li>
-        <li>Complaints you raised and payments for your flat stay in the society&apos;s records, without your name, because the society must keep its accounts.</li>
-        <li>This can&apos;t be undone. To use Aangan again you&apos;d join with the society&apos;s invite link.</li>
+        <li>{t("account.deleteLeave")}</li>
+        <li>{t("account.deleteData")}</li>
+        <li>{t("account.deleteKept")}</li>
+        <li>{t("account.deleteFinal")}</li>
       </ul>
       {blocked && (
-        <Alert variant="warning">You&apos;re the president, secretary or treasurer. Hand that role to someone else in Committee, Members before deleting your account.</Alert>
+        <Alert variant="warning">{t("account.blocked")}</Alert>
       )}
       {state.message && <Alert variant="error">{state.message}</Alert>}
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="confirm" required disabled={blocked} className="mt-0.5 size-5 shrink-0 accent-[var(--color-destructive)]" />
-        <span>I understand that my account will be deleted permanently.</span>
+        <span>{t("account.confirm")}</span>
       </label>
-      <Button type="submit" variant="destructive" disabled={pending || blocked}>{pending ? "Deleting…" : "Delete my account"}</Button>
+      <Button type="submit" variant="destructive" disabled={pending || blocked}>{pending ? t("account.deleting") : t("account.deleteButton")}</Button>
     </form>
   );
 }

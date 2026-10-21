@@ -1,0 +1,4 @@
+{
+  "about": "Which Telugu strings a native reviewer has signed off, by whom and when. A string counts as reviewed only while its text is unchanged since then (the hash). Written by scripts/i18n-review.mjs import; do not edit by hand.",
+  "keys": {}
+}

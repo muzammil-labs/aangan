@@ -6,31 +6,38 @@ import { amenitySlots, dateRange, flatLabel, istToday } from "@aangan/core";
 import { Alert, cn } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { intlTag, type Translate } from "@/lib/i18n";
+import { getLocale, getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
 import { bookSlot, cancelBooking } from "../actions";
 
-export const metadata: Metadata = { title: "Book an amenity" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("amenities.bookTitle") };
+}
 
 type Amenity = { id: string; name: string; description: string | null; open_time: string; close_time: string; slot_minutes: number; advance_days: number; active: boolean };
 type Booking = { id: string; starts_at: string; ends_at: string; unit_id: string; unit: { number: string; block: { name: string } | null } | null };
 type MyUnit = { unit_id: string; unit: { number: string; block: { name: string } | null } };
 
-const MESSAGES: Record<string, { kind: "success" | "error"; text: string }> = {
-  booked: { kind: "success", text: "Booked. It's on your list, and it frees up if you cancel." },
-  cancelled: { kind: "success", text: "Booking cancelled." },
-  taken: { kind: "error", text: "Someone just took that slot. Pick another one." },
-  past: { kind: "error", text: "That time has already passed." },
-  far: { kind: "error", text: "That's too far ahead to book yet." },
-  hours: { kind: "error", text: "That slot is outside the opening hours." },
-  limit: { kind: "error", text: "Your flat already has 3 upcoming bookings here. Cancel one to book another." },
-  denied: { kind: "error", text: "Only members of the flat can book for it." },
-  gone: { kind: "error", text: "That booking was already cancelled." },
-  started: { kind: "error", text: "That booking has already started." },
-  failed: { kind: "error", text: "Something went wrong. Try again." },
-};
+const RESULT_KINDS = {
+  booked: "success",
+  cancelled: "success",
+  taken: "error",
+  past: "error",
+  far: "error",
+  hours: "error",
+  limit: "error",
+  denied: "error",
+  gone: "error",
+  started: "error",
+  failed: "error",
+} as const;
+type ResultCode = keyof typeof RESULT_KINDS;
+const resultMessage = (t: Translate, r: string | undefined): { kind: "success" | "error"; text: string } | undefined =>
+  r && Object.hasOwn(RESULT_KINDS, r) ? { kind: RESULT_KINDS[r as ResultCode], text: t(`amenities.msg.${r as ResultCode}`) } : undefined;
 
-const dayLabel = (d: string, i: number) =>
-  i === 0 ? "Today" : i === 1 ? "Tomorrow" : new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const dayLabel = (t: Translate, tag: string, d: string, i: number) =>
+  i === 0 ? t("amenities.dayToday") : i === 1 ? t("amenities.dayTomorrow") : new Date(`${d}T00:00:00Z`).toLocaleDateString(tag, { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
 export default async function AmenityPage({
   params,
@@ -39,10 +46,12 @@ export default async function AmenityPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ date?: string; unit?: string; r?: string }>;
 }) {
+  const t = await getT();
+  const tag = intlTag(await getLocale());
   const { id } = await params;
   const { date: dateParam, unit: unitParam, r } = await searchParams;
   const { supabase, user, society } = await requireSociety();
-  if (!society) return <EmptyState icon={CalendarDays} title="Join your society first" body="Book the clubhouse and other shared spaces here." />;
+  if (!society) return <EmptyState icon={CalendarDays} title={t("amenities.joinTitle")} body={t("amenities.joinBody")} />;
 
   const { data } = await supabase
     .from("amenities")
@@ -79,20 +88,20 @@ export default async function AmenityPage({
   const myUnits = (unitRows ?? []) as unknown as MyUnit[];
   const active = myUnits.find((u) => u.unit_id === unitParam) ?? myUnits[0];
   const myUnitIds = new Set(myUnits.map((u) => u.unit_id));
-  const message = r ? MESSAGES[r] : undefined;
+  const message = resultMessage(t, r);
   const now = new Date().getTime();
 
   return (
     <div className="space-y-6">
       <div>
         <Link href="/amenities" className="inline-flex min-h-9 items-center gap-1 text-sm font-medium text-brand hover:underline">
-          <ChevronLeft className="size-4" aria-hidden="true" /> All amenities
+          <ChevronLeft className="size-4" aria-hidden="true" /> {t("amenities.all")}
         </Link>
         <PageHeader
           title={amenity.name}
           description={
             <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="inline-flex items-center gap-1.5"><Clock className="size-4" aria-hidden="true" /> {slots[0]?.label.split(" – ")[0]} to {slots.at(-1)?.label.split(" – ")[1]}</span>
+              <span className="inline-flex items-center gap-1.5"><Clock className="size-4" aria-hidden="true" /> {t("amenities.hoursRange", { open: slots[0]?.label.split(" – ")[0] ?? "", close: slots.at(-1)?.label.split(" – ")[1] ?? "" })}</span>
               {amenity.description && <span>{amenity.description}</span>}
             </span>
           }
@@ -100,9 +109,9 @@ export default async function AmenityPage({
       </div>
 
       {message && <Alert variant={message.kind}>{message.text}</Alert>}
-      {!amenity.active && <Alert variant="warning">Bookings are closed for this amenity.</Alert>}
+      {!amenity.active && <Alert variant="warning">{t("amenities.closedAlert")}</Alert>}
 
-      <nav aria-label="Choose a day" className="-mx-1 flex gap-1.5 overflow-x-auto pb-1">
+      <nav aria-label={t("amenities.chooseDay")} className="-mx-1 flex gap-1.5 overflow-x-auto pb-1">
         {days.map((d, i) => (
           <Link
             key={d}
@@ -113,14 +122,14 @@ export default async function AmenityPage({
               d === date ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent",
             )}
           >
-            {dayLabel(d, i)}
+            {dayLabel(t, tag, d, i)}
           </Link>
         ))}
       </nav>
 
       {myUnits.length > 1 && (
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          Booking for flat:
+          {t("amenities.bookingFor")}
           {myUnits.map((u) => (
             <Link
               key={u.unit_id}
@@ -149,7 +158,7 @@ export default async function AmenityPage({
               <div className="min-w-0">
                 <p className={cn("text-sm font-medium tabular-nums", (b && !mine) || past ? "text-muted-foreground" : "")}>{s.label}</p>
                 <p className="text-xs text-muted-foreground">
-                  {b ? (mine ? "Booked by your flat" : `Booked · Flat ${flatLabel(b.unit)}`) : past ? "Passed" : "Available"}
+                  {b ? (mine ? t("amenities.bookedMine") : t("amenities.bookedBy", { flat: flatLabel(b.unit) })) : past ? t("amenities.passed") : t("amenities.available")}
                 </p>
               </div>
               {b && mine && !past ? (
@@ -157,7 +166,7 @@ export default async function AmenityPage({
                   <input type="hidden" name="id" value={b.id} />
                   <input type="hidden" name="amenity" value={id} />
                   <input type="hidden" name="date" value={date} />
-                  <button type="submit" className="min-h-9 rounded-lg border bg-card px-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10">Cancel</button>
+                  <button type="submit" className="min-h-9 rounded-lg border bg-card px-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10">{t("amenities.cancel")}</button>
                 </form>
               ) : !b && !past && amenity.active && active ? (
                 <form action={bookSlot}>
@@ -165,14 +174,14 @@ export default async function AmenityPage({
                   <input type="hidden" name="unit" value={active.unit_id} />
                   <input type="hidden" name="start" value={s.startsAt} />
                   <input type="hidden" name="date" value={date} />
-                  <button type="submit" className="min-h-9 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">Book</button>
+                  <button type="submit" className="min-h-9 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">{t("amenities.book")}</button>
                 </form>
               ) : null}
             </li>
           );
         })}
       </ul>
-      {myUnits.length === 0 && <p className="text-sm text-muted-foreground">You need to be linked to a flat to book. Ask your committee to check your membership.</p>}
+      {myUnits.length === 0 && <p className="text-sm text-muted-foreground">{t("amenities.needFlat")}</p>}
     </div>
   );
 }

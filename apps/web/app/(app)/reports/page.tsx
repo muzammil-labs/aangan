@@ -8,7 +8,9 @@ import { dateFormats, todayIst } from "@/lib/dues";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
 
-export const metadata: Metadata = { title: "Monthly reports" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("report.indexTitle") };
+}
 
 /** The last six months, newest first; each opens that month's one-page report. */
 export default async function ReportsPage() {

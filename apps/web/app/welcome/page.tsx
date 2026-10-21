@@ -6,22 +6,25 @@ import { Alert, Input, Label, NativeSelect } from "@aangan/ui";
 import { getProfile, requireUser } from "@/lib/auth";
 import { createProfile } from "./actions";
 import { AuthShell } from "@/components/app/auth-shell";
+import { RichText } from "@/components/app/rich-text";
+import { createT } from "@/lib/i18n";
+import { getPublicLocale } from "@/lib/i18n-public";
 
 // (the welcome form is also where a pending invite continues after sign-up)
 
-export const metadata: Metadata = { title: "Welcome" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: createT(await getPublicLocale())("welcome.meta") };
+}
 export const dynamic = "force-dynamic";
 
-const ERRORS: Record<string, string> = {
-  name: "Enter your name.",
-  consent: "Accept the privacy notice to continue.",
-  save: "We couldn't save that. Try again.",
-};
+const ERRORS = { name: "welcome.errName", consent: "welcome.errConsent", save: "welcome.errSave" } as const;
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const { user } = await requireUser();
   if (await getProfile(user.id)) redirect("/home");
   const { error, next } = await searchParams;
+  const locale = await getPublicLocale();
+  const t = createT(locale);
   const suggested = (user.user_metadata?.full_name as string | undefined) ?? "";
 
   return (
@@ -29,38 +32,40 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       <form action={createProfile} className="space-y-5">
         <input type="hidden" name="next" value={next ?? ""} />
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Welcome to Aangan</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Tell us your name. Your society&apos;s committee will see it.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("welcome.title")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("welcome.intro")}</p>
         </div>
-        {error && ERRORS[error] && (
+        {error && error in ERRORS && (
           <Alert variant="error">
-            {ERRORS[error]}
+            {t(ERRORS[error as keyof typeof ERRORS])}
           </Alert>
         )}
         <div className="space-y-1.5">
           <Label htmlFor="full_name">
-            Full name
+            {t("welcome.fullName")}
           </Label>
           <Input id="full_name" name="full_name" autoComplete="name" required maxLength={120} defaultValue={suggested} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="lang">
-            Language
+            {t("welcome.language")}
           </Label>
-          <NativeSelect id="lang" name="lang" defaultValue="en">
-            <option value="en">English</option>
-            <option value="te">తెలుగు (coming soon)</option>
+          <NativeSelect id="lang" name="lang" defaultValue={locale}>
+            <option value="en" lang="en">{t("language.names.en")}</option>
+            <option value="te" lang="te">{t("language.names.te")}</option>
           </NativeSelect>
         </div>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="consent" required className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" />
           <span>
-            I&apos;ve read the <Link href="/privacy" className="underline">privacy notice</Link> and agree to my society&apos;s
-            data being processed by Aangan.
+            <RichText
+              text={t("welcome.consent")}
+              parts={{ privacy: <Link href="/privacy" className="underline">{t("welcome.privacyLink")}</Link> }}
+            />
           </span>
         </label>
         <SubmitButton className="w-full">
-          Continue
+          {t("welcome.next")}
         </SubmitButton>
       </form>
     </AuthShell>

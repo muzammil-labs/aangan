@@ -4,21 +4,24 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ArrowRight, Loader2, Send, Sparkles } from "lucide-react";
 import { Alert, Button, Input, buttonVariants, cn } from "@aangan/ui";
+import { useI18n } from "@/components/app/i18n-provider";
+import type { MessageKey } from "@/lib/i18n";
 import { askAangan, type AskResult } from "./ask-actions";
 
-const SUGGESTIONS = ["When is maintenance due?", "How do I pay my dues?", "Clubhouse timings?", "When will my complaint be fixed?"];
+const SUGGESTIONS: MessageKey[] = ["ask.sugDues", "ask.sugPay", "ask.sugClubhouse", "ask.sugComplaint"];
 
-const NEXT_STEP: Record<string, { href: string; label: string }> = {
-  report_problem: { href: "/complaints/new", label: "Report a problem" },
-  my_complaints: { href: "/complaints", label: "See your complaints" },
-  pay_dues: { href: "/dues", label: "Go to Dues" },
-  book_amenity: { href: "/amenities", label: "Book a space" },
-  read_notices: { href: "/notices", label: "Read notices" },
-  read_documents: { href: "/documents", label: "Open documents" },
-  ask_committee: { href: "/complaints/new", label: "Write to the committee" },
+const NEXT_STEP: Record<string, { href: string; label: MessageKey }> = {
+  report_problem: { href: "/complaints/new", label: "shell.reportProblem" },
+  my_complaints: { href: "/complaints", label: "ask.next.myComplaints" },
+  pay_dues: { href: "/dues", label: "ask.next.payDues" },
+  book_amenity: { href: "/amenities", label: "ask.next.bookAmenity" },
+  read_notices: { href: "/notices", label: "ask.next.readNotices" },
+  read_documents: { href: "/documents", label: "ask.next.readDocuments" },
+  ask_committee: { href: "/complaints/new", label: "ask.next.askCommittee" },
 };
 
 export function AskAangan() {
+  const { t } = useI18n();
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const [result, setResult] = useState<AskResult | null>(null);
@@ -33,7 +36,7 @@ export function AskAangan() {
       try {
         setResult(await askAangan(text));
       } catch {
-        setResult({ ok: false, message: "Couldn't answer right now. Try again in a minute." });
+        setResult({ ok: false, message: t("ask.errFailed") });
       }
     });
   };
@@ -46,8 +49,8 @@ export function AskAangan() {
         <span className="inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-brand">
           <Sparkles className="size-4" aria-hidden="true" />
         </span>
-        <h2 id="ask-aangan" className="text-sm font-semibold">Ask Aangan</h2>
-        <span className="text-xs text-muted-foreground">answers from your society&apos;s own information</span>
+        <h2 id="ask-aangan" className="text-sm font-semibold">{t("ask.title")}</h2>
+        <span className="text-xs text-muted-foreground">{t("ask.hint")}</span>
       </div>
       <div className="space-y-3 px-5 py-4">
         <form
@@ -57,34 +60,34 @@ export function AskAangan() {
             ask(question);
           }}
         >
-          <label htmlFor="ask-input" className="sr-only">Your question</label>
+          <label htmlFor="ask-input" className="sr-only">{t("ask.label")}</label>
           <Input
             id="ask-input"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={300}
             autoComplete="off"
-            placeholder="Ask about dues, notices, bookings…"
+            placeholder={t("ask.placeholder")}
           />
           <Button type="submit" disabled={pending || question.trim().length < 3} className="shrink-0 gap-2">
             {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
-            <span className="sr-only sm:not-sr-only">Ask</span>
+            <span className="sr-only sm:not-sr-only">{t("ask.submit")}</span>
           </Button>
         </form>
 
         {!asked && (
           <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
+            {SUGGESTIONS.map((key) => (
               <button
-                key={s}
+                key={key}
                 type="button"
                 onClick={() => {
-                  setQuestion(s);
-                  ask(s);
+                  setQuestion(t(key));
+                  ask(t(key));
                 }}
                 className="min-h-9 rounded-full border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"
               >
-                {s}
+                {t(key)}
               </button>
             ))}
           </div>
@@ -93,7 +96,7 @@ export function AskAangan() {
         <div aria-live="polite" className="space-y-3">
           {asked && pending && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Looking through your society&apos;s notices, dues and rules…
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t("ask.looking")}
             </p>
           )}
           {result && !result.ok && <Alert variant="error">{result.message}</Alert>}
@@ -104,10 +107,10 @@ export function AskAangan() {
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {next && (
                   <Link href={next.href} className={cn(buttonVariants({ size: "sm", variant: "outline" }), "gap-1.5 bg-card")}>
-                    {next.label} <ArrowRight className="size-3.5" aria-hidden="true" />
+                    {t(next.label)} <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 )}
-                <span className="text-[11px] text-muted-foreground">AI answer. For anything important, check with your committee.</span>
+                <span className="text-[11px] text-muted-foreground">{t("ask.aiNote")}</span>
               </div>
             </div>
           )}

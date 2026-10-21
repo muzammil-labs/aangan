@@ -1,7 +1,13 @@
 // English, the source catalog. Every user-facing string on a translated screen lives here; other languages are
 // partial copies of this shape and fall back to English key by key (lib/i18n.ts). Voice: docs/brand-guidelines.md §4.
 
-export const en = {
+import { complaintsEn } from "./parts/complaints.en";
+import { communityEn } from "./parts/community.en";
+import { facilitiesEn } from "./parts/facilities.en";
+import { everydayEn } from "./parts/everyday.en";
+import { entryEn } from "./parts/entry.en";
+
+const core = {
   language: {
     label: "Language",
     names: { en: "English", te: "తెలుగు", hi: "हिन्दी", ur: "اردو" },
@@ -534,5 +540,8 @@ export const en = {
     },
   },
 };
+
+/** The English catalog: the core groups above plus one part file per area. */
+export const en = { ...core, ...complaintsEn, ...communityEn, ...facilitiesEn, ...everydayEn, ...entryEn };
 
 export type Messages = typeof en;

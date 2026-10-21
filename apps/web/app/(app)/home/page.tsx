@@ -10,14 +10,16 @@ import { TrackerDots } from "@/components/app/progress-tracker";
 import { fetchMemberships, getMemberships, getProfile, isCommittee, requireUser } from "@/lib/auth";
 import { aiPhotoEnabled } from "@/lib/complaints";
 import { billName, dateFormats, getMyDues, lateText, statementFlat } from "@/lib/dues";
-import { type Locale, type Translate } from "@/lib/i18n";
+import { intlTag, type Locale, type Translate } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { getResidentToday, percent, type ResidentToday } from "@/lib/today";
 import { TRACKER_STEPS, trackerState } from "@/lib/tracker";
-import { STATUS_LABELS, STATUS_STYLES } from "@/lib/society";
+import { STATUS_STYLES, statusLabel } from "@/lib/society";
 import { AskAangan } from "./ask-aangan";
 
-export const metadata: Metadata = { title: "Home" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("nav.home") };
+}
 
 const IST = "Asia/Kolkata";
 
@@ -43,12 +45,12 @@ export default async function HomePage() {
     getLocale(),
   ]);
   const now = new Date();
-  const firstName = profile?.full_name.split(" ")[0] ?? "there";
+  const firstName = profile?.full_name.split(" ")[0] ?? t("home.guest");
   const active = memberships.filter((m) => m.status === "active" && m.society);
   const pending = memberships.filter((m) => m.status === "pending");
   const society = active[0]?.society ?? null;
   const fmt = dateFormats(locale);
-  const todayText = now.toLocaleDateString("en-IN", { timeZone: IST, weekday: "long", day: "numeric", month: "long" });
+  const todayText = now.toLocaleDateString(intlTag(locale), { timeZone: IST, weekday: "long", day: "numeric", month: "long" });
   const title = t(greetingKey(now), { name: firstName });
 
   if (!society) {
@@ -59,13 +61,13 @@ export default async function HomePage() {
           <section key={m.id} className="flex items-start gap-3 rounded-xl border border-marigold/40 bg-marigold-soft p-5 text-marigold-strong">
             <Clock className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-semibold">Waiting for approval{m.society ? ` from ${m.society.name}` : ""}</p>
-              <p className="text-sm">Your committee will approve your request to join. You&apos;ll be notified.</p>
+              <p className="font-semibold">{m.society ? t("home.waitingFrom", { society: m.society.name }) : t("home.waiting")}</p>
+              <p className="text-sm">{t("home.waitingBody")}</p>
             </div>
           </section>
         ))}
         {pending.length === 0 && (
-          <EmptyState icon={QrCode} title="Join your society" body="Scan the QR code in your building's lobby, or open the invite link your committee shared." />
+          <EmptyState icon={QrCode} title={t("home.joinTitle")} body={t("home.joinBody")} />
         )}
       </div>
     );
@@ -217,7 +219,7 @@ function Complaints({ today, t, now }: { today: ResidentToday; t: Translate; now
                     <span className="me-2 text-xs text-muted-foreground tabular-nums">#{tk.number}</span>
                     {tk.title}
                   </span>
-                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[tk.status])}>{STATUS_LABELS[tk.status]}</span>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[tk.status])}>{statusLabel(t, tk.status)}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <TrackerDots

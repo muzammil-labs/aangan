@@ -1,22 +1,55 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { flatLabel } from "@aangan/core";
+import { flatLabel, type dueStatus } from "@aangan/core";
+import { intlTag, type Locale, type Translate } from "./i18n";
 
-// Complaint categories as residents see them. Keys match public.ticket_categories (migration 0003),
-// which also holds each category's target fix time and default priority.
-export const COMPLAINT_CATEGORIES = [
-  { key: "plumbing", label: "Plumbing / leak" },
-  { key: "electrical", label: "Electrical" },
-  { key: "lift", label: "Lift" },
-  { key: "water_supply", label: "Water supply" },
-  { key: "housekeeping", label: "Cleaning / garbage" },
-  { key: "security", label: "Security" },
-  { key: "parking", label: "Parking" },
-  { key: "garden", label: "Garden" },
-  { key: "pest_control", label: "Pest control" },
-  { key: "civil", label: "Civil / seepage / cracks" },
-  { key: "noise", label: "Noise / neighbours" },
-  { key: "other", label: "Something else" },
-];
+// Complaint categories. Keys match public.ticket_categories (migration 0003), which also holds each category's target
+// fix time and default priority. These English names are what the photo-reading model is told about each category;
+// residents see `categoryLabel` (the catalog) instead.
+const CATEGORY_NAMES: Record<string, string> = {
+  plumbing: "Plumbing / leak",
+  electrical: "Electrical",
+  lift: "Lift",
+  water_supply: "Water supply",
+  housekeeping: "Cleaning / garbage",
+  security: "Security",
+  parking: "Parking",
+  garden: "Garden",
+  pest_control: "Pest control",
+  civil: "Civil / seepage / cracks",
+  noise: "Noise / neighbours",
+  other: "Something else",
+};
+export const COMPLAINT_CATEGORIES = Object.entries(CATEGORY_NAMES).map(([key, label]) => ({ key, label }));
+
+type CategoryKey = "plumbing" | "electrical" | "lift" | "water_supply" | "housekeeping" | "security" | "parking" | "garden" | "pest_control" | "civil" | "noise" | "other";
+
+/** A category's name in the person's language. */
+export const categoryLabel = (t: Translate, key: string) => (key in CATEGORY_NAMES ? t(`ticket.category.${key as CategoryKey}`) : t("ticket.category.other"));
+
+/** "Common area" or "Flat B-304" in the person's language. */
+export const placeLabel = (t: Translate, row: Pick<ComplaintRow, "area" | "unit">) =>
+  row.area === "common" ? t("job.common") : row.unit ? t("job.flat", { flat: flatLabel(row.unit) }) : "";
+
+/** The complaint's due wording ("Overdue by 3 hours", "Due tomorrow, 10:00 am", "Expected by Fri, 23 Oct") from the numbers in `dueStatus`. */
+export function dueText(t: Translate, locale: Locale, due: ReturnType<typeof dueStatus>): string {
+  const d = due.detail;
+  switch (d.kind) {
+    case "none":
+      return "";
+    case "done":
+      return t(d.closed ? "complaints.due.closed" : "complaints.due.fixed");
+    case "overdue":
+      if (d.days > 0) return t("complaints.due.overdueDays", { n: d.days });
+      if (d.hours === 0) return t("complaints.due.overdueLess");
+      return d.hours === 1 ? t("complaints.due.overdueHour") : t("complaints.due.overdueHours", { n: d.hours });
+    case "today":
+      return t("complaints.due.today", { time: d.time });
+    case "tomorrow":
+      return t("complaints.due.tomorrow", { time: d.time });
+    case "date":
+      return t("complaints.due.expected", { date: d.at.toLocaleDateString(intlTag(locale), { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }) });
+  }
+}
 
 export const CATEGORY_KEYS: readonly string[] = COMPLAINT_CATEGORIES.map((c) => c.key);
 

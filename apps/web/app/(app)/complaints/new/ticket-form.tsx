@@ -5,17 +5,17 @@ import { useRouter } from "next/navigation";
 import { Camera, LoaderCircle, Sparkles, Users } from "lucide-react";
 import { categorise } from "@aangan/core";
 import { Alert, Button, Label, NativeSelect, Textarea } from "@aangan/ui";
-import { COMPLAINT_CATEGORIES } from "@/lib/complaints";
+import { COMPLAINT_CATEGORIES, categoryLabel } from "@/lib/complaints";
+import { useI18n } from "@/components/app/i18n-provider";
 import { compressPhoto as compress } from "@/lib/compress-photo";
 import { classifyPhoto, createTicket, meToo, similarComplaints, type PhotoSuggestion, type SimilarComplaint } from "./actions";
-
-const LABELS = Object.fromEntries(COMPLAINT_CATEGORIES.map((c) => [c.key, c.label]));
 
 type Suggestion = Extract<PhotoSuggestion, { ok: true }>;
 type Reading = { state: "idle" } | { state: "reading" } | { state: "done"; suggestion: Suggestion } | { state: "no_issue" } | { state: "failed" };
 
 export function TicketForm({ units, aiEnabled }: { units: { id: string; label: string }[]; aiEnabled: boolean }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<string | null>(null); // set only when the resident picks one
   const [photo, setPhoto] = useState<File | null>(null);
@@ -35,13 +35,13 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
   useEffect(() => {
     const text = description.trim();
     if (!isCommon || text.length < 6) {
-      const t = setTimeout(() => setSimilar([]), 0);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setSimilar([]), 0);
+      return () => clearTimeout(timer);
     }
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       similarComplaints(text, chosen).then(setSimilar).catch(() => setSimilar([]));
     }, 600);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [description, chosen, isCommon]);
 
   function onMeToo(id: string) {
@@ -98,12 +98,12 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
         <label htmlFor="photo" className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-card p-4 text-sm text-muted-foreground hover:bg-accent">
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element -- local preview of an unsent photo
-            <img src={preview} alt="Photo to attach" className="max-h-56 rounded-lg object-contain" />
+            <img src={preview} alt={t("ticket.form.photoAlt")} className="max-h-56 rounded-lg object-contain" />
           ) : (
             <>
               <Camera className="size-7 text-brand" aria-hidden="true" />
-              <span className="font-medium text-foreground">Take or choose a photo</span>
-              <span>{aiEnabled ? "We'll read it and fill in the details for you" : "Optional, but it helps fix things faster"}</span>
+              <span className="font-medium text-foreground">{t("ticket.form.photoCta")}</span>
+              <span>{aiEnabled ? t("ticket.form.photoHelpAi") : t("ticket.form.photoHelp")}</span>
             </>
           )}
         </label>
@@ -113,79 +113,80 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
         <div aria-live="polite" className="text-sm">
           {reading.state === "reading" && (
             <p className="flex items-center gap-2 text-muted-foreground">
-              <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Reading your photo…
+              <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {t("ticket.form.reading")}
             </p>
           )}
           {reading.state === "done" && (
             <p className="flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-2.5 text-brand-strong">
               <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
-                Looks like <strong>{LABELS[reading.suggestion.category]}</strong>. We filled in the details; check them before sending.
+                {t("ticket.form.looksLike", { category: "\u0001" })
+                  .split("\u0001")
+                  .flatMap((part, i) => (i === 0 ? [part] : [<strong key="c">{categoryLabel(t, reading.suggestion.category)}</strong>, part]))}
               </span>
             </p>
           )}
           {reading.state === "no_issue" && (
-            <p className="text-muted-foreground">We couldn&apos;t spot a problem in this photo. Describe it below.</p>
+            <p className="text-muted-foreground">{t("ticket.form.noIssue")}</p>
           )}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="description">What&apos;s wrong?</Label>
+        <Label htmlFor="description">{t("ticket.form.whatsWrong")}</Label>
         <Textarea id="description" name="description" required minLength={3} maxLength={2000} rows={4} value={description}
-          onChange={(e) => setDescription(e.target.value)} placeholder="Kitchen tap leaking since morning" />
+          onChange={(e) => setDescription(e.target.value)} placeholder={t("ticket.form.whatsWrongPlaceholder")} />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="category">Category</Label>
+        <Label htmlFor="category">{t("ticket.form.category")}</Label>
         <NativeSelect id="category" value={chosen} onChange={(e) => setCategory(e.target.value)}>
-          {COMPLAINT_CATEGORIES.map(({ key, label }) => (
+          {COMPLAINT_CATEGORIES.map(({ key }) => (
             <option key={key} value={key}>
-              {label}
-              {!category && key === chosen && (ai || description) ? " (suggested)" : ""}
+              {!category && key === chosen && (ai || description) ? t("ticket.form.suggestedOption", { label: categoryLabel(t, key) }) : categoryLabel(t, key)}
             </option>
           ))}
         </NativeSelect>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Where?</legend>
+        <legend className="text-sm font-medium">{t("ticket.form.where")}</legend>
         {units.map((u, i) => (
           <label key={u.id} className="flex min-h-11 items-center gap-3 rounded-lg border bg-card px-3 text-sm">
             <input type="radio" name="unit" value={u.id} defaultChecked={i === 0} onChange={() => setIsCommon(false)} className="size-5 shrink-0 accent-[var(--color-primary)]" />
-            My flat ({u.label})
+            {t("ticket.form.myFlat", { flat: u.label })}
           </label>
         ))}
         <label className="flex min-h-11 items-center gap-3 rounded-lg border bg-card px-3 text-sm">
           <input type="radio" name="unit" value="" defaultChecked={units.length === 0} onChange={() => setIsCommon(true)} className="size-5 shrink-0 accent-[var(--color-primary)]" />
-          Common area (lobby, lift, parking, garden…)
+          {t("ticket.form.common")}
         </label>
       </fieldset>
 
       {similar.length > 0 && (
         <section aria-live="polite" className="space-y-3 rounded-xl border border-brand/30 bg-brand-soft/60 p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-brand-strong">
-            <Users className="size-4" aria-hidden="true" /> Already reported? Add your flat instead of a new complaint.
+            <Users className="size-4" aria-hidden="true" /> {t("ticket.form.similarTitle")}
           </p>
           <ul className="space-y-2">
             {similar.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2.5">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">#{s.number} {s.title}</p>
-                  <p className="text-xs text-muted-foreground">{s.affected} {s.affected === 1 ? "flat" : "flats"} affected so far</p>
+                  <p className="text-xs text-muted-foreground">{s.affected === 1 ? t("ticket.form.affectedOne", { n: s.affected }) : t("ticket.form.affectedMany", { n: s.affected })}</p>
                 </div>
                 <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => onMeToo(s.id)} className="shrink-0 bg-card">
-                  Me too
+                  {t("ticket.form.meToo")}
                 </Button>
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">Something different? Send your complaint below as usual.</p>
+          <p className="text-xs text-muted-foreground">{t("ticket.form.different")}</p>
         </section>
       )}
 
       <Button type="submit" disabled={pending || reading.state === "reading"} className="w-full">
-        {pending ? "Sending…" : reading.state === "reading" ? "Reading photo…" : "Send complaint"}
+        {pending ? t("ticket.form.sending") : reading.state === "reading" ? t("ticket.form.readingButton") : t("ticket.form.send")}
       </Button>
     </form>
   );

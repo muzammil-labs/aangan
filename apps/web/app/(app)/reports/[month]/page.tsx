@@ -11,7 +11,9 @@ import { buildReportView, getMonthlyReport } from "@/lib/report";
 import { requireSociety } from "@/lib/society";
 import { SharePicture } from "./share-picture";
 
-export const metadata: Metadata = { title: "Monthly report" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("report.title") };
+}
 
 /**
  * One month, one page (board review §6.1: "a report worth sharing"). Every figure comes from monthly_report

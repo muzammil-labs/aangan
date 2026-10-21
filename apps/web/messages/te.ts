@@ -1,10 +1,19 @@
 import type { Catalog } from "../lib/i18n";
+import { complaintsTe } from "./parts/complaints.te";
+import { communityTe } from "./parts/community.te";
+import { facilitiesTe } from "./parts/facilities.te";
+import { everydayTe } from "./parts/everyday.te";
+import { entryTe } from "./parts/entry.te";
+
 
 // Telugu. Draft by the build team: a native reviewer signs it off before pilots (docs/board-review.md §13, 1.9).
 // Anything missing here shows in English.
 
-export const te: Catalog = {
-  language: { label: "భాష" },
+const core: Catalog = {
+  language: {
+    label: "భాష",
+    names: { en: "English", te: "తెలుగు", hi: "हिन्दी", ur: "اردو" },
+  },
   shell: {
     skip: "ప్రధాన విషయానికి వెళ్లండి",
     home: "ఆంగన్ హోమ్",
@@ -50,6 +59,7 @@ export const te: Catalog = {
     groupPlatform: "ప్లాట్‌ఫామ్",
   },
   dues: {
+    mismatch: "ఈ లైన్లు మీ బ్యాలెన్స్‌తో సరిపోవడం లేదు. దయచేసి ఈ స్క్రీన్‌ను మీ ట్రెజరర్‌కు చూపించండి.",
     title: "బకాయిలు & రసీదులు",
     subtitle: "{society} · UPI ద్వారా నేరుగా మీ సొసైటీకి చెల్లించండి",
     joinFirstTitle: "ముందు మీ సొసైటీలో చేరండి",
@@ -89,6 +99,8 @@ export const te: Catalog = {
     status: { overdue: "గడువు దాటింది", dueToday: "ఈరోజే గడువు", due: "గడువు ఉంది", partPaid: "కొంత చెల్లించారు", paid: "చెల్లించారు", cancelled: "రద్దు" },
   },
   pay: {
+    noteHint: "మీ యాప్ నోట్ అడిగితే “{note}” అని రాయండి.",
+    noUpi: "మీ కమిటీ ఇంకా సొసైటీ UPI IDని జోడించలేదు. మీరు సాధారణంగా చెల్లించే విధంగా చెల్లించి, ట్రెజరర్‌ను నమోదు చేయమని అడగండి.",
     statementTitle: "మొత్తం బకాయి చెల్లించండి",
     statementFor: "ఫ్లాట్ {flat} · మీ స్టేట్‌మెంట్‌లోని మొత్తం",
     payTo: "{payee}కు {amount} చెల్లించండి",
@@ -107,6 +119,16 @@ export const te: Catalog = {
     lines: "ఈ బిల్లు దేనికి",
   },
   utr: {
+    placeholder: "12 అంకెలు, ఉదా. 4321 1234 5678",
+    help: "మీ UPI యాప్‌లో చెల్లింపును తెరిచి “UTR”, “UPI Ref No.” లేదా “Transaction ID” (12 అంకెలు) చూడండి.",
+    errors: {
+      duplicate_utr: "ఆ UTR ఇప్పటికే వాడారు. మీ UPI యాప్‌లో నంబర్‌ను సరిచూడండి.",
+      invalid_utr: "UTR అంటే మీ UPI యాప్ చెల్లింపు వివరాల్లో ఉండే 12 అంకెల రిఫరెన్స్.",
+      invalid_date: "చెల్లింపు తేదీ సరిగ్గా లేనట్లుంది.",
+      invalid_amount: "మీరు చెల్లించిన మొత్తాన్ని ఇవ్వండి.",
+      not_allowed: "మీరు మీ సొంత ఫ్లాట్ చెల్లింపులను మాత్రమే పంపగలరు.",
+      failed: "సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.",
+    },
     label: "UTR / UPI రిఫరెన్స్ నంబర్",
     amount: "చెల్లించిన మొత్తం (₹)",
     paidOn: "చెల్లించిన తేదీ",
@@ -132,6 +154,10 @@ export const te: Catalog = {
     status: { submitted: "ట్రెజరర్ కోసం వేచి ఉంది", confirmed: "నిర్ధారించారు", rejected: "కనిపించలేదు. ట్రెజరర్‌ను సంప్రదించండి" },
   },
   receipt: {
+    receivedFrom: "ఫ్లాట్ {flat} నుండి {method} ద్వారా అందింది",
+    utr: "UTR {utr}",
+    footer: "చెల్లింపు నేరుగా సొసైటీ బ్యాంకు ఖాతాకు వెళ్లింది. ఆంగన్ తయారు చేసింది; సంతకం అవసరం లేదు.",
+    methods: { upi: "UPI", cash: "నగదు", cheque: "చెక్కు", bank_transfer: "బ్యాంకు బదిలీ" },
     title: "చెల్లింపు రసీదు",
     arrears: "పాత బకాయిలు",
     advance: "అడ్వాన్స్‌గా ఉంచారు",
@@ -152,7 +178,7 @@ export const te: Catalog = {
     signOff: "ఆమోదించండి",
     signingOff: "ఆమోదిస్తోంది…",
     errSamePerson: "ఈ బ్యాలెన్స్‌లు మీరే దిగుమతి చేశారు, కాబట్టి కమిటీలో మరొకరు ఆమోదించాలి.",
-    errNotAllowed: "కోశాధికారి లేదా అధ్యక్షుడు మాత్రమే ఇది చేయగలరు.",
+    errNotAllowed: "ట్రెజరర్ లేదా ప్రెసిడెంట్ మాత్రమే ఇది చేయగలరు.",
     errSignOff: "ఆమోదించలేకపోయాం. మళ్ళీ ప్రయత్నించండి.",
     balancesTitle: "ప్రారంభ బ్యాలెన్స్‌లు",
     balancesIntro: "సొసైటీ Aanganలో మొదలైనప్పుడు ప్రతి ఫ్లాట్ ఎంత బాకీ ఉంది, లేదా ఎంత ముందుగా చెల్లించింది. ఆమోదించే ముందు ప్రతి వరుసను మీ రికార్డులతో సరిచూడండి.",
@@ -170,7 +196,7 @@ export const te: Catalog = {
     waiting: "వేచి ఉంది",
     download: "సరిచూడడానికి డౌన్‌లోడ్ (CSV)",
     baselineTitle: "మీరు ఎక్కడ నుండి మొదలుపెడుతున్నారు",
-    baselineIntro: "Aanganకి ముందు మీ సొసైటీ గత కొన్ని నెలలు: కోశాధికారి రిజిస్టర్, బ్యాంక్ స్టేట్‌మెంట్ లేదా WhatsApp గ్రూప్ నుండి. 30 రోజుల తర్వాత ఈ సంఖ్యలతో పోల్చి చూడవచ్చు.",
+    baselineIntro: "Aanganకి ముందు మీ సొసైటీ గత కొన్ని నెలలు: ట్రెజరర్ రిజిస్టర్, బ్యాంక్ స్టేట్‌మెంట్ లేదా WhatsApp గ్రూప్ నుండి. 30 రోజుల తర్వాత ఈ సంఖ్యలతో పోల్చి చూడవచ్చు.",
     periodStart: "నుండి",
     periodEnd: "వరకు",
     invoices: "వేసిన మెయింటెనెన్స్ బిల్లులు",
@@ -178,12 +204,12 @@ export const te: Catalog = {
     complaints: "వచ్చిన ఫిర్యాదులు (ఐచ్ఛికం)",
     medianDays: "ఫిర్యాదు పరిష్కారానికి సాధారణంగా పట్టే రోజులు (ఐచ్ఛికం)",
     source: "ఈ సంఖ్యలు ఎక్కడ నుండి వచ్చాయి",
-    sourceHint: "ఉదాహరణకు: కోశాధికారి రిజిస్టర్, WhatsApp గ్రూప్",
+    sourceHint: "ఉదాహరణకు: ట్రెజరర్ రిజిస్టర్, WhatsApp గ్రూప్",
     save: "సేవ్ చేయండి",
     saving: "సేవ్ చేస్తోంది…",
     saved: "సేవ్ అయింది. మీ ప్రారంభ స్థితి నమోదైంది.",
     lastSaved: "చివరిగా {date}న సేవ్ చేశారు.",
-    onlyBilling: "కోశాధికారి లేదా అధ్యక్షుడు మాత్రమే దీన్ని నమోదు చేయగలరు.",
+    onlyBilling: "ట్రెజరర్ లేదా ప్రెసిడెంట్ మాత్రమే దీన్ని నమోదు చేయగలరు.",
     errWhole: "బిల్లుల సంఖ్యలు పూర్ణ సంఖ్యలుగా ఇవ్వండి.",
     errPaid: "గడువులోగా చెల్లించిన బిల్లులు వేసిన బిల్లుల కంటే ఎక్కువ ఉండకూడదు.",
     errPeriod: "మొదలైన తర్వాత ముగిసే, 6 నెలల లోపు వ్యవధిని ఎంచుకోండి.",
@@ -419,8 +445,8 @@ export const te: Catalog = {
     overdueTicket: "లక్ష్య సమయం దాటింది",
     society: "ఈ నెల {society}",
     monthEmpty: "ఈ నెల బిల్లులు పంపిన తర్వాత లెక్కలు కనిపిస్తాయి.",
-    monthLine: "{rate}% వసూలైంది · {fixed} బాగుచేశారు · {spent} ఖర్చు",
-    monthLineNoSpend: "{rate}% వసూలైంది · {fixed} బాగుచేశారు",
+    monthLine: "{rate}% వసూలైంది · {fixed} సరిచేశారు · {spent} ఖర్చు",
+    monthLineNoSpend: "{rate}% వసూలైంది · {fixed} సరిచేశారు",
     seeEveryRupee: "ప్రతి రూపాయి చూడండి",
     latestNotice: "తాజా నోటీసు",
     noticeNew: "కొత్తది",
@@ -479,8 +505,8 @@ export const te: Catalog = {
     spendTitle: "డబ్బు ఎక్కడికి వెళ్లింది",
     spendEmpty: "ఈ నెల ఆమోదించిన ఖర్చులు లేవు.",
     complaintsTitle: "ఫిర్యాదులు",
-    complaintsNone: "ఈ నెల ఫిర్యాదులేవీ రాలేదు, బాగుచేయలేదు.",
-    complaintsLine: "{raised} వచ్చాయి · {fixed} బాగుచేశారు · {onTime} సమయానికి",
+    complaintsNone: "ఈ నెల ఫిర్యాదులేవీ రాలేదు, సరిచేయలేదు.",
+    complaintsLine: "{raised} వచ్చాయి · {fixed} సరిచేశారు · {onTime} సమయానికి",
     complaintsRating: "బాగుచేసిన ఫిర్యాదులకు నివాసితులు 5కు {rating} ఇచ్చారు.",
     contractsTitle: "నడుస్తున్న నిర్వహణ కాంట్రాక్టులు",
     contractLine: "{date} వరకు",
@@ -516,3 +542,6 @@ export const te: Catalog = {
     },
   },
 };
+
+/** The Telugu catalog: the core groups above plus one part file per area. */
+export const te: Catalog = { ...core, ...complaintsTe, ...communityTe, ...facilitiesTe, ...everydayTe, ...entryTe };

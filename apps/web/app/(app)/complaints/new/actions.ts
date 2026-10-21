@@ -8,12 +8,14 @@ import { after } from "next/server";
 import { deliverEmails } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
+import { getT } from "@/lib/i18n-server";
 
 export type CreateTicketResult = { ok: true; id: string; photoError?: string } | { ok: false; message: string };
 
 export async function createTicket(formData: FormData): Promise<CreateTicketResult> {
   const { supabase, user, society } = await requireSociety();
-  if (!society) return { ok: false, message: "Join your society before reporting problems." };
+  const t = await getT();
+  if (!society) return { ok: false, message: t("ticket.err.join") };
 
   const description = String(formData.get("description") ?? "").trim();
   const title = (String(formData.get("title") ?? "").trim() || suggestTitle(description)).slice(0, 120);
@@ -21,17 +23,17 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
   const unitId = String(formData.get("unit") ?? "");
   const area = unitId ? "unit" : "common";
 
-  if (description.length < 3) return { ok: false, message: "Describe the problem in a few words." };
-  if (description.length > 2000) return { ok: false, message: "Keep the description under 2,000 characters." };
-  if (title.length < 3) return { ok: false, message: "Add a short title." };
-  if (!CATEGORY_KEYS.includes(category)) return { ok: false, message: "Choose a category." };
+  if (description.length < 3) return { ok: false, message: t("ticket.err.describe") };
+  if (description.length > 2000) return { ok: false, message: t("ticket.err.tooLong") };
+  if (title.length < 3) return { ok: false, message: t("ticket.err.titleShort") };
+  if (!CATEGORY_KEYS.includes(category)) return { ok: false, message: t("ticket.err.chooseCategory") };
 
   const { data, error } = await supabase
     .from("tickets")
     .insert({ society_id: society.id, unit_id: unitId || null, raised_by: user.id, area, category_key: category, title, description })
     .select("id, number")
     .single();
-  if (error || !data) return { ok: false, message: "We couldn't save that. Check the flat and try again." };
+  if (error || !data) return { ok: false, message: t("ticket.err.saveFailed") };
 
   let photoError: string | undefined;
   const photo = formData.get("photo");
@@ -39,7 +41,7 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
     try {
       await storeTicketPhoto({ societyId: society.id, ticketId: data.id, file: photo, createdBy: user.id });
     } catch (e) {
-      photoError = e instanceof PhotoError ? e.message : "The photo didn't upload.";
+      photoError = e instanceof PhotoError ? e.message : t("ticket.err.photoFailed");
     }
   }
 
@@ -56,8 +58,8 @@ const MOCK: PhotoSuggestion = {
   ok: true,
   isIssue: true,
   category: "plumbing",
-  title: "Leaking pipe under the sink",
-  description: "Water is dripping from a pipe joint under the sink.",
+  title: "Leaking pipe under the sink", // i18n-ok: canned MOCK_AI value for tests, never produced by the real reader
+  description: "Water is dripping from a pipe joint under the sink.", // i18n-ok: canned MOCK_AI value for tests
   confidence: 0.9,
 };
 
@@ -115,18 +117,19 @@ export async function similarComplaints(text: string, category: string): Promise
   });
 }
 
-const SUPPORT_ERRORS: Record<string, string> = {
-  own_ticket: "That's your own complaint.",
-  already_supported: "You've already added your flat to this one.",
-  not_open: "That complaint is already fixed or closed.",
-  not_common: "Only common-area complaints can be shared.",
-};
+const SUPPORT_ERRORS = {
+  own_ticket: "ticket.err.ownTicket",
+  already_supported: "ticket.err.alreadySupported",
+  not_open: "ticket.err.notOpen",
+  not_common: "ticket.err.notCommon",
+} as const;
 
 /** Adds the resident's flat to an existing complaint ("me too"). */
 export async function meToo(ticketId: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const { supabase } = await requireSociety();
+  const t = await getT();
   const { error } = await supabase.rpc("support_ticket", { p_ticket: ticketId });
   if (!error) return { ok: true };
-  const key = Object.keys(SUPPORT_ERRORS).find((k) => error.message.includes(k));
-  return { ok: false, message: key ? SUPPORT_ERRORS[key] : "Couldn't add your flat. Try again." };
+  const key = (Object.keys(SUPPORT_ERRORS) as (keyof typeof SUPPORT_ERRORS)[]).find((k) => error.message.includes(k));
+  return { ok: false, message: key ? t(SUPPORT_ERRORS[key]) : t("ticket.err.meTooFailed") };
 }

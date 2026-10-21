@@ -135,6 +135,24 @@ describe("dues reminders", () => {
     expect(titles).toEqual(["₹2,750 maintenance due on 10 Oct", "₹2,750 maintenance overdue since 10 Oct", "₹2,750 maintenance overdue since 10 Oct"]);
   });
 
+  it("attaches the message key and plain values, and hands them to the email batch", async () => {
+    await queue("2026-10-07");
+    await queue("2026-10-11");
+    const rows = (await db.query<{ msg: { key: string; vars: { amount_paise: number; date: string } } }>("select msg from public.inbox_items where profile_id = $1 order by created_at", [ids.resA])).rows;
+    expect(rows[0]!.msg).toEqual({ key: "inboxMsg.dues.dueSoon", vars: { amount_paise: 275000, date: "2026-10-10" } });
+    expect(rows[1]!.msg.key).toBe("inboxMsg.dues.overdue");
+    const claimed = await service<{ msg: { key: string } | null }>("select msg from public.claim_email_batch(50, $1::uuid, timestamptz '2026-10-11 10:00+05:30')", [ids.societyA]);
+    expect(claimed.some((c) => c.msg?.key === "inboxMsg.dues.dueSoon")).toBe(true);
+  });
+
+  it("refuses a malformed msg", async () => {
+    const bad = (m: string) => db.query("insert into public.inbox_items (society_id, profile_id, kind, title, msg) values ($1, $2, 'x', 't', $3::jsonb)", [ids.societyA, ids.resA, m]);
+    await expect(bad('"just a string"')).rejects.toThrow(/check/);
+    await expect(bad('{"key": "no spaces allowed"}')).rejects.toThrow(/check/);
+    await expect(bad('{"key": "a.b", "vars": 5}')).rejects.toThrow(/check/);
+    await expect(bad('{"key": "a.b", "vars": {"n": 1}}')).resolves.toBeDefined();
+  });
+
   it("doesn't remind for paid invoices", async () => {
     await db.query("update public.invoices set paid_paise = total_paise, status = 'paid' where society_id = $1", [ids.societyA]);
     expect(await queue("2026-10-07")).toBe(0);

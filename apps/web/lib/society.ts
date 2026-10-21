@@ -1,5 +1,6 @@
 import { getMemberships, requireUser } from "@/lib/auth";
 import { flatLabel } from "@aangan/core";
+import type { Translate } from "@/lib/i18n";
 
 /** The signed-in person's current society: their first active membership (society switcher comes later). */
 export async function requireSociety() {
@@ -16,6 +17,11 @@ export async function requireSociety() {
   return { supabase, user, society: current?.society ?? null, membership: current, myUnits, can: (p: string) => permissions.has(p) };
 }
 
+/** A complaint status in the person's language (unknown statuses show as they are). */
+export const statusLabel = (t: Translate, status: string) =>
+  status in STATUS_LABELS ? t(`complaints.status.${status as "open" | "assigned" | "in_progress" | "resolved" | "closed"}`) : status;
+
+/** English status names, kept for screens that have not moved to `statusLabel` yet. */
 export const STATUS_LABELS: Record<string, string> = {
   open: "Open",
   assigned: "Assigned",

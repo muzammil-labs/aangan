@@ -21,7 +21,11 @@
     "db:migrate": "node packages/db/scripts/migrate.mjs",
     "setup:supabase": "node scripts/setup-supabase.mjs",
     "dev:login-link": "node scripts/dev-login-link.mjs",
-    "db:seed-demo": "node scripts/seed-demo.mjs"
+    "db:seed-demo": "node scripts/seed-demo.mjs",
+    "i18n:scan": "node scripts/i18n-scan.mjs",
+    "i18n:status": "node scripts/i18n-review.mjs status",
+    "i18n:export": "node scripts/i18n-review.mjs export",
+    "i18n:import": "node scripts/i18n-review.mjs import"
   },
   "devDependencies": {
     "turbo": "^2.11.9"
