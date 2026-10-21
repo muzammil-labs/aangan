@@ -93,6 +93,8 @@ Body text is never below 16 px on mobile. A **Large text** setting (+2 steps) is
 | **Guard tablet** (gate module) | One screen, three huge buttons: **Visitor · Delivery · Staff in/out**, then a flat keypad |
 | **Platform admin** | Separate `/platform` area with its own layout and a red environment banner |
 
+**Today screens (milestone 4, built 21 Oct 2026).** Home is the resident's Today: "Needs you" first (each flat's dues with its working and one Pay button, then polls the flat hasn't voted on), then their open complaints as progress dots with the line under them (who, when, what next), then the society this month and the newest notice. The committee overview is the committee's Today: one "Needs a decision" queue (opening balances to sign off, payments to check against the bank, expenses another person recorded, overdue complaints, join requests with Approve/Reject in place) beside "This month" (collected, overdue flats, fixed on time, notice read). Each queue appears only for the people whose permission acts on it. Each screen is built from one function call (`resident_today`, `committee_today`, migration 0023); Home also reads the dues statement in parallel, so its "To pay" is the one on the Dues screen. Not built yet: voice and camera shortcuts on Today, and "Confirm all" for bank-matched payments.
+
 - Back always works (browser and Android back).
 - Every screen has a shareable deep link, so a WhatsApp message opens the exact invoice or ticket.
 
