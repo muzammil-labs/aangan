@@ -137,6 +137,11 @@ bookings        (id, society_id, amenity_id, unit_id, booked_by, starts_at, ends
 
 Bookings are written only by `book_amenity()`, which locks per amenity (advisory lock) and checks: member of that flat, amenity active, in the future and within `advance_days`, inside opening hours on a slot boundary (India time), no overlap with a confirmed booking, and at most 3 upcoming bookings per flat per amenity. `cancel_booking()` lets the booker, anyone in the flat, or the committee cancel a future booking; a committee cancellation notifies the booker. All members can see who holds which slot (flat only, not the person).
 
+### 2.3e Vendors and emergency contacts (migration 0022)
+
+- `vendors`: who services what (lift, generator, water tank and the rest), with the maintenance contract's start and end dates, value in paise, GSTIN (shape checked here, check character checked in the app) and an optional contract document from Documents (same society, enforced by a trigger). Every member reads it (transparency shows running contracts); `billing.manage` or `society.manage` adds and edits; nobody deletes, a vendor is marked inactive. A value or start date needs an end date. Recording a contract moves no money: paying a vendor is still an expense with a second approver (0007). The app flags contracts ending within 30 days (`amcState` in `@aangan/core`).
+- `emergency_contacts`: the society's own numbers for a hurry (security desk, nearest hospital, lift rescue), with a type, a 24×7 flag and an order. Short service numbers (108, 1912) are allowed. Every member reads; `society.manage` or `tickets.manage` writes; every change is audited. The national numbers (112 first, then 108, 101, 100) are shown by the app and are not stored, so they can't be edited away. There is no in-app SOS: the page's only action is to call.
+
 ### 2.4 Billing and ledger
 
 ```

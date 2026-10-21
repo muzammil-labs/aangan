@@ -22,6 +22,8 @@ import {
   Eye,
   FolderOpen,
   History,
+  Siren,
+  Truck,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@aangan/ui";
@@ -90,6 +92,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
     { href: "/documents", label: t("nav.documents"), icon: FolderOpen },
     { href: "/amenities", label: t("nav.amenities"), icon: CalendarDays },
     { href: "/inbox", label: t("nav.inbox"), icon: Inbox, count: unread },
+    { href: "/emergency", label: t("nav.emergency"), icon: Siren },
   ];
   const committeeItems: Item[] = committee
     ? [
@@ -101,6 +104,7 @@ export function AppSidebar({ society, unread, committee, admin }: SidebarProps) 
         { href: "/committee/members", label: t("nav.members"), icon: Users, count: committee.joinRequests },
         { href: "/committee/flats", label: t("nav.flats"), icon: Building2 },
         { href: "/committee/staff", label: t("nav.staff"), icon: UserCog },
+        { href: "/committee/vendors", label: t("nav.vendors"), icon: Truck },
         { href: "/committee/activity", label: t("nav.activity"), icon: History },
       ]
     : [];

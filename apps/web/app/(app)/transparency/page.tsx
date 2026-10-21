@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import { Eye, IndianRupee, PiggyBank, ShieldCheck, Wallet } from "lucide-react";
-import { formatRupees } from "@aangan/core";
+import { amcState, byRenewal, formatRupees, istToday } from "@aangan/core";
+import { cn } from "@aangan/ui";
 import { EmptyRow, SectionCard, StatCard } from "@/components/app/dashboard";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { expenseLabel } from "@/lib/expenses";
+import { intlTag } from "@/lib/i18n";
+import { getLocale, getT } from "@/lib/i18n-server";
 import { dateLabel } from "@/lib/money";
 import { requireSociety } from "@/lib/society";
+import { AMC_STYLES, amcText, vendorCategoryLabel } from "@/lib/vendors";
 
 export const metadata: Metadata = { title: "Transparency" };
 
@@ -16,6 +20,7 @@ type Summary = {
   balance_paise: number;
   complaints: { raised: number; fixed: number; on_time: number; avg_rating: number | null };
 };
+type Contract = { id: string; name: string; category: string; amc_end: string | null; contract_paise: number | null };
 type Expense = { id: string; spent_on: string; category: string; description: string; vendor: string | null; amount_paise: number };
 
 const monthName = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { month: "short" });
@@ -24,8 +29,16 @@ export default async function TransparencyPage() {
   const { supabase, society } = await requireSociety();
   if (!society) return <EmptyState icon={Eye} title="Join your society first" body="You'll see where the society's money comes from and goes." />;
 
-  const [{ data: summary }, { data: recent }] = await Promise.all([
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const [{ data: summary }, { data: contractRows }, { data: recent }] = await Promise.all([
     supabase.rpc("transparency_summary", { p_society: society.id, p_months: 6 }),
+    // Running maintenance contracts (0022): who services what, until when, for how much.
+    supabase
+      .from("vendors")
+      .select("id, name, category, amc_end, contract_paise")
+      .eq("society_id", society.id)
+      .eq("active", true)
+      .not("amc_end", "is", null),
     supabase
       .from("expenses")
       .select("id, spent_on, category, description, vendor, amount_paise")
@@ -44,6 +57,9 @@ export default async function TransparencyPage() {
   const onTimePct = c.fixed ? Math.round((c.on_time / c.fixed) * 100) : null;
   const expenses = (recent ?? []) as Expense[];
   const empty = s.months.every((m) => !m.collected_paise && !m.spent_paise);
+  const today = istToday();
+  const contracts = byRenewal((contractRows ?? []) as Contract[], today);
+  const endText = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(intlTag(locale), { dateStyle: "medium" });
 
   return (
     <div className="space-y-8">
@@ -130,6 +146,32 @@ export default async function TransparencyPage() {
           )}
         </SectionCard>
       </div>
+
+      <SectionCard title={t("vendors.transparencyTitle")}>
+        {contracts.length === 0 ? (
+          <EmptyRow>{t("vendors.transparencyEmpty")}</EmptyRow>
+        ) : (
+          <ul className="divide-y">
+            {contracts.map((v) => {
+              const st = amcState(v.amc_end, today);
+              return (
+                <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{v.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {vendorCategoryLabel(t, v.category)}
+                      {v.contract_paise != null ? ` · ${t("vendors.value", { amount: formatRupees(v.contract_paise) })}` : ""}
+                    </p>
+                  </div>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", AMC_STYLES[st.state])}>
+                    {amcText(t, st, v.amc_end ? endText(v.amc_end) : "")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SectionCard>
 
       <p className="text-center text-xs text-muted-foreground">
         Every expense is approved by a second committee member before it appears here. Residents&apos; payments go straight to the society&apos;s account; Aangan never holds the money.

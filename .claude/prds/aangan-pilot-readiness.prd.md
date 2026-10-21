@@ -45,6 +45,7 @@ Targets from board-review §5.4. Baselines come from each society's last three m
 
 **Out of scope** (board-review §5.3: the module freeze holds until pilot numbers say otherwise)
 - Gate and visitor management, and gate hardware — MyGate stays at the gate.
+- *Exception (founder, 21 Oct):* two low-risk additions were built inside the freeze: the vendor and AMC register (improvement idea B6) and an emergency contacts page (call 112 first; no in-app SOS). Vehicles, AI meeting minutes and paid amenity bookings wait for pilot numbers.
 - A social feed, classifieds, ads, data sales, resident convenience fees, lending — these break the brand promise.
 - Holding residents' money; Razorpay Route — needs company KYC and contradicts "your money never passes through us" for the default flow.
 - A native iPhone app; the Android app — the web app comes first; Android after push and email exist.

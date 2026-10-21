@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ACTION_KINDS } from "@/lib/inbox";
 import { ViewTransition } from "react";
-import { Bell, Plus } from "lucide-react";
+import { Bell, Plus, Siren } from "lucide-react";
 import { redirect } from "next/navigation";
 import { flatLabel } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
@@ -90,6 +90,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <Plus className="size-4" aria-hidden="true" /> {t("shell.reportProblem")}
                 </Link>
               )}
+              <Link
+                href="/emergency"
+                aria-label={t("shell.emergency")}
+                className="inline-flex size-11 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive/10"
+              >
+                <Siren className="size-5" aria-hidden="true" />
+              </Link>
               <Link
                 href="/inbox"
                 aria-label={unread ? t("shell.inboxUnread", { count: unread }) : t("shell.inbox")}

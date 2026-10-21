@@ -25,7 +25,7 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 3. **Telugu (and Hindi) interface**: the largest adoption lever for older residents and staff in Hyderabad. The text is already centralised enough to translate page by page.
 4. **Monthly report PDF** for the committee and notice board: collected, spent, pending, complaints closed. The data already exists on the transparency page.
 5. **Meetings and AGM tools**: agendas, attendance, quorum and minutes stored under Documents; reuses polls for resolutions.
-6. **Vendor and AMC register**: contracts, renewal dates and reminders (lift, DG, water tank). Ties into expenses.
+6. ~~Vendor and AMC register~~ **Built** (Committee, Vendors; running contracts on Transparency; migration 0022). Next step: an inbox reminder to the treasurer 30 days before a contract ends.
 7. **Resident directory (opt-in)** with emergency contacts and vehicle details. Needs a clear consent screen under the privacy notice.
 8. **Android app via Capacitor** with push notifications, after email and WhatsApp alerts exist.
 9. **Keep MyGate at the gate**: do not build visitor management now; revisit once there are paying societies who ask for it.

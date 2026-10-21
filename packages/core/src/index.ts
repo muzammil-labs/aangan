@@ -12,3 +12,5 @@ export { matchSubmissions, parseStatement, type MatchResult, type MatchStatus, t
 export { contentWords, findSimilar, type SimilarCandidate } from "./complaints/similar";
 export { COMPLAINT_FILTERS, filterComplaints, isOverdue, parseFilter, type ComplaintFilter, type FilterableComplaint } from "./complaints/filter";
 export { billState, daysBetween, statementView, type BillState, type DuesStatement, type OpenInvoice, type StatementLine, type StatementView } from "./payments/dues";
+export { amcState, byRenewal, isValidGstin, normaliseGstin, RENEWAL_WINDOW_DAYS, type AmcState } from "./vendors/amc";
+export { NATIONAL_NUMBERS, normalisePhone, telHref, type NationalNumberKey } from "./emergency/contacts";
