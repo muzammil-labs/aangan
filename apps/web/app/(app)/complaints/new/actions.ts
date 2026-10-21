@@ -1,7 +1,7 @@
 "use server";
 
 import sharp from "sharp";
-import { classifyComplaintPhoto } from "@aangan/ai";
+import { classifyComplaintPhoto, readVoiceComplaint, VOICE_MIME_TYPES } from "@aangan/ai";
 import { findSimilar, suggestTitle } from "@aangan/core";
 import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { after } from "next/server";
@@ -94,7 +94,47 @@ export async function classifyPhoto(formData: FormData): Promise<PhotoSuggestion
   return result ? { ok: true, ...result } : { ok: false };
 }
 
-export type SimilarComplaint = { id: string; number: number; title: string; affected: number };
+export type VoiceSuggestion =
+  | { ok: true; transcript: string; language: string; category: string; title: string; description: string; confidence: number }
+  | { ok: false; reason: "unavailable" | "too_long" | "no_complaint" | "failed" };
+
+const MOCK_VOICE: VoiceSuggestion = {
+  ok: true,
+  transcript: "మా బ్లాక్ బి లిఫ్ట్ నిన్నటి నుంచి పని చేయడం లేదు", // i18n-ok: canned MOCK_AI value for tests
+  language: "te",
+  category: "lift",
+  title: "Lift not working in Block B", // i18n-ok: canned MOCK_AI value for tests
+  description: "The lift in Block B has not been working since yesterday.", // i18n-ok: canned MOCK_AI value for tests
+  confidence: 0.9,
+};
+
+/** About 60 seconds of speech recorded by a phone browser stays under this; longer notes are refused, not cut. */
+const MAX_VOICE_BYTES = 1_500_000;
+
+/**
+ * Listens to a voice note (Telugu, Hindi, English or mixed) and suggests the complaint's category, English title and
+ * description, plus what was said. Members only. The recording goes to Gemini and is not stored. Any failure returns a
+ * reason, and the form keeps working by typing.
+ */
+export async function classifyVoice(formData: FormData): Promise<VoiceSuggestion> {
+  const { supabase, society } = await requireSociety();
+  if (!society || !aiPhotoEnabled()) return { ok: false, reason: "unavailable" };
+
+  const audio = formData.get("audio");
+  const mimeType = audio instanceof File ? audio.type.split(";")[0]!.trim().toLowerCase() : "";
+  if (!(audio instanceof File) || audio.size === 0 || !(VOICE_MIME_TYPES as readonly string[]).includes(mimeType)) return { ok: false, reason: "failed" };
+  if (audio.size > MAX_VOICE_BYTES) return { ok: false, reason: "too_long" };
+  if (process.env.MOCK_AI === "true") return MOCK_VOICE;
+  if (!(await takeAiQuota(supabase, society.id, "complaint_voice"))) return { ok: false, reason: "unavailable" };
+
+  const result = await readVoiceComplaint({ audioBase64: Buffer.from(await audio.arrayBuffer()).toString("base64"), mimeType, categories: COMPLAINT_CATEGORIES });
+  if (!result) return { ok: false, reason: "failed" };
+  if (!result.isComplaint || result.confidence < 0.4) return { ok: false, reason: "no_complaint" };
+  const { isComplaint: _isComplaint, ...suggestion } = result;
+  return { ok: true, ...suggestion };
+}
+
+export type SimilarComplaint ={ id: string; number: number; title: string; affected: number };
 
 /** Open common-area complaints that look like the same problem, so the resident can add "me too" instead of a duplicate. */
 export async function similarComplaints(text: string, category: string): Promise<SimilarComplaint[]> {

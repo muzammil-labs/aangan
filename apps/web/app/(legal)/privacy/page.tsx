@@ -34,6 +34,11 @@ export default function PrivacyPage() {
           treasurer still confirms every payment against the bank.
         </li>
         <li>
+          When you speak a complaint instead of typing it, the recording is sent to Google&apos;s Gemini AI to write down what
+          you said and suggest a title, description and category. The recording is not stored, and is never kept after the
+          answer comes back. You read and change the text before sending it.
+        </li>
+        <li>
           When the committee sends a staff member a link to fix your complaint, that person can see the complaint&apos;s title,
           description, flat and photos, but not your name, phone number or email.
         </li>

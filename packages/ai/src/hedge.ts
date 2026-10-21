@@ -9,6 +9,8 @@ import { getGemini, PHOTO_MODELS, withTimeout } from "./gemini";
 export async function readPhotoHedged<T>(opts: {
   /** Omit for a text-only question. */
   jpegBase64?: string;
+  /** A short voice recording to listen to instead of (or beside) a photo. */
+  audio?: { base64: string; mimeType: string };
   prompt: string;
   /** Validates the model's raw text; return null to reject it. */
   parse: (raw: string) => T | null;
@@ -19,7 +21,11 @@ export async function readPhotoHedged<T>(opts: {
   /** How long the first model gets alone before the second is started. */
   hedgeMs?: number;
 }): Promise<T | null> {
-  const { jpegBase64, prompt, parse, label, budgetMs = 8000, hedgeMs = 2500 } = opts;
+  const { jpegBase64, audio, prompt, parse, label, budgetMs = 8000, hedgeMs = 2500 } = opts;
+  const media = [
+    ...(jpegBase64 ? [{ inlineData: { mimeType: "image/jpeg", data: jpegBase64 } }] : []),
+    ...(audio ? [{ inlineData: { mimeType: audio.mimeType, data: audio.base64 } }] : []),
+  ];
   const deadline = Date.now() + budgetMs;
 
   let answered = false;
@@ -30,7 +36,7 @@ export async function readPhotoHedged<T>(opts: {
       const res = await withTimeout(
         getGemini().models.generateContent({
           model,
-          contents: [{ role: "user", parts: jpegBase64 ? [{ inlineData: { mimeType: "image/jpeg", data: jpegBase64 } }, { text: prompt }] : [{ text: prompt }] }],
+          contents: [{ role: "user", parts: [...media, { text: prompt }] }],
           // Room for the model's own thinking tokens as well as the short JSON answer.
           config: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 2048 },
         }),

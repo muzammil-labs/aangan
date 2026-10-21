@@ -42,3 +42,9 @@ Hindi and Urdu (after Telugu), right-to-left work, a large-text setting, transla
 - Slice 3: a dues reminder reads in Telugu in the inbox and the email for a Telugu-language account, and in English for everyone else.
 - Slice 4: parser and eval tests green; works unchanged with AI off; allowance enforced; privacy page updated.
 - `npx turbo run lint typecheck test build` green; the PRD links this plan and says plainly what is draft and what is reviewed.
+
+## Status (21 Oct 2026)
+
+- Slice 1 (guard test, scanner), slice 2 (conversion of every resident screen, draft Telugu), reviewer toolkit and slice 3 (translatable dues reminders, migration 0026) are built and committed.
+- Slice 4 built: `packages/ai/src/voice.ts` (prompt, parser, `readVoiceComplaint`; `readPhotoHedged` now takes an `audio` input), quota kind `complaint_voice` (10 a day, migration 0027), `classifyVoice` server action (members only, 1.5 MB cap, recording never stored, `MOCK_AI` canned note), microphone button in the complaint form (45 s limit, hidden where the browser can't record or AI is off, typing always works), 21-case parser eval set, privacy line and security spec.
+- Not done, and not doable offline: the live check with about 10 real Telugu voice notes, and the native reviewer's sign-off (0 of 1027 strings reviewed). Both are on the owner list in `docs/improvement-ideas.md` §A.

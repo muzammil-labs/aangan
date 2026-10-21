@@ -30,6 +30,12 @@ describe("take_ai_quota", () => {
     expect(await take(ids.presB, ids.societyB, "payment_screenshot")).toBe(true);
   });
 
+  it("allows 10 voice complaints a day, then refuses", async () => {
+    for (let i = 0; i < 10; i++) expect(await take(ids.resB, ids.societyB, "complaint_voice")).toBe(true);
+    expect(await take(ids.resB, ids.societyB, "complaint_voice")).toBe(false);
+    expect(await take(ids.presB, ids.societyB, "complaint_voice")).toBe(true);
+  });
+
   it("frees the allowance after 24 hours", async () => {
     await db.query("update public.ai_usage set created_at = now() - interval '25 hours' where profile_id = $1 and kind = 'helpdesk'", [ids.resA]);
     expect(await take(ids.resA, ids.societyA, "helpdesk")).toBe(true);

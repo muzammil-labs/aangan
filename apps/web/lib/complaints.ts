@@ -59,7 +59,7 @@ export function aiPhotoEnabled(): boolean {
   return !!process.env.GEMINI_API_KEY && process.env.AI_ENABLED !== "false";
 }
 
-export type AiKind = "helpdesk" | "complaint_photo" | "bill_photo" | "notice_draft" | "complaint_triage" | "payment_screenshot";
+export type AiKind = "helpdesk" | "complaint_photo" | "bill_photo" | "notice_draft" | "complaint_triage" | "payment_screenshot" | "complaint_voice";
 
 /**
  * Takes one unit of the person's daily AI allowance (migration 0016) before a model is called. False when today's

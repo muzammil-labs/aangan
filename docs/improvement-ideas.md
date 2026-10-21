@@ -4,6 +4,8 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 
 ## A. Needs you (do these before real residents; none is urgent for a demo)
 
+- **Telugu sign-off (milestone 7):** name one native Telugu reviewer (ideally from the pilot society). They run `npm run i18n:export`, correct the sheet, and you run `npm run i18n:import -- --reviewer "Name"`. Also collect about 10 short Telugu voice notes ("the lift is stuck") for the live voice-complaint check. Until then every Telugu string is a draft.
+
 | # | What | Why it matters | How long |
 |---|---|---|---|
 | 0 | **Netlify deploys are paused until about 19 Nov** (free plan: 300 credits a month, 15 per production deploy, all used) | The live site is frozen on the build of 20 Oct 07:19. New code (amenity booking, security hardening, activity log polish, upload checks) is committed and tested but not live. The database is already updated and works with the old site. Options: wait for the reset; upgrade the Netlify team (Usage & billing, Upgrade); or move hosting. After either, press **Trigger deploy** once. `netlify.toml` now skips docs/tests/migration-only commits to save credits. | 5 min to upgrade |
