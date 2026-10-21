@@ -130,8 +130,8 @@ export async function classifyVoice(formData: FormData): Promise<VoiceSuggestion
   const result = await readVoiceComplaint({ audioBase64: Buffer.from(await audio.arrayBuffer()).toString("base64"), mimeType, categories: COMPLAINT_CATEGORIES });
   if (!result) return { ok: false, reason: "failed" };
   if (!result.isComplaint || result.confidence < 0.4) return { ok: false, reason: "no_complaint" };
-  const { isComplaint: _isComplaint, ...suggestion } = result;
-  return { ok: true, ...suggestion };
+  const { transcript, language, category, title, description, confidence } = result;
+  return { ok: true, transcript, language, category, title, description, confidence };
 }
 
 export type SimilarComplaint ={ id: string; number: number; title: string; affected: number };
