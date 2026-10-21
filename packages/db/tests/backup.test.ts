@@ -10,6 +10,7 @@ import { createTestDb } from "./harness";
 const backupDir = join(dirname(fileURLToPath(import.meta.url)), "..", "backup");
 const prepare = readFileSync(join(backupDir, "prepare-restore.sql"), "utf8");
 const verify = readFileSync(join(backupDir, "verify-restore.sql"), "utf8");
+const finish = readFileSync(join(backupDir, "finish-restore.sql"), "utf8");
 
 // What pg_restore --disable-triggers does: no FK or trigger checks while loading.
 async function loadUnchecked(db: PGlite, sql: string) {
@@ -34,6 +35,25 @@ describe("backup restore scripts", () => {
       expect(rows[0].n, t).toBe(0);
     }
     await expect(db.exec(verify)).resolves.toBeDefined();
+  });
+
+  it("restores rows from before a NOT VALID rule, then puts the rule back for new rows", async () => {
+    // A balance one person both imported and signed off, as live data from before 0018 can hold.
+    const row = { id: "00000000-0000-4000-8000-0000000000b1", imported_by: ids.presA };
+    await db.exec(prepare);
+    await loadUnchecked(
+      db,
+      `insert into public.opening_balances (id, society_id, unit_id, amount_paise, imported_by, signed_off_by, signed_off_at)
+       values ('${row.id}', '${ids.societyA}', '${ids.unitA101}', 300000, '${row.imported_by}', '${row.imported_by}', now())`,
+    );
+    await db.exec(finish);
+    const { rows } = await db.query<{ convalidated: boolean }>(
+      "select convalidated from pg_constraint where conname = 'opening_balances_second_person'",
+    );
+    expect(rows).toEqual([{ convalidated: false }]);
+    await expect(
+      loadUnchecked(db, `update public.opening_balances set signed_off_at = now() where id = '${row.id}'`),
+    ).rejects.toThrow(/opening_balances_second_person/);
   });
 
   it("verify catches rows whose parent was not restored", async () => {

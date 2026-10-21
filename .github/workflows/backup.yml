@@ -95,6 +95,7 @@ jobs:
           pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -f packages/db/backup/prepare-restore.sql'
           pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -c "\copy auth.users (id, email) from '"'"'backup/auth-users.csv'"'"' csv header"'
           pg 'pg_restore --dbname="$RESTORE_URL" --data-only --disable-triggers --exit-on-error --single-transaction backup/data.dump'
+          pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -f packages/db/backup/finish-restore.sql'
           pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -c "create schema restore_check; create table restore_check.source_counts (t text primary key, n bigint not null)"'
           pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -c "\copy restore_check.source_counts from '"'"'backup/source-counts.txt'"'"' with (delimiter '"'"'|'"'"')"'
           pg 'psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -f packages/db/backup/verify-restore.sql'
