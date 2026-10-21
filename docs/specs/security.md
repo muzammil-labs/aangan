@@ -110,6 +110,14 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 - [ ] Society-level and individual data export and deletion are built and tested. (Individual export and deletion: done, migration 0013 and /account. Society-level export: not yet.)
 - [ ] Scheduled jobs enforce the retention periods in section 1.
 
+**Staff job links (migration 0019, `/j/<token>`)**
+- [x] Staff act on one complaint without an account. The token is 32 random bytes; only its sha256 is stored (`job_links.token_hash`, never readable by signed-in users).
+- [x] `job_view()` / `job_act()` run with the service role only; the route hashes the token first and the database derives the society and complaint from the link, never from the request.
+- [x] A link dies on reassignment, closure, staff deactivation, a new link, or after 7 days. It is capped at 30 actions and 6 photos.
+- [x] The holder sees the complaint's title, description, flat and photos, never the resident's name, email or phone. They can't comment, close, rate or reassign.
+- [x] Opening the link (GET) changes nothing (WhatsApp's link preview fetches it); every action is a POST. `/j` sends `Referrer-Policy: no-referrer`, `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+- [ ] Per-IP rate limit on `/j` (with the Upstash rate limits).
+
 **Dependencies and build**
 - [ ] Dependabot runs weekly. `npm audit --omit=dev` fails CI on critical findings, and install scripts are allowlisted.
 - [ ] The Docker image runs as a non-root user (done) on a pinned Node LTS base.
