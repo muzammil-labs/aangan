@@ -4,7 +4,8 @@ import sharp from "sharp";
 import { classifyComplaintPhoto } from "@aangan/ai";
 import { findSimilar, suggestTitle } from "@aangan/core";
 import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
-import { emailProfiles, profilesWithPermission } from "@/lib/notify";
+import { after } from "next/server";
+import { deliverEmails } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
 
@@ -42,8 +43,8 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
     }
   }
 
-  const managers = (await profilesWithPermission(society.id, "tickets.manage")).filter((id) => id !== user.id);
-  await emailProfiles(managers, `New complaint #${data.number}: ${title}`, description, `/complaints/${data.id}`);
+  // The committee's inbox item (ticket_new) is written by the database; email it right after the response.
+  after(() => deliverEmails({ societyId: society.id }));
   return { ok: true, id: data.id, photoError };
 }
 

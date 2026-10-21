@@ -147,6 +147,20 @@ analyzeTicket(societyId, input) ─▶ spend.check("ai_call")  ── refused (t
 4. **Email** for receipts and when no push device exists (Resend free tier; daily cap respected).
 5. Quiet hours (10 pm–7 am) delay non-urgent messages; emergencies (SOS, building alerts) ignore them.
 
+**As built (migration 0021, `apps/web/lib/outbox.ts`):** the inbox is the outbox.
+- Every `inbox_items` row carries an `email_state`.
+- `claim_email_batch()` (service role):
+  - claims each item once (`for update skip locked`);
+  - skips people with no email, kinds switched off in `notification_prefs` (money / complaints / notices) and items older than 48 hours;
+  - holds non-urgent items from 10 pm to 7 am India time. Pinned notices are urgent.
+- The app groups each person's items into one email (`lib/digest.ts`) and records the outcome with `finish_email_batch()`.
+- Delivery runs:
+  - right after an action, through `after(() => deliverEmails({ societyId }))`;
+  - and hourly, from the "Deliver notifications" workflow calling `POST /api/jobs/notify` with `JOBS_SECRET`.
+- Notices are emailed only when marked important.
+- Dues reminders (3 days before, 1 and 7 days after the due date) are queued daily at 09:00 IST by `app.queue_dues_reminders()` on pg_cron.
+- Web push is next. WhatsApp waits for Meta verification.
+
 Plus:
 - **"Share to WhatsApp group"** on notices: the committee member's own phone posts a prefilled message with a deep link. Free.
 - Templates live in `packages/notify/templates` with all four languages, using WhatsApp-approved template names.

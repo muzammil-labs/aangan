@@ -1,0 +1,31 @@
+# Hourly email delivery: asks the app to send what its outbox holds (grouped per person; quiet hours respected in the
+# database, migration 0021). Costs ₹0: one short curl on GitHub's free minutes.
+# Does nothing until the repo secrets APP_URL and JOBS_SECRET exist (the same JOBS_SECRET as the site's environment).
+name: Deliver notifications
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+    steps:
+      - name: Deliver
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$JOBS_SECRET" ]; then
+            echo "::notice::APP_URL or JOBS_SECRET isn't set; nothing to do."
+            exit 0
+          fi
+          curl -fsS --max-time 120 -X POST -H "Authorization: Bearer $JOBS_SECRET" "${APP_URL%/}/api/jobs/notify"

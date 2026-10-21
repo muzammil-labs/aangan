@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { draftCommitteeNotice } from "@aangan/ai";
 import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { emailProfiles } from "@/lib/notify";
+import { after } from "next/server";
+import { deliverEmails } from "@/lib/outbox";
 import { requireSociety } from "@/lib/society";
 
 export type NoticeState = { ok?: boolean; message?: string };
@@ -28,11 +28,8 @@ export async function postNotice(_prev: NoticeState, formData: FormData): Promis
   });
   if (error) return { message: "Couldn't post the notice. Try again." };
 
-  if (important) {
-    const { data } = await createAdminClient().from("memberships").select("profile_id").eq("society_id", society.id).eq("status", "active");
-    const ids = [...new Set((data ?? []).map((m) => m.profile_id as string))].filter((id) => id !== user.id);
-    await emailProfiles(ids, `${society.name}: ${title}`, body, "/notices", 500);
-  }
+  // Important notices are queued for email by the database (0021); send the first batch right after the response.
+  if (important) after(() => deliverEmails({ societyId: society.id }));
   revalidatePath("/notices");
   return { ok: true };
 }

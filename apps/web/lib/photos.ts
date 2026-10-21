@@ -19,6 +19,23 @@ export async function storeTicketPhoto(opts: {
 }) {
   const { societyId, ticketId, file, createdBy, kind = "before" } = opts;
   if (file.size === 0) return;
+  const stored = await uploadTicketPhoto({ societyId, ticketId, file });
+  await createAdminClient().from("ticket_media").insert({
+    society_id: societyId,
+    ticket_id: ticketId,
+    path: stored.path,
+    kind,
+    bytes: stored.bytes,
+    width: stored.width,
+    height: stored.height,
+    created_by: createdBy,
+  });
+}
+
+/** Re-encodes and stores a photo without recording it; the caller records it (staff job links do this in job_act). */
+export async function uploadTicketPhoto(opts: { societyId: string; ticketId: string; file: File }) {
+  const { societyId, ticketId, file } = opts;
+  if (file.size === 0) throw new PhotoError("Choose a photo first.");
   if (file.size > MAX_BYTES) throw new PhotoError("That photo is too large.");
   if (!file.type.startsWith("image/")) throw new PhotoError("Only photos can be attached.");
 
@@ -37,16 +54,12 @@ export async function storeTicketPhoto(opts: {
   const admin = createAdminClient();
   const { error } = await admin.storage.from(BUCKET).upload(path, output.data, { contentType: "image/jpeg", upsert: false });
   if (error) throw new PhotoError("The photo didn't upload. Try again.");
-  await admin.from("ticket_media").insert({
-    society_id: societyId,
-    ticket_id: ticketId,
-    path,
-    kind,
-    bytes: output.info.size,
-    width: output.info.width,
-    height: output.info.height,
-    created_by: createdBy,
-  });
+  return { path, bytes: output.info.size, width: output.info.width, height: output.info.height };
+}
+
+/** Removes a stored photo that couldn't be recorded, so storage holds nothing the database doesn't know about. */
+export async function removeTicketPhoto(path: string) {
+  await createAdminClient().storage.from(BUCKET).remove([path]);
 }
 
 /** Short-lived (10 minute) links for photos the caller has already been allowed to see via RLS. */

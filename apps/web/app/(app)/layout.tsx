@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ACTION_KINDS } from "@/lib/inbox";
 import { ViewTransition } from "react";
 import { Bell, Plus } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -39,7 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const committee = isCommittee(memberships);
 
   const [unread, paymentsWaiting, joinRequests] = await Promise.all([
-    countOf(supabase.from("inbox_items").select("id", { count: "exact", head: true }).is("read_at", null)),
+    // The badge counts only what needs the person; the rest waits quietly in the inbox.
+    countOf(supabase.from("inbox_items").select("id", { count: "exact", head: true }).is("read_at", null).in("kind", [...ACTION_KINDS])),
     committee && societyId
       ? countOf(supabase.from("utr_submissions").select("id", { count: "exact", head: true }).eq("society_id", societyId).eq("status", "submitted"))
       : 0,

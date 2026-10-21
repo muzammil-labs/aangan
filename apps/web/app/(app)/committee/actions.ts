@@ -25,7 +25,7 @@ export async function regenerateInvite() {
 export type SetupState = { ok?: boolean; message?: string };
 
 /** Signs off every waiting opening balance. The database refuses if the caller imported any of them (0018). */
-export async function signOffBalances(_prev: SetupState, _formData: FormData): Promise<SetupState> {
+export async function signOffBalances(): Promise<SetupState> {
   const { supabase, society, can } = await requireCommittee();
   const t = await getT();
   if (!can("billing.manage")) return { message: t("setup.errNotAllowed") };
@@ -112,7 +112,16 @@ export async function addStaff(formData: FormData) {
   const { supabase, society, can } = await requireCommittee();
   const name = String(formData.get("name") ?? "").trim().slice(0, 80);
   if (!can("tickets.manage") || !name) return;
-  await supabase.from("staff").insert({ society_id: society.id, name, staff_type: String(formData.get("staff_type") ?? "") || null });
+  // Phone (for "Send on WhatsApp") and language (of the job link page) are optional; the database checks the phone's shape.
+  const phone = String(formData.get("phone") ?? "").replace(/[^\d+ ]/g, "").trim();
+  const lang = String(formData.get("preferred_lang") ?? "en");
+  await supabase.from("staff").insert({
+    society_id: society.id,
+    name,
+    staff_type: String(formData.get("staff_type") ?? "") || null,
+    phone: /^\+?[0-9 ]{8,16}$/.test(phone) ? phone : null,
+    preferred_lang: ["en", "te", "hi", "ur"].includes(lang) ? lang : "en",
+  });
   revalidatePath("/committee/staff");
 }
 

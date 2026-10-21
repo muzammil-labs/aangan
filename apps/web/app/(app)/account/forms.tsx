@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Alert, Button, Input, Label, NativeSelect } from "@aangan/ui";
-import { deleteAccount, updateProfile, type AccountState } from "./actions";
+import { deleteAccount, saveEmailPrefs, updateProfile, type AccountState } from "./actions";
 
 export function ProfileForm({ name, lang }: { name: string; lang: string }) {
   const [state, action, pending] = useActionState<AccountState, FormData>(updateProfile, {});
@@ -49,6 +49,35 @@ export function DeleteForm({ blocked }: { blocked: boolean }) {
         <span>I understand that my account will be deleted permanently.</span>
       </label>
       <Button type="submit" variant="destructive" disabled={pending || blocked}>{pending ? "Deleting…" : "Delete my account"}</Button>
+    </form>
+  );
+}
+
+type EmailLabels = { money: string; complaints: string; notices: string; save: string };
+
+/** Three switches: which kinds of notification also arrive by email. */
+export function EmailForm({ prefs, labels }: { prefs: { email_money: boolean; email_complaints: boolean; email_notices: boolean }; labels: EmailLabels }) {
+  const [state, action, pending] = useActionState<AccountState, FormData>(saveEmailPrefs, {});
+  const options = [
+    { name: "email_money", label: labels.money, on: prefs.email_money },
+    { name: "email_complaints", label: labels.complaints, on: prefs.email_complaints },
+    { name: "email_notices", label: labels.notices, on: prefs.email_notices },
+  ];
+  return (
+    <form action={action} className="space-y-3">
+      <fieldset className="space-y-2">
+        {options.map((o) => (
+          <label key={o.name} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 text-sm has-[:checked]:border-brand">
+            <input type="checkbox" name={o.name} defaultChecked={o.on} className="size-4 shrink-0 accent-[var(--color-primary)]" />
+            {o.label}
+          </label>
+        ))}
+      </fieldset>
+      <div aria-live="polite">
+        {state.message && <Alert variant="error">{state.message}</Alert>}
+        {state.ok && <Alert variant="success">{state.ok}</Alert>}
+      </div>
+      <Button type="submit" disabled={pending}>{labels.save}</Button>
     </form>
   );
 }

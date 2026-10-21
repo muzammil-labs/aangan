@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flatLabel, matchSubmissions, parseRupeesToPaise, parseStatement } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
-import { emailProfiles } from "@/lib/notify";
+import { after } from "next/server";
+import { deliverEmails } from "@/lib/outbox";
 
 export async function confirmPayment(formData: FormData) {
-  const { supabase, can } = await requireCommittee();
+  const { supabase, society, can } = await requireCommittee();
   if (!can("payments.confirm")) return;
   const id = String(formData.get("submission"));
   let amount: number | null = null;
@@ -16,24 +17,19 @@ export async function confirmPayment(formData: FormData) {
   } catch {
     amount = null;
   }
-  const { data: sub } = await supabase.from("utr_submissions").select("submitted_by").eq("id", id).single();
-  const { data, error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: amount, p_note: null });
-  if (!error && sub) {
-    await emailProfiles([sub.submitted_by as string], "Payment received", "Your society has confirmed your payment. Your receipt is in Aangan.", `/dues/receipts/${data}`);
-  }
+  // The resident's receipt notice (payment_confirmed) is written by the database; email it after the response.
+  const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: amount, p_note: null });
+  if (!error) after(() => deliverEmails({ societyId: society.id }));
   revalidatePath("/committee/payments");
 }
 
 export async function rejectPayment(formData: FormData) {
-  const { supabase, can } = await requireCommittee();
+  const { supabase, society, can } = await requireCommittee();
   if (!can("payments.confirm")) return;
   const id = String(formData.get("submission"));
   const reason = String(formData.get("reason") ?? "").trim() || "Not found in the society's bank statement";
-  const { data: sub } = await supabase.from("utr_submissions").select("submitted_by, utr").eq("id", id).single();
   const { error } = await supabase.rpc("reject_utr", { p_submission: id, p_note: reason });
-  if (!error && sub) {
-    await emailProfiles([sub.submitted_by as string], `Payment not found (UTR ${sub.utr})`, `${reason}. Please check the UTR or contact your treasurer.`, "/dues");
-  }
+  if (!error) after(() => deliverEmails({ societyId: society.id }));
   revalidatePath("/committee/payments");
 }
 
@@ -147,18 +143,16 @@ export async function matchStatement(_prev: StatementState, formData: FormData):
 
 /** Confirms the ticked, matched payments one by one through the same database function as a manual confirmation. */
 export async function confirmMatched(formData: FormData) {
-  const { supabase, can } = await requireCommittee();
+  const { supabase, society, can } = await requireCommittee();
   if (!can("payments.confirm")) redirect("/committee/payments");
   const ids = formData.getAll("id").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200);
   let confirmed = 0;
   for (const id of ids) {
-    const { data: sub } = await supabase.from("utr_submissions").select("submitted_by").eq("id", id).maybeSingle();
-    const { data, error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: null, p_note: "Matched with the bank statement" });
-    if (!error) {
-      confirmed++;
-      if (sub) await emailProfiles([sub.submitted_by as string], "Payment received", "Your society has confirmed your payment. Your receipt is in Aangan.", `/dues/receipts/${data}`);
-    }
+    const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: null, p_note: "Matched with the bank statement" });
+    if (!error) confirmed++;
   }
+  // One delivery run after the whole batch: each resident gets one email, however many receipts.
+  if (confirmed > 0) after(() => deliverEmails({ societyId: society.id }));
   revalidatePath("/committee/payments");
   revalidatePath("/committee");
   redirect(`/committee/payments?confirmed=${confirmed}&of=${ids.length}`);
