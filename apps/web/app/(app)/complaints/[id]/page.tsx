@@ -9,6 +9,7 @@ import { signedPhotoUrls } from "@/lib/photos";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 import { closeTicket, commentTicket, supportComplaint, updateTicket } from "./actions";
 import { ShareCard } from "./share-card";
+import { TriageCard } from "./triage-card";
 import { ProgressTracker } from "@/components/app/progress-tracker";
 import { TRACKER_STEPS, trackerState } from "@/lib/tracker";
 import { getT } from "@/lib/i18n-server";
@@ -236,6 +237,36 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
               {t.rating && <Fact label="Rating">{t.rating} out of 5</Fact>}
             </dl>
           </SectionCard>
+
+          {manager && t.status !== "closed" && (
+            <TriageCard
+              ticketId={t.id}
+              staff={(staff ?? []).map((s) => ({ id: s.id as string, name: s.name as string }))}
+              labels={{
+                title: tr("triage.title"),
+                intro: tr("triage.intro"),
+                suggest: tr("triage.suggest"),
+                suggesting: tr("triage.suggesting"),
+                fromAi: tr("triage.fromAi"),
+                fromRules: tr("triage.fromRules"),
+                severity: tr("triage.severity"),
+                severities: {
+                  low: tr("triage.severities.low"),
+                  normal: tr("triage.severities.normal"),
+                  high: tr("triage.severities.high"),
+                  urgent: tr("triage.severities.urgent"),
+                },
+                safety: tr("triage.safety"),
+                staff: tr("triage.staff"),
+                nobody: tr("triage.nobody"),
+                reply: tr("triage.reply"),
+                use: tr("triage.use"),
+                dismiss: tr("triage.dismiss"),
+                used: tr("triage.used"),
+                dismissed: tr("triage.dismissed"),
+              }}
+            />
+          )}
 
           {showShare && t.staff && (
             <ShareCard

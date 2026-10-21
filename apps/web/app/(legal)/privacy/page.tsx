@@ -22,6 +22,15 @@ export default function PrivacyPage() {
           as notices, amenity rules and your own dues) are sent to Google&apos;s Gemini AI to write the answer. Questions and
           answers are not stored. Committee members who ask AI to draft a notice send their notes the same way.
         </li>
+        <li>
+          When a committee member asks for a suggested next step on a complaint, its title and description, and the names and
+          roles of the society&apos;s staff, are sent to Google&apos;s Gemini AI. Your name, flat and contact details are not
+          sent. The suggestion is kept so the committee can see how useful it was; a person decides what to do with it.
+        </li>
+        <li>
+          When the committee sends a staff member a link to fix your complaint, that person can see the complaint&apos;s title,
+          description, flat and photos, but not your name, phone number or email.
+        </li>
         <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
       </ul>

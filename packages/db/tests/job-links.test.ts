@@ -35,7 +35,7 @@ const status = async () =>
   (await db.query<{ status: string; eta_at: string | null; first_resolved_at: string | null; no_photo_reason: string | null }>(
     "select status, eta_at, first_resolved_at, no_photo_reason from public.tickets where id = $1", [ticket])).rows[0];
 
-async function issue(user = ids.presA) {
+async function issue(user: string = ids.presA) {
   const token = newToken();
   await rows(user, "select public.issue_job_link($1, $2)", [ticket, hash(token)]);
   return token;
