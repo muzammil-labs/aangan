@@ -13,7 +13,9 @@ import { SetupChecklist } from "@/components/app/setup-checklist";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
 import { dateLabel } from "@/lib/money";
-import { decideMembership, regenerateInvite, signOffBalances } from "./actions";
+import { getT } from "@/lib/i18n-server";
+import { decideMembership, regenerateInvite } from "./actions";
+import { SignOffForm } from "./sign-off-form";
 
 export const metadata: Metadata = { title: "Committee" };
 
@@ -33,7 +35,7 @@ export default async function CommitteePage() {
   const nowIso = now.toISOString();
   const money = can("billing.manage") || can("payments.confirm");
 
-  const [{ data: soc }, { data: pending }, { data: balances }, openCount, overdueCount, { data: lateRows }, { data: waitingRows }, waitingCount, summary, defaulters, unitCount, ruleCount, invoiceCount, residentCount, noticeCount] =
+  const [{ data: soc }, { data: pending }, { data: balances }, openCount, overdueCount, { data: lateRows }, { data: waitingRows }, waitingCount, summary, defaulters, unitCount, ruleCount, invoiceCount, residentCount, noticeCount, baselineCount] =
     await Promise.all([
       supabase.from("societies").select("invite_code, upi_id").eq("id", society.id).single(),
       supabase
@@ -43,7 +45,7 @@ export default async function CommitteePage() {
         .eq("status", "pending")
         .order("created_at"),
       can("billing.manage")
-        ? supabase.from("opening_balances").select("amount_paise, signed_off_at").eq("society_id", society.id)
+        ? supabase.from("opening_balances").select("amount_paise, signed_off_at, imported_by").eq("society_id", society.id)
         : Promise.resolve({ data: null }),
       countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", OPEN)),
       countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", OPEN).lt("sla_due_at", nowIso)),
@@ -66,12 +68,22 @@ export default async function CommitteePage() {
       countOf(supabase.from("invoices").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
       countOf(supabase.from("memberships").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("status", "active").not("unit_id", "is", null)),
       countOf(supabase.from("notices").select("id", { count: "exact", head: true }).eq("society_id", society.id).is("deleted_at", null)),
+      can("billing.manage") ? countOf(supabase.from("society_baselines").select("id", { count: "exact", head: true }).eq("society_id", society.id)) : 1,
     ]);
+  const t = await getT();
 
   const inviteUrl = absoluteUrl(`/join/${soc?.invite_code}`);
   const qrSvg = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 192 });
   const unsigned = (balances ?? []).filter((b) => !b.signed_off_at);
-  const unsignedTotal = unsigned.reduce((sum, b) => sum + Number(b.amount_paise), 0);
+  const owing = unsigned.filter((b) => Number(b.amount_paise) > 0);
+  const ahead = unsigned.filter((b) => Number(b.amount_paise) < 0);
+  const owingTotal = owing.reduce((s, b) => s + Number(b.amount_paise), 0);
+  const aheadTotal = -ahead.reduce((s, b) => s + Number(b.amount_paise), 0);
+  const importerIds = [...new Set(unsigned.map((b) => b.imported_by).filter((id): id is string => !!id))];
+  const { data: importers } = importerIds.length
+    ? await supabase.from("profiles").select("full_name").in("id", importerIds)
+    : { data: [] as { full_name: string }[] };
+  const importerNames = (importers ?? []).map((p) => p.full_name).join(", ");
   const sum = summary.data;
   const rate = Math.round(Number(sum?.collection_rate ?? 0));
   const overdueFlats = ((defaulters.data ?? []) as Defaulter[]).filter((d) => d.days_overdue > 0).length;
@@ -80,6 +92,8 @@ export default async function CommitteePage() {
   const requests = (pending ?? []) as unknown as Pending[];
   const steps = [
     { key: "flats", title: "Add your flats", body: "Upload the flat list (blocks, numbers, areas) from a spreadsheet.", href: "/committee/flats", done: unitCount > 0 },
+    { key: "balances", title: t("setup.stepBalancesTitle"), body: t("setup.stepBalancesBody"), href: "/committee/flats#balances", done: unitCount > 0 && unsigned.length === 0 },
+    { key: "baseline", title: t("setup.stepBaselineTitle"), body: t("setup.stepBaselineBody"), href: "/committee/baseline", done: baselineCount > 0 },
     { key: "upi", title: "Set the society's UPI ID", body: "Where residents pay. Use the society account, never a personal one.", href: "/committee/billing", done: !!soc?.upi_id },
     { key: "rule", title: "Add the monthly maintenance charge", body: "Per sq ft or the same for every flat.", href: "/committee/billing", done: ruleCount > 0 },
     { key: "invoices", title: "Send the first invoices", body: "One tap creates this month's invoices for every flat.", href: "/committee/billing", done: invoiceCount > 0 },
@@ -256,15 +270,22 @@ export default async function CommitteePage() {
       {can("billing.manage") && unsigned.length > 0 && (
         <section className="flex flex-col gap-4 rounded-xl border border-marigold/40 bg-marigold-soft p-5 text-marigold-strong sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Opening balances need sign-off</h2>
+            <h2 className="text-sm font-semibold">{t("setup.bannerTitle")}</h2>
             <p className="mt-1 text-sm">
-              {unsigned.length} flats, net {formatRupees(Math.abs(unsignedTotal))} {unsignedTotal >= 0 ? "due" : "in advance"}. Check them against your records; after sign-off
-              they&apos;re locked.
+              {[
+                owing.length > 0 && t("setup.bannerOwe", { count: owing.length, amount: formatRupees(owingTotal) }),
+                ahead.length > 0 && t("setup.bannerAdvance", { count: ahead.length, amount: formatRupees(aheadTotal) }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {" · "}
+              <Link href="/committee/flats#balances" className="font-medium underline underline-offset-2">
+                {t("setup.bannerCheck")}
+              </Link>
             </p>
+            {importerNames && <p className="mt-1 text-sm">{t("setup.bannerImporter", { name: importerNames })}</p>}
           </div>
-          <form action={signOffBalances}>
-            <SubmitButton>Sign off</SubmitButton>
-          </form>
+          <SignOffForm label={t("setup.signOff")} pendingLabel={t("setup.signingOff")} />
         </section>
       )}
     </div>

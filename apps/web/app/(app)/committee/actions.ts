@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { parseFlatImport } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
+import { getT } from "@/lib/i18n-server";
 
 export async function decideMembership(formData: FormData) {
   const { supabase, can } = await requireCommittee();
@@ -21,11 +22,69 @@ export async function regenerateInvite() {
   revalidatePath("/committee");
 }
 
-export async function signOffBalances() {
+export type SetupState = { ok?: boolean; message?: string };
+
+/** Signs off every waiting opening balance. The database refuses if the caller imported any of them (0018). */
+export async function signOffBalances(_prev: SetupState, _formData: FormData): Promise<SetupState> {
   const { supabase, society, can } = await requireCommittee();
-  if (!can("billing.manage")) return;
-  await supabase.rpc("sign_off_opening_balances", { p_society: society.id });
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("setup.errNotAllowed") };
+  const { error } = await supabase.rpc("sign_off_opening_balances", { p_society: society.id });
+  if (error) {
+    if (error.message.includes("same_person")) return { message: t("setup.errSamePerson") };
+    if (error.message.includes("not_allowed")) return { message: t("setup.errNotAllowed") };
+    return { message: t("setup.errSignOff") };
+  }
   revalidatePath("/committee");
+  revalidatePath("/committee/flats");
+  return { ok: true };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY = 86_400_000;
+
+/** Records where the society started from (bills paid on time, complaint fix times), so a pilot can be measured. */
+export async function recordBaseline(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("setup.onlyBilling") };
+
+  const field = (name: string) => String(formData.get(name) ?? "").trim();
+  const start = field("period_start");
+  const end = field("period_end");
+  const invoices = Number(field("invoices"));
+  const paid = Number(field("paid"));
+  const complaints = field("complaints") === "" ? null : Number(field("complaints"));
+  const median = field("median_days") === "" ? null : Number(field("median_days"));
+  const source = field("source");
+
+  const span = (Date.parse(end) - Date.parse(start)) / DAY;
+  if (!DATE.test(start) || !DATE.test(end) || !(span > 0 && span <= 186)) return { message: t("setup.errPeriod") };
+  const whole = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100_000;
+  if (!whole(invoices) || !whole(paid) || (complaints !== null && !whole(complaints))) return { message: t("setup.errWhole") };
+  if (paid > invoices) return { message: t("setup.errPaid") };
+  if (median !== null && !(Number.isFinite(median) && median >= 0 && median <= 365)) return { message: t("setup.errMedian") };
+  if (source.length < 3 || source.length > 300) return { message: t("setup.errSource") };
+
+  const { error } = await supabase.rpc("record_baseline", {
+    p_society: society.id,
+    p_start: start,
+    p_end: end,
+    p_invoices: invoices,
+    p_paid: paid,
+    p_complaints: complaints,
+    p_median_days: median === null ? null : Math.round(median * 10) / 10,
+    p_source: source,
+  });
+  if (error) {
+    if (error.message.includes("not_allowed")) return { message: t("setup.onlyBilling") };
+    if (error.message.includes("society_baselines_paid")) return { message: t("setup.errPaid") };
+    if (error.message.includes("society_baselines_period")) return { message: t("setup.errPeriod") };
+    return { message: t("setup.errSave") };
+  }
+  revalidatePath("/committee");
+  revalidatePath("/committee/baseline");
+  return { ok: true };
 }
 
 const ROLES = ["secretary", "treasurer", "committee_member", "facility_manager", "auditor", "president"];
