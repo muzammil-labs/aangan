@@ -9,6 +9,8 @@ import { signedPhotoUrls } from "@/lib/photos";
 import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
 import { closeTicket, commentTicket, supportComplaint, updateTicket } from "./actions";
 import { ShareCard } from "./share-card";
+import { ProgressTracker } from "@/components/app/progress-tracker";
+import { TRACKER_STEPS, trackerState } from "@/lib/tracker";
 import { getT } from "@/lib/i18n-server";
 import { dueStatus, flatLabel, PRIORITY_LABELS } from "@aangan/core";
 
@@ -18,6 +20,7 @@ type Ticket = {
   id: string; number: number; title: string; description: string | null; status: string; area: string; priority: string;
   category_key: string; raised_by: string; created_at: string; sla_due_at: string; rating: number | null;
   assigned_staff_id: string | null;
+  eta_at: string | null;
   unit: { number: string; block: { name: string } | null } | null;
   category: { label: string } | null;
   staff: { name: string } | null;
@@ -72,7 +75,7 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
   const { supabase, user, society, can } = await requireSociety();
   const { data } = await supabase
     .from("tickets")
-    .select("id, number, title, description, status, area, priority, category_key, raised_by, created_at, sla_due_at, rating, assigned_staff_id, unit:units(number, block:blocks(name)), category:ticket_categories(label), staff:staff(name)")
+    .select("id, number, title, description, status, area, priority, category_key, raised_by, created_at, sla_due_at, rating, assigned_staff_id, eta_at, unit:units(number, block:blocks(name)), category:ticket_categories(label), staff:staff(name)")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
@@ -100,6 +103,8 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
   const photos = (media ?? []).filter((m) => urls[m.path as string]);
   const timeline = (events ?? []) as unknown as Event[];
   const canReply = t.status !== "closed" && (isRaiser || manager || t.area === "unit");
+  const lastFix = [...timeline].reverse().find((e) => e.kind === "status" && e.data.status === "resolved");
+  const track = trackerState({ status: t.status, staffName: t.staff?.name ?? null, etaAt: t.eta_at, fixedByStaff: lastFix?.data.via === "link" });
 
   return (
     <div className="space-y-6">
@@ -118,6 +123,13 @@ export default async function ComplaintPage({ params, searchParams }: { params: 
           <span className="text-muted-foreground">#{t.number}</span> {t.title}
         </h1>
       </div>
+
+      <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
+        <ProgressTracker steps={TRACKER_STEPS.map((k) => tr(k))} current={track.current} label={tr("tracker.label")} />
+        <p className={cn("text-sm", track.line === "tracker.late" ? "font-medium text-warning" : "text-muted-foreground")}>
+          {tr(track.line, track.vars)}
+        </p>
+      </section>
 
       {metoo && (
         <Alert variant="success">Added your flat. The committee can see {others + 1} flats are affected, and you&apos;ll get the updates.</Alert>
