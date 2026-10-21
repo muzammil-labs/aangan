@@ -643,6 +643,8 @@ None of the Indian incumbents publishes a price list. Blog estimates, mostly fro
 
 ## 13. The plan
 
+> **From 21 Oct 2026 the build order lives in [the pilot-readiness PRD](../.claude/prds/aangan-pilot-readiness.prd.md)** (milestones, status, and a link to each plan). Phase 0 below is history; Phase 1–2 items were regrouped into its milestones by a council (verdict in [pilot-go-live.plan.md](../.claude/plans/pilot-go-live.plan.md#council-verdict)). This section stays as the reasoning behind the order.
+
 ### Why this order (impact × confidence ÷ effort)
 
 | Item | I | C | E | Score |
