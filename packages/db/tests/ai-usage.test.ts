@@ -22,6 +22,14 @@ describe("take_ai_quota", () => {
     expect(await take(ids.presA, ids.societyA, "helpdesk")).toBe(true);
   });
 
+  it("allows 20 payment screenshot reads a day, then refuses, independently of the other features", async () => {
+    for (let i = 0; i < 20; i++) expect(await take(ids.resB, ids.societyB, "payment_screenshot")).toBe(true);
+    expect(await take(ids.resB, ids.societyB, "payment_screenshot")).toBe(false);
+    expect(await take(ids.resB, ids.societyB, "helpdesk")).toBe(true);
+    // The allowance is the resident's own: the president of the same society still has theirs.
+    expect(await take(ids.presB, ids.societyB, "payment_screenshot")).toBe(true);
+  });
+
   it("frees the allowance after 24 hours", async () => {
     await db.query("update public.ai_usage set created_at = now() - interval '25 hours' where profile_id = $1 and kind = 'helpdesk'", [ids.resA]);
     expect(await take(ids.resA, ids.societyA, "helpdesk")).toBe(true);

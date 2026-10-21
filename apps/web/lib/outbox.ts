@@ -25,7 +25,11 @@ export async function deliverEmails(opts: { societyId?: string; limit?: number }
       // One at a time keeps us inside the email provider's per-second limit.
       ((await sendEmail(e.to, e.subject, e.text)) ? sent : failed).push(...e.ids);
     }
-    await admin.rpc("finish_email_batch", { p_sent: sent, p_failed: failed });
+    // If recording the outcome fails, the items stay "sending" and are claimed again after 30 minutes, which would
+    // email people twice. Try once more, and say so loudly if it still fails.
+    let { error: finishError } = await admin.rpc("finish_email_batch", { p_sent: sent, p_failed: failed });
+    if (finishError) ({ error: finishError } = await admin.rpc("finish_email_batch", { p_sent: sent, p_failed: failed }));
+    if (finishError) console.error("[deliverEmails] could not record the outcome; these may be sent again:", finishError.message);
     return { sent: sent.length, failed: failed.length };
   } catch (e) {
     console.error("[deliverEmails]", e instanceof Error ? e.message : e);

@@ -42,7 +42,7 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 | Multi-tenancy | A bug or crafted request reads another society's data | Severe: trust-ending breach | RLS on every table through a `SECURITY DEFINER` membership check; no service-role key in request paths; per-table isolation tests in CI; UUID identifiers |
 | Login | OTP pumping, account takeover, SIM swap | High | WhatsApp reverse OTP (no SMS to pump); per-number and per-IP limits; Turnstile; 2FA for money roles; re-authentication for sensitive actions ([auth.md](auth.md)) |
 | Joining | A stranger joins a society and browses the directory | High | Join requests need committee approval unless the phone matches the imported flat list; pending members see nothing |
-| Payments | Fake UTR or edited screenshot; the same payment confirmed twice; treasurer fraud | High | UTR unique per society; screenshots never auto-confirm; bank-statement matching; maker-checker on offline entries, waivers and refunds; invoices and receipts can't be edited |
+| Payments | Fake UTR or edited screenshot; the same payment confirmed twice; treasurer fraud | High | UTR unique per society; screenshots never auto-confirm (reading one only fills the form, and the payee check is code against the society's saved UPI ID, so a model fooled by text in the picture can at worst hide a warning from the resident, never confirm anything: the treasurer still checks the bank); bank-statement matching; maker-checker on offline entries, waivers and refunds; invoices and receipts can't be edited |
 | Bank-detail change | Attacker changes the society's UPI ID so dues go elsewhere | Severe | Needs president + treasurer approval, a 24-hour cooling-off period and a notice to every committee member |
 | Uploads | Malware, oversized files, location leaks | Medium | Pre-signed direct upload to R2; type, magic-byte and size checks; images re-encoded server-side (removes EXIF); PDFs only for documents; private buckets with short-lived signed URLs |
 | XSS and injection | Script in a complaint or notice; SQL injection | High | React escaping; notices are plain text plus limited, sanitised markdown; strict CSP; parameterised queries only (Supabase client / Drizzle) |
@@ -89,7 +89,7 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 |---|---|
 | Login start | 5 per 15 min per phone; 20 per 15 min per IP |
 | OTP / code verify | 5 attempts per code, then the code is burned |
-| AI (photos, Ask Aangan, notice drafts) | Per person per day: 15 questions, 10 complaint photos, 40 bill photos, 15 drafts; 500 per society (`take_ai_quota`, migration 0016). A failed check refuses the AI call. |
+| AI (photos, Ask Aangan, notice drafts) | Per person per day: 15 questions, 10 complaint photos, 40 bill photos, 15 drafts, 40 complaint suggestions, 20 payment screenshots; 500 per society (`take_ai_quota`, migrations 0016, 0020, 0025). A failed check refuses the AI call. |
 | Complaint create | 20 per user per day |
 | UTR submit / payment-link request | 10 per user per hour |
 | Everything else | 300 per user per minute |

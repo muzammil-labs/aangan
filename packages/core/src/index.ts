@@ -15,3 +15,4 @@ export { billState, daysBetween, statementView, type BillState, type DuesStateme
 export { amcState, byRenewal, isValidGstin, normaliseGstin, RENEWAL_WINDOW_DAYS, type AmcState } from "./vendors/amc";
 export { NATIONAL_NUMBERS, normalisePhone, telHref, type NationalNumberKey } from "./emergency/contacts";
 export { isFutureMonth, monthSlug, parseReportMonth, recentMonths, shareOf } from "./report/months";
+export { normaliseVpa, payeeCheck, type PayeeCheck } from "./payments/payee";

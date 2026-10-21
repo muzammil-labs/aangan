@@ -28,6 +28,12 @@ export default function PrivacyPage() {
           sent. The suggestion is kept so the committee can see how useful it was; a person decides what to do with it.
         </li>
         <li>
+          When you pick a screenshot of your UPI payment to fill in the payment form, a smaller copy without location data is
+          sent to Google&apos;s Gemini AI to read the reference number, amount, date and who was paid. It is not stored, and
+          the AI is told not to return phone numbers, account numbers or your name. You check what it filled in, and the
+          treasurer still confirms every payment against the bank.
+        </li>
+        <li>
           When the committee sends a staff member a link to fix your complaint, that person can see the complaint&apos;s title,
           description, flat and photos, but not your name, phone number or email.
         </li>

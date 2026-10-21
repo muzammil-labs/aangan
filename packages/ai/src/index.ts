@@ -21,3 +21,4 @@ export {
   type TriageStaff,
   type TriageSuggestion,
 } from "./triage";
+export { paymentPrompt, parsePaymentReading, readPaymentScreenshot, type PaymentReading, type PaymentStatus } from "./payment";

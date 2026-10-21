@@ -57,6 +57,9 @@ There are two separate money flows, and they must never mix:
    - **QR code**: works from any phone, including when the invoice is open on a laptop.
    - **Copy UPI ID** and amount.
 3. After paying, the resident enters the **12-digit UTR** (with a "where do I find this?" helper). A screenshot is optional.
+   - **Screenshot reading (built, milestone 6).** With AI on, "Read it from my screenshot" fills the UTR, amount and date from the resident's own UPI screenshot (`packages/ai/src/payment.ts`; the picture is re-encoded without metadata, sent to Gemini only and not stored). It never submits: the resident checks the fields and sends, and the treasurer still confirms against the bank.
+   - **Payee check, in code.** `payeeCheck` (`@aangan/core`) compares the payee UPI ID on the screenshot with the society's saved one: the same ID matches, any other ID warns the resident before they send ("this went to X, not to the society's UPI ID"). A payee name alone never produces that warning, because banks show registered names that rarely equal the society's. A screenshot saying the payment failed or is pending also warns.
+   - Fair use: 20 reads per person per day (`payment_screenshot`, migration 0025). Without AI the form is the same typing form.
 4. The status shows **"Payment submitted, awaiting confirmation"**. It never says "paid" until confirmed.
 
 **The treasurer's side**

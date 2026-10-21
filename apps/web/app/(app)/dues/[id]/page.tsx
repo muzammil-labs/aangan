@@ -6,6 +6,7 @@ import { formatRupees, flatLabel } from "@aangan/core";
 import { cn } from "@aangan/ui";
 import { StatementRow, StatusChip } from "@/components/app/statement-row";
 import { UpiPay } from "@/components/app/upi-pay";
+import { aiPhotoEnabled } from "@/lib/complaints";
 import { billName, billStatus, dateFormats, todayIst } from "@/lib/dues";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
@@ -84,7 +85,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           {pendingSubmission ? (
             <p className="text-sm text-muted-foreground">{t("pay.waiting")}</p>
           ) : (
-            <UtrForm invoiceId={inv.id} defaultAmount={(due / 100).toFixed(2)} today={today} />
+            <UtrForm invoiceId={inv.id} defaultAmount={(due / 100).toFixed(2)} today={today} aiEnabled={aiPhotoEnabled()} />
           )}
         </section>
       )}

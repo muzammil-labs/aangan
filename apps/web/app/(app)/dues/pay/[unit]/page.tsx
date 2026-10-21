@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { formatRupees, statementView, type DuesStatement } from "@aangan/core";
 import { StatementRow } from "@/components/app/statement-row";
 import { UpiPay } from "@/components/app/upi-pay";
+import { aiPhotoEnabled } from "@/lib/complaints";
 import { billName, dateFormats, statementFlat } from "@/lib/dues";
 import { getLocale, getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
@@ -67,7 +68,7 @@ export default async function PayStatementPage({ params }: { params: Promise<{ u
                 {t("dues.waiting", { amount: formatRupees(s.pending.reduce((a, p) => a + p.amount_paise, 0)), date: fmt.short(s.pending.at(-1)!.paid_on) })}
               </p>
             ) : (
-              <UtrForm unitId={s.unit_id} defaultAmount={(toPay / 100).toFixed(2)} today={s.today} />
+              <UtrForm unitId={s.unit_id} defaultAmount={(toPay / 100).toFixed(2)} today={s.today} aiEnabled={aiPhotoEnabled()} />
             )}
           </section>
         </>
