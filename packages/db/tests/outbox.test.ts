@@ -64,6 +64,13 @@ describe("claiming email", () => {
     expect((await claim(DAY)).map((g) => g.title)).toEqual(["New poll"]);
   });
 
+  it("never sends news older than two days (e.g. queued before email was set up)", async () => {
+    await notify(ids.resA, "ticket_update", "Old news");
+    await db.query("update public.inbox_items set created_at = timestamptz '2026-10-18T05:00:00Z' where title = 'Old news'");
+    expect(await claim(DAY)).toHaveLength(0);
+    expect(await state("Old news")).toEqual(["skipped"]);
+  });
+
   it("can be limited to one society", async () => {
     await notify(ids.resA, "ticket_update", "A's update");
     expect(await claim(DAY, ids.societyB)).toHaveLength(0);
@@ -92,13 +99,21 @@ describe("claiming email", () => {
   });
 });
 
-describe("pinned notices", () => {
-  it("are urgent in everyone's inbox", async () => {
-    await as(db, ids.presA, () =>
-      db.query("insert into public.notices (society_id, title, body, pinned, created_by) values ($1, 'Lift shut today', 'Repairs till 6 pm.', true, $2)", [ids.societyA, ids.presA]));
-    const { rows } = await db.query<{ urgent: boolean }>("select urgent from public.inbox_items where kind = 'notice' and title = 'Lift shut today'");
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => r.urgent)).toBe(true);
+describe("notices", () => {
+  const post = (title: string, important: boolean, pinned: boolean) =>
+    as(db, ids.presA, () =>
+      db.query("insert into public.notices (society_id, title, body, important, pinned, created_by) values ($1, $2, 'Details.', $3, $4, $5)",
+        [ids.societyA, title, important, pinned, ids.presA]));
+  const rowsFor = async (title: string) =>
+    (await db.query<{ urgent: boolean; email_state: string }>("select urgent, email_state from public.inbox_items where title = $1", [title])).rows;
+
+  it("are emailed only when the committee marks them important; pinned ones are urgent", async () => {
+    await post("Lift shut today", true, true);
+    await post("Diwali party", false, false);
+    const lift = await rowsFor("Lift shut today");
+    expect(lift.length).toBeGreaterThan(0);
+    expect(lift.every((r) => r.urgent && r.email_state === "pending")).toBe(true);
+    expect((await rowsFor("Diwali party")).every((r) => !r.urgent && r.email_state === "skipped")).toBe(true);
   });
 });
 

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { emailProfiles, profilesWithPermission } from "@/lib/notify";
+import { after } from "next/server";
+import { deliverEmails } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
 import { absoluteUrl } from "@aangan/config";
@@ -35,10 +36,7 @@ export async function updateTicket(formData: FormData) {
         if (!(e instanceof PhotoError)) throw e;
       }
     }
-    if (ticket.raised_by !== user.id) {
-      const words = status === "resolved" ? "is marked fixed. Please confirm or reopen it" : status === "assigned" ? "has been assigned" : "is being worked on";
-      await emailProfiles([ticket.raised_by], `Complaint #${ticket.number} ${words}`, note ?? ticket.title, `/complaints/${id}`);
-    }
+    after(() => deliverEmails({ societyId: ticket.society_id }));
   }
   revalidatePath(`/complaints/${id}`);
 }
@@ -47,13 +45,10 @@ export async function commentTicket(formData: FormData) {
   const id = String(formData.get("ticket"));
   const note = String(formData.get("note") ?? "").trim();
   if (!note) return;
-  const { supabase, user, ticket, can } = await ticketFor(id);
+  const { supabase, ticket } = await ticketFor(id);
   if (!ticket) return;
   const { error } = await supabase.rpc("comment_ticket", { p_ticket: id, p_note: note });
-  if (!error) {
-    const to = can("tickets.manage") ? [ticket.raised_by] : await profilesWithPermission(ticket.society_id, "tickets.manage");
-    await emailProfiles(to.filter((p) => p !== user.id), `New reply on complaint #${ticket.number}`, note, `/complaints/${id}`);
-  }
+  if (!error) after(() => deliverEmails({ societyId: ticket.society_id }));
   revalidatePath(`/complaints/${id}`);
 }
 
@@ -65,10 +60,7 @@ export async function closeTicket(formData: FormData) {
   const { supabase, ticket } = await ticketFor(id);
   if (!ticket) return;
   const { error } = await supabase.rpc("close_ticket", { p_ticket: id, p_reopen: reopen, p_rating: reopen ? null : rating, p_note: note });
-  if (!error && reopen) {
-    const managers = await profilesWithPermission(ticket.society_id, "tickets.manage");
-    await emailProfiles(managers, `Complaint #${ticket.number} was reopened`, note ?? ticket.title, `/complaints/${id}`);
-  }
+  if (!error) after(() => deliverEmails({ societyId: ticket.society_id }));
   revalidatePath(`/complaints/${id}`);
 }
 

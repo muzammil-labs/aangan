@@ -15,13 +15,15 @@ alter table public.inbox_items
 update public.inbox_items set email_state = 'skipped';
 create index inbox_items_email_queue_idx on public.inbox_items (created_at) where email_state in ('pending', 'sending');
 
--- A pinned notice is urgent: it may be emailed during quiet hours.
+-- Notices are emailed only when the committee marks them important (as before); a pinned one is also urgent, so it
+-- may go out during quiet hours.
 create or replace function app.notice_after_insert() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 begin
-  insert into public.inbox_items (society_id, profile_id, kind, title, body, link, urgent)
-  select distinct new.society_id, m.profile_id, 'notice', new.title, left(new.body, 300), '/notices#' || new.id, new.pinned
+  insert into public.inbox_items (society_id, profile_id, kind, title, body, link, urgent, email_state)
+  select distinct new.society_id, m.profile_id, 'notice', new.title, left(new.body, 300), '/notices#' || new.id,
+         new.pinned, case when new.important then 'pending' else 'skipped' end
   from public.memberships m
   where m.society_id = new.society_id and m.status = 'active' and m.profile_id <> new.created_by;
   return new;
@@ -60,7 +62,7 @@ $$;
 -- Delivery (service role only)
 -- ---------------------------------------------------------------------------
 -- Claims up to p_limit items to email now (optionally for one society), marking them 'sending'. Items that can't be
--- delivered (no email, that kind switched off) are marked 'skipped' first. During quiet hours only urgent items are
+-- delivered (no email, that kind switched off, or older than 48 hours) are marked 'skipped' first. During quiet hours only urgent items are
 -- claimed; the rest wait for the morning. An item stuck in 'sending' for 30 minutes (a crashed run) is claimable again.
 create function public.claim_email_batch(p_limit int default 200, p_society uuid default null, p_now timestamptz default now())
 returns table (id uuid, profile_id uuid, email text, full_name text, preferred_lang text, society_name text,
@@ -80,6 +82,8 @@ begin
      and i.email_state = 'pending'
      and (p_society is null or i.society_id = p_society)
      and (coalesce(trim(p.email), '') = ''
+          -- Stale news (e.g. queued while email wasn't set up) is never sent late.
+          or i.created_at < p_now - interval '48 hours'
           or not coalesce(case app.notification_group(i.kind)
                             when 'money' then np.email_money
                             when 'complaints' then np.email_complaints

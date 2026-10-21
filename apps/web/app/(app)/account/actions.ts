@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { getT } from "@/lib/i18n-server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AccountState = { ok?: string; message?: string };
@@ -20,6 +21,21 @@ export async function updateProfile(_prev: AccountState, formData: FormData): Pr
   if (error) return { message: "Couldn't save that. Try again." };
   revalidatePath("/", "layout");
   return { ok: "Saved." };
+}
+
+/** Which notifications reach the person by email (migration 0021). Everything still lands in the in-app inbox. */
+export async function saveEmailPrefs(_prev: AccountState, formData: FormData): Promise<AccountState> {
+  const { supabase, user } = await requireUser();
+  const t = await getT();
+  const { error } = await supabase.from("notification_prefs").upsert({
+    profile_id: user.id,
+    email_money: formData.get("email_money") === "on",
+    email_complaints: formData.get("email_complaints") === "on",
+    email_notices: formData.get("email_notices") === "on",
+  });
+  if (error) return { message: t("notifications.errSave") };
+  revalidatePath("/account");
+  return { ok: t("notifications.saved") };
 }
 
 /** Switches the interface language from the account menu. */

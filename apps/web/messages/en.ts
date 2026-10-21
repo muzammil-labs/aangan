@@ -223,6 +223,23 @@ export const en = {
     errGeneric: "That didn't go through. Check your signal and try again.",
     footer: "Sent by your society's committee through Aangan. No app or login needed.",
   },
+  email: {
+    subjectOne: "{society}: {title}",
+    subjectMany: "{count} updates from {society}",
+    open: "Open in Aangan: {url}",
+    footer: "You get these emails as a member of {society} on Aangan. Choose which ones you get: {url}",
+  },
+  notifications: {
+    title: "Email from Aangan",
+    intro: "Choose what reaches your email. Everything still shows in your inbox in the app. Nothing is sent between 10 pm and 7 am unless it's urgent.",
+    money: "Dues, reminders and payments",
+    complaints: "Your complaints",
+    notices: "Important notices and polls",
+    save: "Save",
+    saved: "Saved.",
+    noEmail: "Add an email address to your account to get these.",
+    errSave: "Couldn't save. Try again.",
+  },
   tracker: {
     label: "Progress of this complaint",
     reported: "Reported",

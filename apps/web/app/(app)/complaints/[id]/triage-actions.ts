@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { looksHazardous, SEVERITIES, triageComplaint, type Severity } from "@aangan/ai";
 import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { getT } from "@/lib/i18n-server";
+import { deliverEmails } from "@/lib/outbox";
 import { requireSociety } from "@/lib/society";
 
 export type TriageState = {
@@ -95,9 +97,9 @@ export async function suggestTriage(_prev: TriageState, formData: FormData): Pro
 export async function decideTriage(_prev: TriageState, formData: FormData): Promise<TriageState> {
   const id = String(formData.get("suggestion"));
   const ticketId = String(formData.get("ticket"));
-  const { supabase, can } = await requireSociety();
+  const { supabase, society, can } = await requireSociety();
   const t = await getT();
-  if (!can("tickets.manage")) return { message: t("triage.errGeneric") };
+  if (!society || !can("tickets.manage")) return { message: t("triage.errGeneric") };
 
   if (formData.get("decision") === "dismiss") {
     const { error } = await supabase.rpc("decide_triage", { p_suggestion: id, p_decision: "dismissed" });
@@ -122,5 +124,6 @@ export async function decideTriage(_prev: TriageState, formData: FormData): Prom
     : await supabase.rpc("comment_ticket", { p_ticket: ticketId, p_note: reply });
   revalidatePath(`/complaints/${ticketId}`);
   if (sendError) return { message: t("triage.errGeneric") };
+  after(() => deliverEmails({ societyId: society.id }));
   return { ok: true, done: "used" };
 }

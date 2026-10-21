@@ -4,15 +4,21 @@ import { buttonVariants, cn } from "@aangan/ui";
 import { SectionCard } from "@/components/app/dashboard";
 import { PageHeader } from "@/components/app/page-header";
 import { getMemberships, getProfile, requireUser } from "@/lib/auth";
-import { DeleteForm, ProfileForm } from "./forms";
+import { getT } from "@/lib/i18n-server";
+import { DeleteForm, EmailForm, ProfileForm } from "./forms";
 
 export const metadata: Metadata = { title: "Your account" };
 
 const MONEY_ROLES = ["president", "secretary", "treasurer"];
 
 export default async function AccountPage() {
-  const { user } = await requireUser();
-  const [profile, memberships] = await Promise.all([getProfile(user.id), getMemberships(user.id)]);
+  const { supabase, user } = await requireUser();
+  const [profile, memberships, t, { data: prefs }] = await Promise.all([
+    getProfile(user.id),
+    getMemberships(user.id),
+    getT(),
+    supabase.from("notification_prefs").select("email_money, email_complaints, email_notices").eq("profile_id", user.id).maybeSingle(),
+  ]);
   const blocked = memberships.some((m) => m.status === "active" && m.roles.some((r) => MONEY_ROLES.includes(r.role)));
 
   return (
@@ -22,6 +28,19 @@ export default async function AccountPage() {
       <SectionCard title="Your details">
         <ProfileForm name={profile?.full_name ?? ""} lang={profile?.preferred_lang ?? "en"} />
       </SectionCard>
+
+      <section id="email" className="scroll-mt-20">
+        <SectionCard title={t("notifications.title")}>
+          <div className="space-y-4 p-5">
+            <p className="max-w-xl text-sm text-muted-foreground">{t("notifications.intro")}</p>
+            {!user.email && <p className="text-sm font-medium">{t("notifications.noEmail")}</p>}
+            <EmailForm
+              prefs={prefs ?? { email_money: true, email_complaints: true, email_notices: true }}
+              labels={{ money: t("notifications.money"), complaints: t("notifications.complaints"), notices: t("notifications.notices"), save: t("notifications.save") }}
+            />
+          </div>
+        </SectionCard>
+      </section>
 
       <SectionCard title="Your data">
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
