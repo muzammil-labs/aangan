@@ -95,17 +95,17 @@ begin
   insert into public.staff (society_id, name, staff_type) values (v_soc, 'Venkat', 'security') returning id into v_security;
   insert into public.staff (society_id, name, staff_type) values (v_soc, 'Otis lift service', 'lift_technician') returning id into v_lift;
 
-  -- Money: ₹2.50 per sq ft a month (₹2,750–₹4,125 a flat), arrears for some flats, signed off by the president.
+  -- Money: ₹2.50 per sq ft a month (₹2,750–₹4,125 a flat), arrears for some flats, imported by the
+  -- president and signed off by the treasurer (a second person, as 0018 requires).
   insert into public.billing_rules (society_id, name, method, amount_paise, due_day, created_by)
   values (v_soc, 'Monthly maintenance', 'per_sqft', 250, 10, p_president);
   insert into public.opening_balances (society_id, unit_id, amount_paise, as_of, note, imported_by)
   select v_soc, u.id, 300000 * (1 + (u.floor % 3)), v_period - 1, 'Arrears before Aangan', p_president
     from public.units u
    where u.society_id = v_soc and (u.floor + u.number::int % 10) % 7 = 0;
-  perform pg_temp.act_as(p_president);
-  perform public.sign_off_opening_balances(v_soc);
 
   perform pg_temp.act_as(p_treasurer);
+  perform public.sign_off_opening_balances(v_soc);
   perform public.run_invoices(v_soc, v_period);
 
   -- Payments: most flats paid by UPI and confirmed; three wait in the treasurer's queue; flats with

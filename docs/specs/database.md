@@ -234,6 +234,8 @@ assets          (id, society_id, name, tag, category, purchased_on, cost_paise, 
 
 Notes:
 - Opening balances post one balanced ledger group per flat against an `opening_balance_equity` account. They're locked once signed off; corrections go through credit notes or adjustments.
+- Sign-off is maker-checker (0018): `sign_off_opening_balances()` refuses with `same_person` if the caller imported any balance still waiting, and `opening_balances_second_person` checks `signed_off_by is distinct from imported_by` (added `not valid`, so rows signed off earlier are untouched). Re-importing sets `imported_by` to the latest importer.
+- `society_baselines` (0018): one row per society with its starting point (period of up to 186 days, bills raised, bills paid by the due date, complaints raised, median days to fix, and where the numbers came from). Visible to `billing.manage` only; written only through `record_baseline()`, which replaces the row. Pilot results are compared against it at day 30.
 - Fund accounts are separate ledger accounts, so the transparency page can show corpus and sinking-fund balances on their own.
 - Documents in `move_documents` follow the private-bucket rules in [security.md](security.md) and the retention rules in section 9.
 

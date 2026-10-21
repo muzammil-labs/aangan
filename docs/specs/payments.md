@@ -42,7 +42,7 @@ There are two separate money flows, and they must never mix:
 2. **₹1 test payments** from **GPay, PhonePe and Paytm** to that UPI ID, confirming each lands in the society's account and shows up on its statement. Do this before the first invoice.
 3. **Opening balances:**
    - The treasurer's current dues and advances per flat are imported from Excel (flat, amount, as-of date, note) and booked as opening ledger entries (against the `opening_balance_equity` account; see [database.md §2.7](database.md)).
-   - The treasurer signs them off in the app before go-live.
+   - The committee checks them flat by flat (Committee → Flats → Opening balances, with a CSV for ticking against the register), and someone **other than the person who imported them** signs them off before go-live. The database enforces this (migration 0018).
    - Without this, every balance is wrong on day 1.
 4. **Billing heads and funds:** set up as in section 2.4.
 

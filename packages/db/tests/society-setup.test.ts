@@ -143,6 +143,22 @@ describe("flat import and opening balances", () => {
     ).rejects.toThrow(/locked/);
   });
 
+  it("whoever imported the balances can't sign them off; nothing is locked when they try", async () => {
+    await rpc(ids.presA, "select public.import_units($1, $2)", [ids.societyA, JSON.stringify(rows)]);
+    await expect(rpc(ids.presA, "select public.sign_off_opening_balances($1)", [ids.societyA])).rejects.toThrow(/same_person/);
+    expect(await count(db, "select 1 from public.opening_balances where society_id = $1 and signed_off_at is null", [ids.societyA])).toBe(2);
+  });
+
+  it("with two importers, neither can sign off; the database refuses a self-sign-off written directly", async () => {
+    await rpc(ids.presA, "select public.import_units($1, $2)", [ids.societyA, JSON.stringify(rows)]);
+    await db.query("update public.opening_balances set imported_by = $1 where amount_paise < 0", [ids.treasA]);
+    await expect(rpc(ids.presA, "select public.sign_off_opening_balances($1)", [ids.societyA])).rejects.toThrow(/same_person/);
+    await expect(rpc(ids.treasA, "select public.sign_off_opening_balances($1)", [ids.societyA])).rejects.toThrow(/same_person/);
+    await expect(
+      db.query("update public.opening_balances set signed_off_by = imported_by, signed_off_at = now() where society_id = $1", [ids.societyA]),
+    ).rejects.toThrow(/opening_balances_second_person/);
+  });
+
   it("residents see only their own flat's opening balance", async () => {
     await db.query("insert into public.opening_balances (society_id, unit_id, amount_paise) values ($1, $2, 100000), ($1, $3, 200000)", [ids.societyA, ids.unitA101, ids.unitA102]);
     const mine = await rpc<{ unit_id: string }>(ids.resA, "select unit_id from public.opening_balances");

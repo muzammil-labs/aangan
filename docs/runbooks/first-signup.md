@@ -4,6 +4,12 @@ From "yes, let's try it" to residents paying through Aangan. About a week, mostl
 
 ## Before the society's trial starts (you)
 
+Do these in order (the full list, with "done when" checks, is the owner track in [`.claude/plans/pilot-go-live.plan.md`](../../.claude/plans/pilot-go-live.plan.md)):
+
+- [ ] **Deploys unblocked** (Netlify credits or another host), then **every pending migration applied to production before the deploy**. Code that needs a migration breaks if it goes live first.
+- [ ] **Sign-in at QR-join volume:** Google consent screen published (not "testing"), and the domain + Resend live, so 100 residents can join in an hour.
+- [ ] **Gemini billing on**, or `AI_ENABLED=false`: residents' photos never go to the free tier.
+- [ ] **Supabase off the free plan** (free projects pause when idle).
 - [ ] **Production setup** ([ADR 0010](../adr/0010-hosting-until-first-society.md)): decide the production host, create the production Supabase project (Mumbai), run `npm run setup:supabase` against it.
 - [ ] **Domain and email** ([domain-setup.md](domain-setup.md)): residents log in with email codes; Supabase's built-in sender allows only 2 emails an hour, so Resend must be live first.
 - [ ] **Backups** running on the production database, with a green restore test ([backup-restore.md](backup-restore.md)).
@@ -16,12 +22,15 @@ From "yes, let's try it" to residents paying through Aangan. About a week, mostl
 - [ ] **Society business UPI ID:** from the society's current account, never a personal one.
 - [ ] **Committee emails:** president, secretary, treasurer.
 - [ ] **Maintenance rule:** flat amount or per sq ft, and the due day.
+- [ ] **Where they're starting from:** the last 3 months of bills raised and paid by the due date, and complaints with how long they took to fix (register, bank statement or WhatsApp history). Without it, the pilot can't show what changed.
+- [ ] **A Telugu-speaking resident** willing to review the app's Telugu.
 
 ## Setting the society up (you, about an hour)
 
 1. [ ] `/admin` → create the society → make the president by email (they get access when they first log in).
 2. [ ] As president: Committee → Flats → import the Excel. Fix any rows the import report lists.
-3. [ ] Opening balances: import them, check the total with the treasurer, then **sign off**. After sign-off they can't be edited, only adjusted with logged entries.
+3. [ ] Opening balances: import them, then the treasurer checks **every flat** on Committee → Flats → Opening balances (or the CSV) against their register. **Someone other than the importer signs off** (the app refuses otherwise), so the president and treasurer both need accounts. After sign-off they can't be edited, only adjusted with logged entries.
+   - [ ] Committee → Get your society ready → "Record where you're starting from": enter the baseline numbers from the committee.
 4. [ ] Committee → Billing → UPI ID and payee name → the treasurer does **₹1 tests from GPay, PhonePe and Paytm** (a UPI app refusing the ID is the most likely snag; the QR is the fallback).
 5. [ ] Add the maintenance rule. Don't issue invoices yet.
 6. [ ] Members → give the treasurer and secretary their roles.
