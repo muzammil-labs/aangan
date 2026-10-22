@@ -4,9 +4,10 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { Button } from "@aangan/ui";
 import { useI18n } from "@/components/app/i18n-provider";
-import { removePushDevice, savePushDevice } from "./push-actions";
+import { removePushDevice, savePushDevice, sendTestNotification } from "./push-actions";
 
 type State = "checking" | "on" | "off" | "working" | "denied" | "failed";
+type Test = "idle" | "sending" | "sent" | "none" | "tooMany";
 
 const subscribeNothing = () => () => {};
 const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -28,6 +29,7 @@ export function PushSwitch({ publicKey }: { publicKey: string }) {
   const supported = useSyncExternalStore(subscribeNothing, canPush, () => false);
   const iphoneHint = useSyncExternalStore(subscribeNothing, () => !canPush() && needsHomeScreen(), () => false);
   const [state, setState] = useState<State>("checking");
+  const [test, setTest] = useState<Test>("idle");
 
   useEffect(() => {
     if (!supported) return;
@@ -74,14 +76,31 @@ export function PushSwitch({ publicKey }: { publicKey: string }) {
     }
   }
 
+  async function sendTest() {
+    setTest("sending");
+    try {
+      const r = await sendTestNotification();
+      setTest(r.tooMany ? "tooMany" : r.ok ? "sent" : "none");
+    } catch {
+      setTest("none");
+    }
+  }
+
+  const testMessage = { idle: "", sending: t("push.working"), sent: t("push.testSent"), none: t("push.testNone"), tooMany: t("push.testTooMany") }[test];
   const message = { checking: "", on: t("push.on"), off: t("push.off"), working: t("push.working"), denied: t("push.denied"), failed: t("push.failed") }[state];
   return (
     <div className="space-y-3">
       <p aria-live="polite" className="text-sm">{message}</p>
+      <p aria-live="polite" className="text-sm text-muted-foreground">{testMessage}</p>
       {state === "on" ? (
-        <Button type="button" variant="outline" onClick={turnOff} className="gap-2 bg-card">
-          <BellOff className="size-4" aria-hidden="true" /> {t("push.turnOff")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={sendTest} disabled={test === "sending"} className="gap-2 bg-card">
+            <Bell className="size-4" aria-hidden="true" /> {t("push.sendTest")}
+          </Button>
+          <Button type="button" variant="outline" onClick={turnOff} className="gap-2 bg-card">
+            <BellOff className="size-4" aria-hidden="true" /> {t("push.turnOff")}
+          </Button>
+        </div>
       ) : (
         <Button type="button" onClick={turnOn} disabled={state === "working" || state === "checking"} className="gap-2">
           <Bell className="size-4" aria-hidden="true" /> {t("push.turnOn")}

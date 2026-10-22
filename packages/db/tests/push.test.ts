@@ -123,3 +123,22 @@ describe("claiming pushes", () => {
     await expect(as(db, ids.presA, () => db.query("select * from public.claim_push_batch()"))).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("forgetting stale devices (0034)", () => {
+  it("drops devices quiet for 90 days, keeps recent ones, and counts a never-used device from when it was added", async () => {
+    await save(ids.resA, FCM(1));
+    await save(ids.resA, FCM(2));
+    await save(ids.presA, FCM(3));
+    await db.query("update public.push_subscriptions set last_ok_at = now() - interval '100 days' where endpoint = $1", [FCM(1)]);
+    await db.query("update public.push_subscriptions set last_ok_at = now() - interval '10 days' where endpoint = $1", [FCM(2)]);
+    await db.query("update public.push_subscriptions set created_at = now() - interval '120 days' where endpoint = $1", [FCM(3)]);
+    const n = await service<{ n: number }>("select app.forget_stale_push_devices() as n");
+    expect(n[0]!.n).toBe(2);
+    const left = await service<{ endpoint: string }>("select endpoint from public.push_subscriptions");
+    expect(left.map((r) => r.endpoint)).toEqual([FCM(2)]);
+  });
+
+  it("is for the service role only", async () => {
+    await expect(as(db, ids.presA, () => db.query("select app.forget_stale_push_devices()"))).rejects.toThrow(/permission denied/);
+  });
+});

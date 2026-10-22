@@ -147,6 +147,12 @@ export const everydayEn = {
   },
   // Web push (migration 0028): notifications on this phone or computer.
   push: {
+    sendTest: "Send a test",
+    testTitle: "Aangan test notification",
+    testBody: "Notifications are working on this device.",
+    testSent: "Sent. It should appear in a moment.",
+    testNone: "Couldn't reach this device. Turn notifications off and on again.",
+    testTooMany: "Please wait a few minutes before sending another test.",
     title: "Notifications on this device",
     intro: "Get dues reminders, complaint updates and important notices as notifications on this phone or computer. Nothing arrives between 10 pm and 7 am unless it's urgent.",
     turnOn: "Turn on notifications",

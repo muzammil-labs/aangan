@@ -202,3 +202,8 @@ Competitors (for example ADDA) advertise DPDP compliance and ISO 27001. Aangan's
 - A fixed-window counter per (bucket, hashed key), service role only (`take_rate_limit`). Limits: email codes 5 per address and 15 per network in 10 minutes; code attempts 8 per address and 30 per network in 10 minutes; a staff job link 40 actions per link and 120 per network in 10 minutes; a resident 15 complaints an hour. AI features keep their own daily allowances (`take_ai_quota`).
 - The limiter fails open: if the check can't run, the request goes ahead and the failure is logged, because locking everyone out of login is worse than skipping a limit briefly. Keys are hashed, so no address, email or token is stored in clear.
 
+### Error monitoring and money checks
+- Error reports (`lib/error-report.ts`) carry only the error type, a scrubbed message (emails, phone-like and long numbers, and query strings blanked), the route, the error digest and a kind. No request bodies, headers, cookies, user ids or IP addresses. Off without `SENTRY_DSN`. Browser errors go through our own `/api/report-error` (size-capped and rate limited), so no third-party host is added to the Content-Security-Policy.
+- The nightly money check (`/api/jobs/money-check`) is behind `JOBS_SECRET` like the other job routes; its failure email carries counts and problem kinds only.
+- The pilot review (`/admin/review/<society>`) is for platform admins only and shows counts, never names or per-person activity.
+

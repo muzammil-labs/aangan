@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SubmitButton } from "@/components/app/submit-button";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Alert, Input, Label } from "@aangan/ui";
 import { isPlatformAdmin, requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -70,6 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <span className="rounded-full bg-marigold-soft px-2 py-0.5 text-xs text-marigold-strong">{s.status}</span>
               </div>
               <PresidentForm societyId={s.id} />
+              <Link href={`/admin/review/${s.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Pilot review</Link>
             </li>
           ))}
         </ul>

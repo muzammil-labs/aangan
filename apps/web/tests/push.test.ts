@@ -42,11 +42,12 @@ const del = vi.fn();
 const upd = vi.fn();
 const rows = vi.fn();
 const sendNotification = vi.fn();
+const selectEq = vi.fn();
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     rpc,
     from: () => ({
-      select: () => ({ in: async () => ({ data: rows() }) }),
+      select: () => ({ in: async () => ({ data: rows() }), eq: (...a: unknown[]) => selectEq(...a) }),
       delete: () => ({ in: async (_c: string, v: string[]) => del(v) }),
       update: () => ({ in: async (_c: string, v: string[]) => upd(v) }),
     }),
@@ -98,5 +99,35 @@ describe("deliverPush", () => {
     const { deliverPush } = await import("@/lib/push");
     expect(await deliverPush()).toEqual({ sent: 0, failed: 0 });
     log.mockRestore();
+  });
+});
+
+describe("sendTestPush", () => {
+  it("does nothing until the VAPID keys are set", async () => {
+    delete process.env.VAPID_PRIVATE_KEY;
+    const { sendTestPush } = await import("@/lib/push");
+    expect(await sendTestPush("asha", "en")).toBe(0);
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("sends one notification in the person's language to each of their own devices and counts the ones that took it", async () => {
+    const eq = vi.fn(async () => ({
+      data: [
+        { id: "d1", profile_id: "asha", endpoint: "https://fcm.googleapis.com/fcm/send/1", p256dh: "k", auth: "a" },
+        { id: "d2", profile_id: "asha", endpoint: "https://fcm.googleapis.com/fcm/send/2", p256dh: "k", auth: "a" },
+      ],
+    }));
+    rows.mockReturnValue([]);
+    selectEq.mockImplementation(eq);
+    sendNotification.mockImplementation(async (sub: { endpoint: string }) => {
+      if (sub.endpoint.endsWith("/2")) throw Object.assign(new Error("gone"), { statusCode: 410 });
+    });
+    const { sendTestPush } = await import("@/lib/push");
+    expect(await sendTestPush("asha", "te")).toBe(1);
+    expect(eq).toHaveBeenCalledWith("profile_id", "asha");
+    const payload = JSON.parse(sendNotification.mock.calls[0]![1] as string);
+    expect(payload.title).toContain("ఆంగన్");
+    expect(payload.url).toBe("/account");
+    expect(del).toHaveBeenCalledWith(["d2"]);
   });
 });

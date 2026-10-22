@@ -1,6 +1,8 @@
 "use server";
 
-import { requireUser } from "@/lib/auth";
+import { getProfile, requireUser } from "@/lib/auth";
+import { allow, limitKey } from "@/lib/rate-limit";
+import { sendTestPush } from "@/lib/push";
 
 // Saves or removes this device for web push (migration 0028). The browser's push service address is checked here
 // and again by the database, so the server only ever posts to the browsers' own push services.
@@ -35,4 +37,13 @@ export async function removePushDevice(endpoint: unknown): Promise<{ ok: boolean
   // Row-level security limits this to the person's own devices.
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
   return { ok: !error };
+}
+
+/** "Send a test": one notification to this person's own devices, at most 5 in ten minutes. */
+export async function sendTestNotification(): Promise<{ ok: boolean; sent: number; tooMany?: boolean }> {
+  const { user } = await requireUser();
+  if (!(await allow("push_test", limitKey(user.id), 5, 600))) return { ok: false, sent: 0, tooMany: true };
+  const profile = await getProfile(user.id);
+  const sent = await sendTestPush(user.id, profile?.preferred_lang ?? null);
+  return { ok: sent > 0, sent };
 }
