@@ -112,20 +112,51 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
     expect(r).not.toBeNull();
   }, 60_000);
 
-  it("classifies the real sample photos, when a folder is given", async () => {
+  // Files are named `<expected>__<topic>__<n>.jpg` (scripts/fetch-sample-photos.mjs does this); any other name is classified
+  // and printed without being scored. `none` means the photo shows no problem. A category counts as right when it is the
+  // expected one or a close neighbour a committee would accept (a pipe leak could be plumbing or water supply).
+  const ACCEPT: Record<string, string[]> = {
+    plumbing: ["plumbing", "water_supply", "civil"],
+    housekeeping: ["housekeeping", "garden", "pest_control"],
+    electrical: ["electrical"],
+    civil: ["civil", "plumbing"],
+  };
+  const MIN_MATCH_RATE = 0.5;
+
+  it("classifies real photos of problems, when a folder is given", async () => {
     const dir = process.env.AI_SAMPLE_PHOTOS;
     if (!dir) return;
     const files = readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f));
     expect(files.length).toBeGreaterThan(0);
     const rows: string[] = [];
+    let scored = 0;
+    let right = 0;
+    let unanswered = 0;
     for (const f of files) {
       const jpegBase64 = (await sharp(readFileSync(join(dir, f))).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer()).toString("base64");
       const started = Date.now();
       const r = await classifyComplaintPhoto({ jpegBase64, categories, budgetMs: 30_000 });
-      rows.push(`${f}: ${r ? `${r.isIssue ? r.category : "no problem"} (${r.confidence}) "${r.title}"` : "NO ANSWER"} in ${Date.now() - started} ms`);
+      const expected = f.includes("__") ? f.split("__")[0] : null;
+      let verdict = "";
+      if (!r) {
+        unanswered++;
+        verdict = "NO ANSWER";
+      } else if (expected === "none") {
+        scored++;
+        const ok = !r.isIssue;
+        if (ok) right++;
+        verdict = `${ok ? "RIGHT" : "WRONG"} (expected no problem; said ${r.isIssue ? r.category : "no problem"})`;
+      } else if (expected && ACCEPT[expected]) {
+        scored++;
+        const ok = r.isIssue && ACCEPT[expected].includes(r.category);
+        if (ok) right++;
+        verdict = `${ok ? "RIGHT" : "WRONG"} (expected ${expected}; said ${r.isIssue ? r.category : "no problem"})`;
+      } else verdict = `${r.isIssue ? r.category : "no problem"} (not scored)`;
+      rows.push(`${f}: ${verdict} · "${r?.title ?? ""}" · ${Date.now() - started} ms`);
     }
-    console.log(`sample photos\n${rows.join("\n")}`);
-    expect(rows.some((r) => r.includes("NO ANSWER"))).toBe(false);
+    console.log(`sample photos: ${right} of ${scored} scored photos right\n${rows.join("\n")}`);
+    expect(unanswered).toBe(0);
+    if (scored >= 4) expect(right / scored).toBeGreaterThanOrEqual(MIN_MATCH_RATE);
   }, 600_000);
 
   it("triages a hazardous complaint as urgent and flags safety", async () => {
@@ -158,4 +189,27 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
     expect(te).not.toBeNull();
     expect(/[ఀ-౿]/.test(`${te?.title}${te?.body}`)).toBe(true);
   }, 90_000);
+});
+
+// A hint about billing, never a verdict: Google doesn't expose the tier through the API (the authoritative place is
+// AI Studio: Get API key → the key's project → "Usage tier"). Free-tier projects hit 429 RESOURCE_EXHAUSTED at a low
+// request rate; paid projects don't at this volume. 60 tiny requests at once, to the lightest model the features use.
+describe.skipIf(!live)("billing signal (information only)", () => {
+  it("does a burst of 60 requests get rate limited?", async () => {
+    const model = PHOTO_MODELS[0];
+    const outcomes = await Promise.all(
+      Array.from({ length: 60 }, async () => {
+        try {
+          await withTimeout(getGemini().models.generateContent({ model, contents: "Reply with the single word: ok" }), 40_000, "burst");
+          return "ok";
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          return /429|RESOURCE_EXHAUSTED/i.test(msg) ? "429" : /503|UNAVAILABLE/i.test(msg) ? "503" : "other";
+        }
+      }),
+    );
+    const count = (k: string) => outcomes.filter((o) => o === k).length;
+    const signal = count("429") > 0 ? "RATE LIMITED at 60 requests: the key's project looks like the FREE tier (or a very low tier)" : count("ok") >= 55 ? "no rate limit at 60 requests: consistent with a paid tier (not proof)" : "inconclusive (too many other errors)";
+    console.log(`BILLING SIGNAL for ${model}: ok ${count("ok")}, 429 ${count("429")}, 503 ${count("503")}, other ${count("other")} → ${signal}`);
+  }, 120_000);
 });

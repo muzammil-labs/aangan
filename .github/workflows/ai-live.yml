@@ -1,8 +1,10 @@
 # "Is the AI up right now?" (next-steps plan E1). Calls the real Gemini API once per model in the ladder and once per
 # feature (payment screenshot, bill, complaint photo, triage, helpdesk, notice in English and Telugu), with small
-# made-up inputs. Run it by hand: Actions → "AI live check" → Run workflow. Uses the repo secret GEMINI_API_KEY (add it
+# made-up inputs, plus real photos of problems downloaded from Wikimedia Commons and scored against the category a person
+# would pick, and a burst test that hints at whether the key's project is on the free tier.
+# Run it by hand: Actions → "AI live check" → Run workflow. Uses the repo secret GEMINI_API_KEY (add it
 # under Settings → Secrets and variables → Actions; the same key the site uses, ideally the billing-enabled one).
-# Costs a few dozen cheap requests, and counts against that key's daily free quota if billing is off.
+# Costs about 100 tiny requests (60 of them the burst test), and counts against the key's daily free quota if billing is off.
 # No resident data is involved. Logs show each model's answer time and each feature's parsed answer.
 name: AI live check
 
@@ -36,6 +38,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Fetch real photos of problems (Wikimedia Commons)
+        continue-on-error: true
+        run: |
+          node scripts/fetch-sample-photos.mjs "$RUNNER_TEMP/photos" && echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
       - name: Live AI checks
         working-directory: packages/ai
         run: npx vitest run tests/live.test.ts --reporter=verbose --testTimeout=90000
