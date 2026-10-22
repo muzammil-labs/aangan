@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.fn();
 const createAdminClient = vi.fn(() => ({ rpc }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => createAdminClient() }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" }) }));
+let forwarded: string | null = "203.0.113.9, 10.0.0.1";
+vi.mock("next/headers", () => ({ headers: async () => new Headers(forwarded ? { "x-forwarded-for": forwarded } : {}) }));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -51,5 +52,18 @@ describe("limitKey and clientAddress", () => {
   it("reads the first forwarded address", async () => {
     const { clientAddress } = await import("../lib/rate-limit");
     expect(await clientAddress()).toBe("203.0.113.9");
+  });
+
+  it("counts per address, and lets a request through when the host gives no address, so strangers never share one counter", async () => {
+    rpc.mockResolvedValue({ data: false, error: null });
+    const { allowAddress, clientAddress } = await import("../lib/rate-limit");
+    expect(await allowAddress("login", 5, 600)).toBe(false);
+    expect(rpc).toHaveBeenCalledWith("take_rate_limit", expect.objectContaining({ p_bucket: "login", p_limit: 5 }));
+    rpc.mockClear();
+    forwarded = null;
+    expect(await clientAddress()).toBeNull();
+    expect(await allowAddress("login", 5, 600)).toBe(true);
+    expect(rpc).not.toHaveBeenCalled();
+    forwarded = "203.0.113.9, 10.0.0.1";
   });
 });

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const reportError = vi.fn();
 const allow = vi.fn();
 vi.mock("@/lib/error-report", () => ({ reportError: (...a: unknown[]) => reportError(...a) }));
-vi.mock("@/lib/rate-limit", () => ({ allow: (...a: unknown[]) => allow(...a), clientAddress: async () => "203.0.113.9", limitKey: (...p: string[]) => p.join("|") }));
+vi.mock("@/lib/rate-limit", () => ({ allowAddress: (...a: unknown[]) => allow(...a) }));
 
 const post = async (body: string) => {
   const { POST } = await import("../app/api/report-error/route");
