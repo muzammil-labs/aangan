@@ -58,6 +58,17 @@ founder can generate them in the app) and mark anything wrong:
   right, including Hyderabad Telugu with Urdu and Hindi words mixed in.
   A committee member who cannot read Telugu cannot check the Telugu notice before posting, so these samples matter.
 
+## Collecting the voice notes (founder, about 30 minutes)
+
+For the live voice check (about ten notes):
+1. Ask 4–5 people, ideally pilot-society residents, to each record 2–3 short notes (5–20 seconds) on their phone, the way they would report a problem: "the lift is stuck", "water is leaking in the second-floor passage", "the garbage has not been collected for two days", "a street light is out".
+2. Tell them it is for testing the app, and that you will delete the recordings afterwards. Get their OK; do not use anyone's voice without it.
+3. Mix the voices: a man, a woman, an older person, someone who mixes in Urdu or Hindi words.
+4. Write, for each, the category you would expect (plumbing, lift, housekeeping, electrical…) and a one-line meaning in English. This is the answer key.
+5. Keep the files out of the repository (no recording is ever committed). Hand them to the session that runs the live check; it records only scores and the kinds of failure in `.claude/plans/telugu-signoff.plan.md`.
+
+Pass mark (docs/board-review.md §8.2): the category is right for the large majority and the meaning is faithful. A resident always checks and edits before sending, so a wrong guess is a nuisance, not an error that reaches the committee.
+
 ## Done means
 - `npm run i18n:status` shows the first five groups at 100% reviewed, then the rest.
 - The glossary rows you changed are saved, and the founder has committed them.
