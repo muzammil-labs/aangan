@@ -71,12 +71,15 @@ describe.skipIf(!live)("Gemini is reachable, model by model", () => {
     return results.some(([, r]) => r.ok);
   };
 
-  it("at least one model in the text ladder answers", async () => {
-    expect(await group("text ladder", [DEFAULT_MODEL, ...FALLBACK_MODELS])).toBe(true);
+  // Every feature reads through the hedged pair in PHOTO_MODELS (hedge.ts), so those are the models that matter: at least
+  // one must answer, and a WARN on the other means the safety net is thinner today. The older ladder (DEFAULT_MODEL and
+  // FALLBACK_MODELS) isn't called by any feature; it is listed for information only and never fails the run.
+  it("at least one of the models the features use answers", async () => {
+    expect(await group("used by features", PHOTO_MODELS)).toBe(true);
   }, 120_000);
 
-  it("at least one photo model answers", async () => {
-    expect(await group("photo", PHOTO_MODELS)).toBe(true);
+  it("the unused ladder models, for information only", async () => {
+    await group("unused ladder (info)", [DEFAULT_MODEL, ...FALLBACK_MODELS].filter((m) => !(PHOTO_MODELS as readonly string[]).includes(m)));
   }, 120_000);
 });
 

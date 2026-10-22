@@ -225,6 +225,14 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   made-up input: payment screenshot (UTR and amount must come back exactly), bill, complaint photo, triage (a sparks
   complaint must be flagged as safety and high), helpdesk (answers a known fact, says "not found" for an unknown one),
   and a notice in English and Telugu. For accuracy on real photos, run it locally with `AI_SAMPLE_PHOTOS=<folder>`.
+- **First results, 22 Oct (run 3, all green):** every feature answered correctly. The payment screenshot gave the exact
+  UTR and ₹4,125.00; the bill gave vendor, ₹2,350 and category; a sparks-from-the-lift complaint was `urgent` with
+  `safety: true`; the helpdesk answered a known fact and said "I don't know" for an unknown one; the notice came back
+  in English and Telugu script. The two models features use (`gemini-3.5-flash-lite`, `gemini-flash-lite-latest`)
+  answered in about 0.7 s each time. `gemini-flash-latest` and `gemini-3.1-flash-lite` returned 503 "high demand" in all
+  three runs, but **no feature calls them** (`DEFAULT_MODEL` and `FALLBACK_MODELS` are unused), so they are info only.
+  **Still open:** accuracy on real complaint photos (needs the owner's samples, run locally with `AI_SAMPLE_PHOTOS`),
+  billing status of the key (can't be seen from the logs), and a Telugu reviewer for the notice wording.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
   on ≥8; photos re-run on the paid tier. Record scores and failure kinds only, in the feature plans.
 
