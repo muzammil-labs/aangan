@@ -23,11 +23,14 @@ const TOPICS = [
   ["plumbing", "burst-pipe", "burst pipe water"],
   ["housekeeping", "garbage", "overflowing garbage bin street"],
   ["housekeeping", "garbage-pile", "pile of garbage rubbish dump"],
-  ["electrical", "exposed-wires", "exposed electrical wires dangerous"],
-  ["electrical", "meter-box", "damaged electrical meter box wires"],
-  ["civil", "wall-damp", "damp wall mould water damage"],
+  ["electrical", "hanging-wires", "electrical wires hanging"],
+  ["electrical", "meter-box", "electricity meter box"],
+  ["electrical", "exposed-wiring", "exposed wiring"],
+  ["civil", "wall-damp", "damp wall mould"],
+  ["civil", "wall-damage", "water damaged wall ceiling"],
   ["civil", "cracked-wall", "cracked wall building"],
-  ["none", "clean-corridor", "clean empty corridor apartment building"],
+  ["none", "corridor", "apartment building corridor"],
+  ["none", "hallway", "hallway interior"],
 ];
 const PER_TOPIC = 2;
 const headers = { "User-Agent": "AanganLiveCheck/1.0 (https://github.com/muzammil-labs/aangan; AI live check)" };

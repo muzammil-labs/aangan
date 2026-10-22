@@ -34,10 +34,20 @@ async function textImage(lines: string[]): Promise<string> {
   return (await sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toBuffer()).toString("base64");
 }
 
+// The categories the app really offers (ticket_categories, migration 0003). The photo test must offer all of them: with
+// only a few, a garbage photo can't be called "Cleaning / garbage" and the honest answer becomes "other".
 const categories = [
   { key: "plumbing", label: "Plumbing / leak" },
   { key: "electrical", label: "Electrical" },
   { key: "lift", label: "Lift" },
+  { key: "water_supply", label: "Water supply" },
+  { key: "housekeeping", label: "Cleaning / garbage" },
+  { key: "security", label: "Security" },
+  { key: "parking", label: "Parking" },
+  { key: "garden", label: "Garden" },
+  { key: "pest_control", label: "Pest control" },
+  { key: "civil", label: "Civil / seepage / cracks" },
+  { key: "noise", label: "Noise / neighbours" },
   { key: "other", label: "Something else" },
 ];
 
@@ -134,6 +144,7 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
     let unanswered = 0;
     for (const f of files) {
       const jpegBase64 = (await sharp(readFileSync(join(dir, f))).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer()).toString("base64");
+      await new Promise((r) => setTimeout(r, 4000)); // stay under a free-tier per-minute limit
       const started = Date.now();
       const r = await classifyComplaintPhoto({ jpegBase64, categories, budgetMs: 30_000 });
       const expected = f.includes("__") ? f.split("__")[0] : null;
@@ -157,7 +168,7 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
     console.log(`sample photos: ${right} of ${scored} scored photos right\n${rows.join("\n")}`);
     expect(unanswered).toBe(0);
     if (scored >= 4) expect(right / scored).toBeGreaterThanOrEqual(MIN_MATCH_RATE);
-  }, 600_000);
+  }, 900_000);
 
   it("triages a hazardous complaint as urgent and flags safety", async () => {
     const r = await triageComplaint({
