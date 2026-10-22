@@ -103,12 +103,15 @@ jobs:
       - name: Draw the monthly report pictures from the demo society
         working-directory: apps/web
         run: npx vitest run tests/report-picture.test.tsx --hookTimeout=120000 --testTimeout=60000
+      # No `--with-deps` and no apt: on 22 Oct the runner's Ubuntu mirror gave 40 kB/s and the apt installs alone used the
+      # whole 20 minutes. The runner image already has Chromium's system libraries; the video is a .webm (plays in any
+      # browser), and an .mp4 is added only if ffmpeg happens to be on the runner.
       - name: Install the browser
+        timeout-minutes: 5
         working-directory: apps/web
-        run: |
-          npx playwright install --with-deps chromium
-          which ffmpeg || sudo apt-get install -y ffmpeg
+        run: npx playwright install chromium
       - name: Build the page, take screenshots, record the video
+        timeout-minutes: 8
         run: |
           node scripts/build-ai-demo.mjs "$DEMO_OUT"
           node scripts/record-ai-demo.mjs "$DEMO_OUT"
