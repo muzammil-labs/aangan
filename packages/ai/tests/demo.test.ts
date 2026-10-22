@@ -6,7 +6,7 @@ import { classifyComplaintPhoto, readPaymentScreenshot } from "../src";
 
 // Captures what the real AI answers for the demo (scripts/build-ai-demo.mjs turns it into a page, screenshots and a video).
 // Skipped unless DEMO_OUT, AI_SAMPLE_PHOTOS, LIVE_AI=1 and GEMINI_API_KEY are all set; the AI demo workflow sets them.
-// Each photo goes through the same steps as in the app: re-encoded without metadata, at most 1280 px, JPEG, then the same
+// Each photo goes through the same steps as in the app: re-encoded without metadata, at most 768 px, JPEG quality 75, then the same
 // classifyComplaintPhoto call with the same 12 categories. The answers and times printed here are the real ones.
 
 const out = process.env.DEMO_OUT;
@@ -47,11 +47,11 @@ describe.skipIf(!ready)("AI demo capture", () => {
     for (const name of PICKS) {
       const file = join(photos!, `${name}.jpg`);
       if (!existsSync(file)) continue;
-      const jpeg = await sharp(readFileSync(file)).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+      const jpeg = await sharp(readFileSync(file)).rotate().resize(768, 768, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer(); // exactly what classifyPhoto sends
       await sharp(jpeg).resize(900, 675, { fit: "cover" }).jpeg({ quality: 80 }).toFile(join(out!, "photos", `${name}.jpg`));
       await new Promise((r) => setTimeout(r, 4000)); // stay under a free-tier per-minute limit
       const started = Date.now();
-      const result = await classifyComplaintPhoto({ jpegBase64: jpeg.toString("base64"), categories, budgetMs: 30_000 });
+      const result = await classifyComplaintPhoto({ jpegBase64: jpeg.toString("base64"), categories }); // default 8 s budget, as in the app
       const ms = Date.now() - started;
       console.log(`${name}: ${JSON.stringify(result)} in ${ms} ms`);
       cases.push({ file: name, expected: name.split("__")[0], photo: `photos/${name}.jpg`, result, ms, source: sources[`${name}.jpg`] ?? null });

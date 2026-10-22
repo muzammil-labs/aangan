@@ -29,7 +29,7 @@ concurrency:
 jobs:
   live:
     if: ${{ inputs.what != 'demo' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The key is given only to the two steps that need it (not to `npm ci` or the photo download).
     env:
@@ -43,8 +43,8 @@ jobs:
             echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
             exit 1
           fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -61,7 +61,7 @@ jobs:
       # The photos the check used (freely licensed, from Wikimedia Commons), so a wrong answer can be looked at.
       - name: Keep the photos for a week
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sample-photos
           path: ${{ runner.temp }}/photos
@@ -70,7 +70,7 @@ jobs:
 
   demo:
     if: ${{ inputs.what == 'demo' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       LIVE_AI: "1"
@@ -83,8 +83,8 @@ jobs:
             echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
             exit 1
           fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -145,7 +145,7 @@ jobs:
           })();
           '
       - name: Keep everything
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ai-demo
           path: ${{ env.DEMO_OUT }}
