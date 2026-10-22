@@ -1,0 +1,41 @@
+# "Is the AI up right now?" (next-steps plan E1). Calls the real Gemini API once per model in the ladder and once per
+# feature (payment screenshot, bill, complaint photo, triage, helpdesk, notice in English and Telugu), with small
+# made-up inputs. Run it by hand: Actions → "AI live check" → Run workflow. Uses the repo secret GEMINI_API_KEY (add it
+# under Settings → Secrets and variables → Actions; the same key the site uses, ideally the billing-enabled one).
+# Costs a few dozen cheap requests, and counts against that key's daily free quota if billing is off.
+# No resident data is involved. Logs show each model's answer time and each feature's parsed answer.
+name: AI live check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      LIVE_AI: "1"
+    steps:
+      - name: Key present?
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Live AI checks
+        working-directory: packages/ai
+        run: npx vitest run tests/live.test.ts --reporter=verbose --testTimeout=90000
