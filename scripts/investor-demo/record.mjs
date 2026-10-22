@@ -177,7 +177,7 @@ await scene("3-photo-complaint", async () => {
   await say(`The photo is a real one${credit ? ` (“${credit.title.slice(0, 50)}”, ${credit.licence}, Wikimedia Commons)` : ""}. Gemini reads it.`);
   await page.locator("#photo").setInputFiles(file);
   await sleep(1200);
-  await say("Gemini (Google's AI) is reading the photo and filling in the report…");
+  await say("Gemini is reading the photo. On the free trial this can take several seconds, and reporting never depends on it.");
   await page.waitForFunction(() => { const d = document.getElementById("description"); return d && d.value.trim().length > 12; }, null, { timeout: 90_000 });
   await say("Done: category, title and description filled in from the photo. The resident checks and sends.");
   await shot("photo-ai-filled");
@@ -239,7 +239,7 @@ await scene("3b-ai-photo-gallery", async () => {
   const body = rows.map((r) => `<tr><td style="${pad}">${esc(r.photo)}</td><td style="${pad}">${esc(r.category)}</td><td style="${pad};text-align:right">${r.seconds.toFixed(1)} s</td><td style="${pad};text-align:center">${r.ok ? "✓" : "✗"}</td></tr>`).join("");
   await card(
     `${right} of ${rows.length} matched what a careful person would pick`,
-    `<table style="margin:0 auto;border-collapse:collapse;font:500 22px system-ui;text-align:left"><thead><tr style="opacity:.75"><th style="padding:6px 18px">Photo</th><th style="padding:6px 18px">The AI said</th><th style="padding:6px 18px">Time</th><th></th></tr></thead><tbody>${body}</tbody></table><div style="margin-top:18px;font:500 18px system-ui;opacity:.85">Real photos (Wikimedia Commons), read live by Gemini in the real app. A small sample, not an accuracy claim. Nothing was sent.</div>`,
+    `<table style="margin:0 auto;border-collapse:collapse;font:500 22px system-ui;text-align:left"><thead><tr style="opacity:.75"><th style="padding:6px 18px">Photo</th><th style="padding:6px 18px">The AI said</th><th style="padding:6px 18px">Time</th><th></th></tr></thead><tbody>${body}</tbody></table><div style="margin-top:18px;font:500 18px system-ui;opacity:.85">Real photos (Wikimedia Commons), read live by Gemini in the real app on a free-tier key, so times are the free-trial times. A small sample, not an accuracy claim. Nothing was sent.</div>`,
     9000,
   );
   writeFileSync(join(OUT, "gallery.json"), JSON.stringify(rows, null, 2));
