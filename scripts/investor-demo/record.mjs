@@ -175,10 +175,17 @@ await scene("3-photo-complaint", async () => {
   const { file, credit } = leakPhoto();
   await go("/complaints/new", "Report a problem: just add a photo", 2500);
   await say(`The photo is a real one${credit ? ` (“${credit.title.slice(0, 50)}”, ${credit.licence}, Wikimedia Commons)` : ""}. Gemini reads it.`);
-  await page.locator("#photo").setInputFiles(file);
-  await sleep(1200);
-  await say("Gemini is reading the photo. On the free trial this can take several seconds, and reporting never depends on it.");
-  await page.waitForFunction(() => { const d = document.getElementById("description"); return d && d.value.trim().length > 12; }, null, { timeout: 90_000 });
+  // Gemini on a free key is sometimes busy (503) or slow for a minute; a film should not hinge on one moment, so try up to three times.
+  for (let attempt = 1; ; attempt++) {
+    await page.locator("#photo").setInputFiles(file);
+    await sleep(1200);
+    await say("Gemini is reading the photo. On the free trial this can take several seconds, and reporting never depends on it.");
+    const answered = await page.waitForFunction(() => { const d = document.getElementById("description"); return d && d.value.trim().length > 12; }, null, { timeout: 60_000 }).then(() => true, () => false);
+    if (answered) break;
+    if (attempt >= 3) throw new Error("Gemini did not answer after 3 tries");
+    await say("Gemini is busy right now (free tier). Trying the photo again…");
+    await go("/complaints/new", null, 9000);
+  }
   await say("Done: category, title and description filled in from the photo. The resident checks and sends.");
   await shot("photo-ai-filled");
   await sleep(4500);
@@ -207,14 +214,22 @@ await scene("3b-ai-photo-gallery", async () => {
     const file = g.files.map((f) => join(PHOTOS, f)).find((f) => existsSync(f));
     if (!file) continue;
     await go("/complaints/new", `Photo ${i + 1} of ${GALLERY.length}: ${g.label}. A resident adds it; Gemini reads it.`, 1800);
-    const started = Date.now();
-    await page.locator("#photo").setInputFiles(file);
-    await say(`Photo ${i + 1} of ${GALLERY.length}: Gemini is reading it…`);
-    const outcome = await Promise.race([
-      page.waitForFunction(() => { const d = document.getElementById("description"); return d && d.value.trim().length > 12; }, null, { timeout: 60_000 }).then(() => "filled"),
-      page.getByText(/couldn't spot a problem in this photo/i).waitFor({ timeout: 60_000 }).then(() => "no_issue"),
-    ]).catch(() => "no_answer");
-    const seconds = (Date.now() - started) / 1000;
+    let outcome = "no_answer";
+    let seconds = 0;
+    for (let attempt = 1; attempt <= 3 && outcome === "no_answer"; attempt++) {
+      if (attempt > 1) {
+        await say("Gemini is busy right now (free tier). Trying this photo again…");
+        await go("/complaints/new", null, 8000);
+      }
+      const started = Date.now();
+      await page.locator("#photo").setInputFiles(file);
+      await say(`Photo ${i + 1} of ${GALLERY.length}: Gemini is reading it…`);
+      outcome = await Promise.race([
+        page.waitForFunction(() => { const d = document.getElementById("description"); return d && d.value.trim().length > 12; }, null, { timeout: 50_000 }).then(() => "filled"),
+        page.getByText(/couldn't spot a problem in this photo/i).waitFor({ timeout: 50_000 }).then(() => "no_issue"),
+      ]).catch(() => "no_answer");
+      seconds = (Date.now() - started) / 1000;
+    }
     let category = "", description = "";
     if (outcome === "filled") {
       await sleep(2600); // the description is typed in; let it finish
