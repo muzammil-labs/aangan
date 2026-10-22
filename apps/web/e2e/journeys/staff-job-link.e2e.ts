@@ -45,7 +45,8 @@ test("committee sends Suresh a job link, Suresh says he's on the way, and the re
   await committee.reload();
   await committee.getByRole("button", { name: "Stop the link" }).click();
   await staff.reload();
-  await expect(staff.getByText(/expired or isn't valid/)).toBeVisible();
+  // A stopped link says the job is with someone else (job_view state "moved"); "expired or isn't valid" is for unknown or timed-out links.
+  await expect(staff.getByText(/now with someone else/)).toBeVisible();
 
   expect(errors).toEqual([]);
   expect(staffErrors).toEqual([]);
