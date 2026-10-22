@@ -40,14 +40,38 @@ const categories = [
   { key: "other", label: "Something else" },
 ];
 
+// Google sometimes answers 503 ("high demand") or 429 (quota) for one model for a while; the app copes by trying the next
+// model, so one busy model is a warning here. Each model gets one retry. The check fails only when no model in a group
+// answers: nothing in the text ladder, or neither photo model.
 describe.skipIf(!live)("Gemini is reachable, model by model", () => {
-  const models = [DEFAULT_MODEL, ...FALLBACK_MODELS, ...PHOTO_MODELS];
-  it.each([...new Set(models)])("%s answers", async (model) => {
-    const started = Date.now();
-    const res = await getGemini().models.generateContent({ model, contents: "Reply with the single word: ready" });
-    console.log(`model ${model}: ok in ${Date.now() - started} ms → ${JSON.stringify((res.text ?? "").trim().slice(0, 40))}`);
-    expect((res.text ?? "").length).toBeGreaterThan(0);
-  }, 60_000);
+  const ask = async (model: string): Promise<{ ok: boolean; note: string }> => {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const started = Date.now();
+      try {
+        const res = await getGemini().models.generateContent({ model, contents: "Reply with the single word: ready" });
+        if ((res.text ?? "").length > 0) return { ok: true, note: `ok in ${Date.now() - started} ms${attempt > 1 ? " (second try)" : ""}` };
+        return { ok: false, note: "empty answer" };
+      } catch (e) {
+        const msg = e instanceof Error ? e.message.slice(0, 120) : String(e);
+        if (attempt === 2) return { ok: false, note: msg };
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+    return { ok: false, note: "no answer" };
+  };
+  const group = async (label: string, models: readonly string[]) => {
+    const results = await Promise.all([...new Set(models)].map(async (m) => [m, await ask(m)] as const));
+    for (const [m, r] of results) console.log(`${r.ok ? "OK  " : "WARN"} ${label} ${m}: ${r.note}`);
+    return results.some(([, r]) => r.ok);
+  };
+
+  it("at least one model in the text ladder answers", async () => {
+    expect(await group("text ladder", [DEFAULT_MODEL, ...FALLBACK_MODELS])).toBe(true);
+  }, 120_000);
+
+  it("at least one photo model answers", async () => {
+    expect(await group("photo", PHOTO_MODELS)).toBe(true);
+  }, 120_000);
 });
 
 describe.skipIf(!live)("each AI feature returns a valid answer", () => {
