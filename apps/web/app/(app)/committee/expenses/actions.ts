@@ -75,7 +75,7 @@ export async function readBill(formData: FormData): Promise<BillSuggestion> {
   const photo = formData.get("photo");
   if (!(photo instanceof File) || photo.size === 0 || photo.size > 8 * 1024 * 1024 || !photo.type.startsWith("image/")) return { ok: false };
   if (process.env.MOCK_AI === "true") {
-    return { ok: true, isBill: true, vendor: "TSSPDCL", amount: "38500.00", date: istToday(), category: "electricity", description: "Power bill for common areas" };
+    return { ok: true, isBill: true, vendor: "TSSPDCL", amount: "38500.00", date: istToday(), category: "electricity", description: "Power bill for common areas" }; // i18n-ok: test-only canned reading
   }
   if (!(await takeAiQuota(supabase, society.id, "bill_photo"))) return { ok: false };
   let jpeg: Buffer;

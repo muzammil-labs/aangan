@@ -9,7 +9,9 @@ import { getT } from "@/lib/i18n-server";
 import { dateLabel } from "@/lib/money";
 import { DecideChangeForm, ProposeChangeForm, RecordFundForm, SignOffFundForm } from "./fund-forms";
 
-export const metadata: Metadata = { title: "Money in the bank" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("cm.home.fundTitle") };
+}
 
 type Fund = {
   amount_paise: number; as_of: string; recorded_by: string; signed_off_at: string | null; recorder: { full_name: string } | null;

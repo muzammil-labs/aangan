@@ -247,20 +247,21 @@ export type ImportState = {
 
 export async function importFlats(_prev: ImportState, formData: FormData): Promise<ImportState> {
   const { supabase, society, can } = await requireCommittee();
-  if (!can("society.manage")) return { status: "error", message: "Only the president or secretary can import flats." };
+  const t = await getT();
+  if (!can("society.manage")) return { status: "error", message: t("cm.home.errImportRole") };
 
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { status: "error", message: "Choose a CSV file first." };
-  if (file.size > 2_000_000) return { status: "error", message: "That file is too big (2 MB max)." };
+  if (!(file instanceof File) || file.size === 0) return { status: "error", message: t("cm.home.errChooseCsv") };
+  if (file.size > 2_000_000) return { status: "error", message: t("cm.home.errTooBig") };
   if (!/\.csv$/i.test(file.name) && file.type !== "text/csv") {
-    return { status: "error", message: "Save the spreadsheet as CSV (Excel: File → Save As → CSV UTF-8) and upload that." };
+    return { status: "error", message: t("cm.home.errNotCsv") };
   }
 
   const parsed = parseFlatImport(await file.text());
   if (parsed.errors.length) return { status: "invalid", errors: parsed.errors.slice(0, 50), warnings: parsed.warnings };
 
   const { data, error } = await supabase.rpc("import_units", { p_society: society.id, p_rows: parsed.rows });
-  if (error) return { status: "error", message: "The import didn't save. Nothing was changed. Try again." };
+  if (error) return { status: "error", message: t("cm.home.errImportSave") };
   revalidatePath("/committee");
   revalidatePath("/committee/flats");
   return { status: "done", summary: data as Record<string, number>, warnings: parsed.warnings };
