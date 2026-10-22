@@ -55,6 +55,7 @@ async function search(q) {
 }
 
 let saved = 0;
+const sources = {}; // file -> where it came from, for credit (most licences require it)
 for (const [expected, topic, q] of TOPICS) {
   try {
     const found = await search(q);
@@ -73,6 +74,7 @@ for (const [expected, topic, q] of TOPICS) {
       writeFileSync(join(dir, file), bytes);
       saved++;
       const licence = info.extmetadata?.LicenseShortName?.value ?? "licence: see page";
+      sources[file] = { title: title.replace(/^File:/, ""), licence, page: info.descriptionurl };
       console.log(`saved ${file} ← ${title} (${licence}) ${info.descriptionurl}`);
     }
     if (n === 0) console.log(`nothing usable for "${q}"`);
@@ -81,5 +83,6 @@ for (const [expected, topic, q] of TOPICS) {
   }
   await sleep(400);
 }
+writeFileSync(join(dir, "sources.json"), JSON.stringify(sources, null, 2));
 console.log(`${saved} photos in ${dir}`);
 process.exit(saved > 0 ? 0 : 1);

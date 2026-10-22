@@ -3,6 +3,7 @@ import { formatRupees, flatLabel } from "@aangan/core";
 import { palette } from "@aangan/ui";
 import { dateFormats } from "@/lib/dues";
 import { getLocale, getT } from "@/lib/i18n-server";
+import { pictureT } from "@/lib/picture-text";
 import { loadReportFonts, REPORT_FONT_FAMILY } from "@/lib/report-fonts";
 import { loadReceipt } from "@/lib/receipts";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const r = await loadReceipt(supabase, id);
   if (!r) return new Response("Not found", { status: 404 });
 
-  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const [baseT, locale] = await Promise.all([getT(), getLocale()]);
+  const t = pictureT(baseT);
   const fmt = dateFormats(locale);
   const date = fmt.date(r.received_on);
   const method = t(`receiptPicture.methods.${r.method}`);

@@ -2,6 +2,8 @@
 # feature (payment screenshot, bill, complaint photo, triage, helpdesk, notice in English and Telugu), with small
 # made-up inputs, plus real photos of problems downloaded from Wikimedia Commons and scored against the category a person
 # would pick, and a burst test that hints at whether the key's project is on the free tier.
+# Two modes (pick "what" when you run it): "check" is the test below; "demo" films the AI reading real photos and drawing the
+# monthly report picture (screenshots and a video in the "ai-demo" artifact, results table on the run summary).
 # Run it by hand: Actions → "AI live check" → Run workflow. Uses the repo secret GEMINI_API_KEY (add it
 # under Settings → Secrets and variables → Actions; the same key the site uses, ideally the billing-enabled one).
 # Costs about 100 tiny requests (60 of them the burst test), and counts against the key's daily free quota if billing is off.
@@ -10,6 +12,12 @@ name: AI live check
 
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests)"
+        type: choice
+        options: [check, demo]
+        default: check
 
 permissions:
   contents: read
@@ -20,6 +28,7 @@ concurrency:
 
 jobs:
   live:
+    if: ${{ inputs.what != 'demo' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The key is given only to the two steps that need it (not to `npm ci` or the photo download).
@@ -58,3 +67,83 @@ jobs:
           path: ${{ runner.temp }}/photos
           retention-days: 7
           if-no-files-found: ignore
+
+  demo:
+    if: ${{ inputs.what == 'demo' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIVE_AI: "1"
+    steps:
+      - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Where things go
+        run: |
+          echo "DEMO_OUT=$RUNNER_TEMP/ai-demo" >> "$GITHUB_ENV"
+          echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
+      - name: Fetch real photos of problems (Wikimedia Commons)
+        run: node scripts/fetch-sample-photos.mjs "$AI_SAMPLE_PHOTOS"
+      - name: Read the photos with the real AI
+        working-directory: packages/ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx vitest run tests/demo.test.ts --reporter=verbose
+      - name: Draw the monthly report pictures from the demo society
+        working-directory: apps/web
+        run: npx vitest run tests/report-picture.test.tsx --hookTimeout=120000 --testTimeout=60000
+      - name: Install the browser
+        working-directory: apps/web
+        run: |
+          npx playwright install --with-deps chromium
+          which ffmpeg || sudo apt-get install -y ffmpeg
+      - name: Build the page, take screenshots, record the video
+        run: |
+          node scripts/build-ai-demo.mjs "$DEMO_OUT"
+          node scripts/record-ai-demo.mjs "$DEMO_OUT"
+      - name: Results table on the summary page
+        run: |
+          node -e '
+          const d = JSON.parse(require("fs").readFileSync(process.env.DEMO_OUT + "/capture.json", "utf8"));
+          const label = (k) => (d.categories.find((c) => c.key === k) || {}).label || k;
+          let md = "## AI demo: what Gemini answered\n\n| Photo | AI said | Title | Time |\n|---|---|---|---|\n";
+          for (const c of d.cases) md += "| " + c.file + " | " + (c.result ? (c.result.isIssue ? label(c.result.category) : "no problem seen") : "NO ANSWER") + " | " + (c.result ? c.result.title : "") + " | " + (c.ms / 1000).toFixed(1) + " s |\n";
+          const p = d.payment.result;
+          md += "\nPayment screenshot (drawn for the demo): UTR " + (p && p.utr) + ", amount " + (p && p.amountPaise != null ? p.amountPaise / 100 : "?") + " rupees, " + (d.payment.ms / 1000).toFixed(1) + " s.\n\nScreenshots and the video are in the **ai-demo** artifact at the bottom of this page.\n";
+          require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+          '
+      - name: Contact sheet of every photo fetched (so the answers can be judged by eye)
+        run: |
+          node -e '
+          const sharp = require("sharp"); const fs = require("fs"); const path = require("path");
+          (async () => {
+            const dir = process.env.AI_SAMPLE_PHOTOS;
+            const files = fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)).sort();
+            const W = 150, H = 112, cols = 6;
+            const tiles = await Promise.all(files.map(async (f, i) => ({ input: await sharp(path.join(dir, f)).rotate().resize(W, H, { fit: "cover" }).jpeg({ quality: 38 }).toBuffer(), left: (i % cols) * W, top: Math.floor(i / cols) * H })));
+            const rows = Math.ceil(files.length / cols);
+            const sheet = await sharp({ create: { width: cols * W, height: rows * H, channels: 3, background: "#fff" } }).composite(tiles).jpeg({ quality: 40 }).toBuffer();
+            files.forEach((f, i) => console.log("SHEET-ORDER " + (i + 1) + " " + f));
+            console.log("SHEET-BEGIN");
+            const b64 = sheet.toString("base64");
+            for (let i = 0; i < b64.length; i += 400) console.log("S " + b64.slice(i, i + 400));
+            console.log("SHEET-END");
+          })();
+          '
+      - name: Keep everything
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-demo
+          path: ${{ env.DEMO_OUT }}
+          retention-days: 14
