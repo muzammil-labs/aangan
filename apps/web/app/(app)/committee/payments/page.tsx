@@ -43,8 +43,14 @@ const ERRORS: Record<string, string> = {
 
 const METHOD = { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer", upi: "UPI" } as Record<string, string>;
 
-export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string; err?: string }> }) {
-  const { confirmed, of, err } = await searchParams;
+const PAGE = 20;
+const MOST = 1000;
+
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string; err?: string; n?: string }> }) {
+  const { confirmed, of, err, n } = await searchParams;
+  // "Recently confirmed" shows 20 to start; "Show more" adds 20 each time (one extra row is read to know whether more exist).
+  const asked = Number.parseInt(n ?? "", 10);
+  const shown = Number.isFinite(asked) ? Math.min(Math.max(asked, PAGE), MOST) : PAGE;
   const { supabase, user, society, can } = await requireCommittee();
   const confirmer = can("payments.confirm");
   const canRecord = confirmer || can("billing.manage");
@@ -63,7 +69,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       : Promise.resolve({ data: [] }),
     supabase.from("payments")
       .select("id, receipt_number, amount_paise, received_on, method, unit:units(number, block:blocks(name))")
-      .eq("society_id", society.id).order("confirmed_at", { ascending: false }).limit(20),
+      .eq("society_id", society.id).order("confirmed_at", { ascending: false }).limit(shown + 1),
     canRecord ? supabase.from("units").select("id, number, block:blocks(name)").eq("society_id", society.id) : Promise.resolve({ data: [] }),
     canDecideAdjustment
       ? supabase.from("money_adjustments")
@@ -78,7 +84,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const subs = (queue ?? []) as unknown as Sub[];
   const offlineQueue = (offline ?? []) as unknown as Offline[];
-  const payments = (recent ?? []) as unknown as Recent[];
+  const hasMore = (recent ?? []).length > shown;
+  const payments = ((recent ?? []) as unknown as Recent[]).slice(0, shown);
   const adjustmentQueue = (adjustments ?? []) as unknown as Adjustment[];
 
   return (
@@ -224,6 +231,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
               </li>
             ))}
           </ul>
+        )}
+        {hasMore && (
+          <Link href={`?n=${Math.min(shown + PAGE, MOST)}`} scroll={false} className="flex min-h-11 items-center border-t px-5 text-sm font-medium text-brand hover:underline">
+            Show more payments
+          </Link>
         )}
       </SectionCard>
     </div>

@@ -1,4 +1,4 @@
-import { toCsv, zipFiles, type ZipEntry } from "@aangan/core";
+import { toCsv, type ZipStreamEntry } from "@aangan/core";
 
 // The whole-society export (next-steps plan E3): everything the society holds in Aangan, as spreadsheets in one zip.
 // Pure from rows to files, so it is unit-tested; the route reads the rows with the person's own access.
@@ -48,15 +48,21 @@ type Row = Record<string, unknown>;
 const cell = (v: unknown): string | number | null =>
   v === null || v === undefined ? null : typeof v === "number" ? v : typeof v === "object" ? JSON.stringify(v) : String(v);
 
-/** One table as CSV. Every `*_paise` column is followed by the same amount in rupees, so a treasurer can read it. */
-export function tableCsv(rows: Row[]): string {
-  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+/** The columns of a table, in first-seen order. */
+const columnsOf = (rows: Row[]) => [...new Set(rows.flatMap((r) => Object.keys(r)))];
+
+/** The header line. Every `*_paise` column is followed by the same amount in rupees, so a treasurer can read it. */
+function csvHeader(columns: string[]): string[] {
   const header: string[] = [];
   for (const c of columns) {
     header.push(c);
     if (c.endsWith("_paise")) header.push(c.replace(/_paise$/, "_inr"));
   }
-  const body = rows.map((r) =>
+  return header;
+}
+
+function csvBody(columns: string[], rows: Row[]) {
+  return rows.map((r) =>
     columns.flatMap((c) => {
       const v = cell(r[c]);
       if (!c.endsWith("_paise")) return [v];
@@ -64,7 +70,12 @@ export function tableCsv(rows: Row[]): string {
       return [v, Number.isFinite(n) && r[c] !== null && r[c] !== undefined ? (n / 100).toFixed(2) : null];
     }),
   );
-  return toCsv([header, ...body]);
+}
+
+/** One table as CSV. Every `*_paise` column is followed by the same amount in rupees, so a treasurer can read it. */
+export function tableCsv(rows: Row[]): string {
+  const columns = columnsOf(rows);
+  return toCsv([csvHeader(columns), ...csvBody(columns, rows)]);
 }
 
 const readme = (society: string, day: string, counts: [string, number][]) =>
@@ -87,14 +98,39 @@ export function memberRow({ profile, ...rest }: Row): Row {
   return { ...rest, name: p?.full_name ?? null, email: p?.email ?? null };
 }
 
-/** The zip: a README and one CSV per table (an empty table still gets its file, so nothing looks missing). */
-export function buildSocietyExport(society: string, day: string, data: Record<string, Row[]>): Uint8Array {
-  const entries: ZipEntry[] = [];
-  const counts: [string, number][] = [];
-  for (const { table, file } of EXPORT_TABLES) {
-    const rows = table === "memberships" ? (data[table] ?? []).map(memberRow) : (data[table] ?? []);
-    counts.push([file, rows.length]);
-    entries.push({ name: `${file}.csv`, data: rows.length ? tableCsv(rows) : "﻿" });
+/**
+ * One table's CSV as it is read, a page of rows at a time. The columns come from the first non-empty page: the database
+ * returns every column on every row, so later pages have the same ones. An empty table still gets its file (just the
+ * byte-order mark), so nothing looks missing.
+ */
+async function* csvChunks(table: string, pages: AsyncIterable<Row[]>): AsyncGenerator<Uint8Array> {
+  const enc = new TextEncoder();
+  let columns: string[] | null = null;
+  for await (const page of pages) {
+    const rows = table === "memberships" ? page.map(memberRow) : page;
+    if (rows.length === 0) continue;
+    if (columns === null) {
+      columns = columnsOf(rows);
+      yield enc.encode(toCsv([csvHeader(columns), ...csvBody(columns, rows)]));
+    } else {
+      // toCsv starts with the byte-order mark, which belongs only at the top of the file.
+      yield enc.encode(toCsv(csvBody(columns, rows)).slice(1));
+    }
   }
-  return zipFiles([{ name: "README.txt", data: readme(society, day, counts) }, ...entries]);
+  if (columns === null) yield enc.encode("﻿");
+}
+
+/** What the export needs to know about one table: how many rows it has, and its rows a page at a time. */
+export type ExportSource = { file: string; table: string; count: number; pages: AsyncIterable<Row[]> };
+
+/**
+ * The zip, as entries to stream: a README first (the row counts are known from the first read of every table), then one
+ * CSV per table.
+ */
+export function societyExportEntries(society: string, day: string, sources: ExportSource[]): ZipStreamEntry[] {
+  const counts: [string, number][] = sources.map((s) => [s.file, s.count]);
+  return [
+    { name: "README.txt", chunks: [new TextEncoder().encode(readme(society, day, counts))] },
+    ...sources.map((s) => ({ name: `${s.file}.csv`, chunks: csvChunks(s.table, s.pages) })),
+  ];
 }

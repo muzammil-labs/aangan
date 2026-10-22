@@ -137,6 +137,61 @@ export async function signOffOpeningFund(): Promise<SetupState> {
   return { ok: true };
 }
 
+/** Proposes a correction to the signed-off opening fund; a different member approves it before it changes anything (0042). */
+export async function proposeOpeningFundChange(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+
+  let paise: number | null = null;
+  try {
+    paise = parseRupeesToPaise(String(formData.get("amount") ?? ""));
+  } catch {
+    paise = null;
+  }
+  if (paise === null || paise < 0) return { message: t("openingFund.errAmount") };
+  const asOf = String(formData.get("as_of") ?? "").trim();
+  if (!DATE.test(asOf)) return { message: t("openingFund.errDate") };
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length < 3 || reason.length > 200) return { message: t("openingFund.errReason") };
+
+  const { error } = await supabase.rpc("propose_opening_fund_change", { p_society: society.id, p_amount_paise: paise, p_as_of: asOf, p_reason: reason });
+  if (error) {
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("bad_amount")) return { message: t("openingFund.errAmount") };
+    if (error.message.includes("bad_date")) return { message: t("openingFund.errDate") };
+    if (error.message.includes("bad_reason")) return { message: t("openingFund.errReason") };
+    if (error.message.includes("no_change")) return { message: t("openingFund.errNoChange") };
+    if (error.message.includes("not_signed") || error.message.includes("nothing_to_correct")) return { message: t("openingFund.errNotSigned") };
+    return { message: t("openingFund.errChange") };
+  }
+  revalidatePath("/committee/opening-fund");
+  return { ok: true };
+}
+
+/** Approves or rejects the proposed correction. The database refuses the member who proposed it (0042). */
+export async function decideOpeningFundChange(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+  const decision = formData.get("decision");
+  if (decision !== "approve" && decision !== "reject") return { message: t("openingFund.errDecide") };
+
+  const { error } = await supabase.rpc("decide_opening_fund_change", { p_society: society.id, p_approve: decision === "approve" });
+  if (error) {
+    if (error.message.includes("same_person")) return { message: t("openingFund.errSamePropose") };
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("nothing_pending")) return { message: t("openingFund.errNothingPending") };
+    return { message: t("openingFund.errDecide") };
+  }
+  // An approved correction changes the fund the report and the Transparency page start from.
+  revalidatePath("/committee");
+  revalidatePath("/committee/opening-fund");
+  revalidatePath("/transparency");
+  revalidatePath("/reports", "layout");
+  return { ok: true };
+}
+
 const ROLES = ["secretary", "treasurer", "committee_member", "facility_manager", "auditor", "president"];
 
 export async function addRole(formData: FormData) {

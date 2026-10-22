@@ -113,6 +113,8 @@ discovery script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo soc
 - `docs/sales/pilot-agreement.md`: one page both sides sign: what each commits to, data ownership, export and exit.
 - `docs/sales/one-page-proposal.md`: for the president to table at a committee meeting.
 - `docs/sales/whatsapp-messages.md`: the president's join post, reminders, and the day-14 check-in.
+- `docs/sales/call-script-and-outreach.md` (22 Oct): first-contact messages for five channels, the sales-call script,
+  objections with truthful answers, follow-ups, and what to say and not say today (no customers yet, Telugu is a draft).
 - `docs/runbooks/treasurer-guide.md`: confirm a UPI payment, record cash, approve, correct a balance; one page.
 - `docs/runbooks/join-day.md`: the lobby help desk, the join card text, the block champion's brief.
 
@@ -264,8 +266,16 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 - **Hardened after review (22 Oct):** every table is read in primary-key order (a test checks the keys), the first page
   asks for the exact row count and a mismatch fails the export instead of handing over a file that only looks complete,
   and a society over 150,000 rows gets a clear "ask Aangan" message instead of a failed download. A negative amount
-  stays a number in the CSV. **Left:** a streamed export for very large societies, and the Netlify response-size limit
-  (about 6 MB) for a society with years of ledger rows: the pilot-sized society is far below both.
+  stays a number in the CSV.
+- **Streamed and compressed (22 Oct):** the zip was stored without compression and built whole in memory, so Netlify's
+  6 MB response limit would have stopped it at roughly 25,000 rows, long before the 150,000 cap. It is now deflated and
+  streamed (`zipStream` in `@aangan/core`, `lib/export-deflate.ts`, the route): the first page of every table is read
+  before anything is sent (exact counts, the size check, the audit entry, normal error codes), the rest as the download
+  proceeds, and a row-count mismatch or read error mid-way ends the download as a failure, never a complete-looking
+  file. Measured on 150,000 synthetic ledger rows with random ids: 13.8 MB zipped, 2.5 s, about 105 MB of memory;
+  checked with the real `unzip -t`. **Left:** run one real large export on Netlify. Netlify documents 20 MB for a
+  streamed response but its pages disagree about the time limit for one (10 s or 60 s), so the 150,000 cap stays until
+  that has been seen to work.
 
 ### E4. Privacy and DPDP basics — **drafted 22 Oct**: processors, rights and a grievance contact on `/privacy` (set `PRIVACY_EMAIL`), `docs/legal/dpa-draft.md`, `docs/runbooks/incident.md`. The page now says the database is in India (Mumbai) and some processors work outside India. **Left: lawyer review (owner), including whether that is enough under DPDP.**
 - `/privacy`: list every processor (Supabase, Netlify, Resend, Google Gemini, Sentry when on, Google sign-in) and what

@@ -7,11 +7,15 @@ import { requireCommittee } from "@/lib/committee";
 import { todayIst } from "@/lib/dues";
 import { getT } from "@/lib/i18n-server";
 import { dateLabel } from "@/lib/money";
-import { RecordFundForm, SignOffFundForm } from "./fund-forms";
+import { DecideChangeForm, ProposeChangeForm, RecordFundForm, SignOffFundForm } from "./fund-forms";
 
 export const metadata: Metadata = { title: "Money in the bank" };
 
-type Fund = { amount_paise: number; as_of: string; recorded_by: string; signed_off_at: string | null; recorder: { full_name: string } | null };
+type Fund = {
+  amount_paise: number; as_of: string; recorded_by: string; signed_off_at: string | null; recorder: { full_name: string } | null;
+  // A proposed correction to the signed figure (0042); the signed figure stays in force until a different member approves it.
+  pending_amount_paise: number | null; pending_as_of: string | null; pending_reason: string | null; pending_by: string | null; proposer: { full_name: string } | null;
+};
 
 /** 500000 → "5000" and 50050 → "500.50", for the form's amount box. */
 const rupeesText = (paise: number) => `${Math.floor(paise / 100)}${paise % 100 ? `.${String(paise % 100).padStart(2, "0")}` : ""}`;
@@ -27,7 +31,7 @@ export default async function OpeningFundPage() {
   const { data } = billing
     ? await supabase
         .from("opening_funds")
-        .select("amount_paise, as_of, recorded_by, signed_off_at, recorder:profiles!opening_funds_recorded_by_fkey(full_name)")
+        .select("amount_paise, as_of, recorded_by, signed_off_at, pending_amount_paise, pending_as_of, pending_reason, pending_by, recorder:profiles!opening_funds_recorded_by_fkey(full_name), proposer:profiles!opening_funds_pending_by_fkey(full_name)")
         .eq("society_id", society.id)
         .maybeSingle<Fund>()
     : { data: null };
@@ -48,6 +52,40 @@ export default async function OpeningFundPage() {
               {t("openingFund.signed", { amount: formatRupees(Number(data.amount_paise)), date: dateLabel(data.as_of) })}
             </Alert>
             <p className="text-sm text-muted-foreground">{t("openingFund.locked")}</p>
+
+            {data.pending_by && data.pending_amount_paise !== null && data.pending_as_of && (
+              <div className="space-y-3 rounded-lg border bg-brand-soft/40 p-4">
+                <p className="text-sm">
+                  {t("openingFund.changePending", {
+                    name: data.proposer?.full_name ?? "—",
+                    amount: formatRupees(Number(data.pending_amount_paise)),
+                    date: dateLabel(data.pending_as_of),
+                    reason: data.pending_reason ?? "",
+                  })}
+                </p>
+                {data.pending_by === user.id ? (
+                  <p className="text-sm text-muted-foreground">{t("openingFund.changePendingYours")}</p>
+                ) : (
+                  <DecideChangeForm approve={t("openingFund.changeApprove")} reject={t("openingFund.changeReject")} working={t("openingFund.changeDeciding")} />
+                )}
+              </div>
+            )}
+
+            <h3 className="pt-2 text-sm font-semibold">{t("openingFund.changeTitle")}</h3>
+            <ProposeChangeForm
+              initial={{ rupees: rupeesText(Number(data.amount_paise)), asOf: data.as_of }}
+              today={todayIst()}
+              labels={{
+                amount: t("openingFund.amount"),
+                amountHint: t("openingFund.amountHint"),
+                asOf: t("openingFund.asOf"),
+                reason: t("openingFund.changeReason"),
+                reasonHint: t("openingFund.changeReasonHint"),
+                save: t("openingFund.changeSave"),
+                saving: t("openingFund.changeSaving"),
+                saved: t("openingFund.changeSaved"),
+              }}
+            />
           </div>
         ) : (
           <>

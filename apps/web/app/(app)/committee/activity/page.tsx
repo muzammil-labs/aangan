@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { History } from "lucide-react";
 import { describeAudit } from "@aangan/core";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
@@ -17,8 +18,14 @@ const SHOWN = ["memberships", "membership_roles", "societies", "billing_rules", 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
 
-export default async function ActivityPage() {
+const PAGE = 100;
+const MOST = 2000;
+
+export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
   const { supabase, society, can } = await requireCommittee();
+  // 100 entries to start; "Show more" adds 100 each time (one extra row is read to know whether more exist).
+  const asked = Number.parseInt((await searchParams).n ?? "", 10);
+  const shown = Number.isFinite(asked) ? Math.min(Math.max(asked, PAGE), MOST) : PAGE;
   if (!can("audit.view")) {
     return <EmptyState icon={History} title="Not available for your role" body="The activity log is visible to the president, secretary, treasurer, committee members and auditors." />;
   }
@@ -29,8 +36,9 @@ export default async function ActivityPage() {
     .eq("society_id", society.id)
     .in("entity", SHOWN)
     .order("at", { ascending: false })
-    .limit(100);
-  const rows = (data ?? []) as Row[];
+    .limit(shown + 1);
+  const hasMore = (data ?? []).length > shown;
+  const rows = ((data ?? []) as Row[]).slice(0, shown);
 
   const actorIds = [...new Set(rows.flatMap((r) => (r.actor_id ? [r.actor_id] : [])))];
   const { data: people } = actorIds.length ? await supabase.from("profiles").select("id, full_name").in("id", actorIds) : { data: [] };
@@ -68,6 +76,11 @@ export default async function ActivityPage() {
             </ul>
           </SectionCard>
         ))
+      )}
+      {hasMore && (
+        <Link href={`?n=${Math.min(shown + PAGE, MOST)}`} scroll={false} className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">
+          Show older activity
+        </Link>
       )}
     </div>
   );

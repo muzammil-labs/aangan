@@ -114,6 +114,80 @@ describe("recording and signing off", () => {
   });
 });
 
+// 0042: a signed-off opening fund is corrected by a proposal that a different member approves.
+describe("correcting a signed-off opening fund (0042)", () => {
+  const propose = (user: string, amount: number, asOf: string, reason = "The statement showed a different balance") =>
+    q(user, "select public.propose_opening_fund_change($1, $2, $3::date, $4)", [ids.societyA, amount, asOf, reason]);
+  const decide = (user: string, approve: boolean | null) => q(user, "select public.decide_opening_fund_change($1, $2)", [ids.societyA, approve]);
+  const fund = async () => (await q<{ amount_paise: number; as_of: string; recorded_by: string; signed_off_by: string; pending_by: string | null; pending_amount_paise: number | null }>(
+    ids.treasA, "select amount_paise, to_char(as_of, 'YYYY-MM-DD') as as_of, recorded_by, signed_off_by, pending_by, pending_amount_paise from public.opening_funds"))[0]!;
+
+  beforeEach(async () => {
+    await record(ids.treasA, 50000000, lastMonth);
+    await signOff(ids.presA);
+  });
+
+  it("only works on a signed-off fund, for people who manage billing, with a reason and a real change", async () => {
+    await expect(propose(ids.resA, 40000000, lastMonth)).rejects.toThrow(/not_allowed/);
+    await expect(propose(ids.presB, 40000000, lastMonth)).rejects.toThrow(/not_allowed/);
+    await expect(propose(ids.treasA, 40000000, lastMonth, "ab")).rejects.toThrow(/bad_reason/);
+    await expect(propose(ids.treasA, -5, lastMonth)).rejects.toThrow(/bad_amount/);
+    await expect(propose(ids.treasA, 40000000, "2099-01-01")).rejects.toThrow(/bad_date/);
+    await expect(propose(ids.treasA, 50000000, lastMonth)).rejects.toThrow(/no_change/);
+  });
+
+  it("refuses when there is nothing signed to correct", async () => {
+    const fresh = await createTestDb();
+    await seed(fresh);
+    await expect(as(fresh, ids.treasA, () => fresh.query("select public.propose_opening_fund_change($1, 1, current_date, 'some reason')", [ids.societyA]))).rejects.toThrow(/nothing_to_correct/);
+    await as(fresh, ids.treasA, () => fresh.query("select public.record_opening_fund($1, 100, current_date)", [ids.societyA]));
+    await expect(as(fresh, ids.treasA, () => fresh.query("select public.propose_opening_fund_change($1, 1, current_date, 'some reason')", [ids.societyA]))).rejects.toThrow(/not_signed/);
+  });
+
+  it("leaves the signed figure in force until a different member approves", async () => {
+    await pay(270000, thisMonth, "111122223333");
+    await propose(ids.treasA, 40000000, lastMonth);
+    expect(await fund()).toMatchObject({ amount_paise: 50000000, pending_by: ids.treasA, pending_amount_paise: 40000000 });
+    expect((await report(ids.resA)).fund_end_paise).toBe(50000000 + 270000);
+    await expect(decide(ids.treasA, true)).rejects.toThrow(/same_person/);
+    await expect(decide(ids.resA, true)).rejects.toThrow(/not_allowed/);
+    await expect(decide(ids.presA, null)).rejects.toThrow(/not_allowed/);
+
+    await decide(ids.presA, true);
+    expect(await fund()).toMatchObject({ amount_paise: 40000000, recorded_by: ids.treasA, signed_off_by: ids.presA, pending_by: null, pending_amount_paise: null });
+    const r = await report(ids.resA);
+    expect(r.fund_basis).toBe("bank");
+    expect(r.fund_end_paise).toBe(40000000 + 270000);
+    expect((await summary(ids.resA)).balance_paise).toBe(40000000 + 270000);
+  });
+
+  it("can also change the date, and a rejection leaves everything as it was", async () => {
+    await propose(ids.presA, 50000000, thisMonth);
+    await decide(ids.treasA, false);
+    expect(await fund()).toMatchObject({ amount_paise: 50000000, as_of: lastMonth, pending_by: null });
+    await expect(decide(ids.treasA, true)).rejects.toThrow(/nothing_pending/);
+    await propose(ids.presA, 50000000, thisMonth);
+    await decide(ids.treasA, true);
+    expect(await fund()).toMatchObject({ as_of: thisMonth, signed_off_by: ids.treasA });
+  });
+
+  it("a newer proposal replaces an older one, and the old values stay in the audit log", async () => {
+    await propose(ids.treasA, 40000000, lastMonth);
+    await propose(ids.presA, 30000000, lastMonth);
+    expect(await fund()).toMatchObject({ pending_by: ids.presA, pending_amount_paise: 30000000 });
+    await decide(ids.treasA, true);
+    const history = await db.query<{ before: { amount_paise?: number } | null; after: { amount_paise?: number } | null }>(
+      "select before, after from public.audit_log where society_id = $1 and entity = 'opening_funds' and action = 'update' order by at, id", [ids.societyA]);
+    expect(history.rows.some((h) => Number(h.before?.amount_paise) === 50000000 && Number(h.after?.amount_paise) === 30000000)).toBe(true);
+  });
+
+  it("a resident can't read a proposal, and nobody writes the pending columns directly", async () => {
+    await propose(ids.treasA, 40000000, lastMonth);
+    expect(await as(db, ids.resA, () => count(db, "select 1 from public.opening_funds"))).toBe(0);
+    await expect(q(ids.treasA, "update public.opening_funds set pending_by = null")).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe("the monthly report and the transparency page", () => {
   it("call the number 'since joining' until an opening fund is signed off", async () => {
     await pay(270000, thisMonth, "111122223333");
