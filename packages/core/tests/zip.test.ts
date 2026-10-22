@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,20 +32,23 @@ describe("zipFiles", () => {
     const z = zipFiles(files, new Date("2026-10-22T10:00:00Z"));
     const v = new DataView(z.buffer);
     expect(v.getUint32(0, true)).toBe(0x04034b50);
+    expect(v.getUint16(6, true) & 0x0800).toBe(0x0800); // names flagged as UTF-8
     const end = z.length - 22;
     expect(v.getUint32(end, true)).toBe(0x06054b50);
     expect(v.getUint16(end + 10, true)).toBe(3);
+    expect(Buffer.from(z).includes(Buffer.from("తెలుగు.csv", "utf8"))).toBe(true);
   });
 
-  it("is read back intact by the unzip tool (names in UTF-8, contents byte for byte)", () => {
+  it("is read back intact by the unzip tool (contents byte for byte)", () => {
     if (!has("unzip")) return;
     const dir = mkdtempSync(join(tmpdir(), "zip-test-"));
     const path = join(dir, "export.zip");
     writeFileSync(path, zipFiles(files));
     expect(execFileSync("unzip", ["-tq", path]).toString()).toContain("No errors");
+    // How unzip spells non-ASCII names on disk depends on its build and the locale, so match files by content.
     execFileSync("unzip", ["-q", path, "-d", join(dir, "out")]);
-    expect(readFileSync(join(dir, "out", "flats.csv"), "utf8")).toBe(files[0]!.data);
-    expect(readFileSync(join(dir, "out", "తెలుగు.csv"), "utf8")).toBe(files[1]!.data);
+    const out = readdirSync(join(dir, "out")).map((n) => readFileSync(join(dir, "out", n), "utf8"));
+    expect(out.sort()).toEqual(files.map((f) => f.data).sort());
   });
 
   it("refuses unsafe or repeated names", () => {
