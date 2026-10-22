@@ -52,6 +52,11 @@ export default function PrivacyPage() {
           mark, and a reference code) may be sent to our error-monitoring service so we can fix it. It never contains your
           name, email, phone number, flat, payments or what you typed.
         </li>
+        <li>
+          Your society&apos;s committee (those who manage the society or its billing) can download everything the society
+          holds in Aangan, including flats, members and their contact details, dues and payments, as spreadsheets. Each
+          download is recorded.
+        </li>
         <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
       </ul>
