@@ -12,7 +12,7 @@ const clock = (t: string) => {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-type Summary = { months: { collected_paise: number; spent_paise: number }[]; balance_paise: number };
+type Summary = { months: { collected_paise: number; spent_paise: number }[]; balance_paise: number; fund_basis?: "bank" | "since_joining" };
 
 export async function societyFacts(supabase: SupabaseClient, userId: string, society: { id: string; name: string }): Promise<string> {
   const [soc, rules, statements, cats, myTickets, notices, polls, amenities, docs, money] = await Promise.all([
@@ -74,7 +74,7 @@ export async function societyFacts(supabase: SupabaseClient, userId: string, soc
   const month = s?.months?.at(-1);
   if (s && month) {
     lines.push(
-      `Money this month: collected ${formatRupees(Number(month.collected_paise))}, spent ${formatRupees(Number(month.spent_paise))}. Society fund: ${formatRupees(Number(s.balance_paise))}. Details and every approved bill are on the Transparency page.`,
+      `Money this month: collected ${formatRupees(Number(month.collected_paise))}, spent ${formatRupees(Number(month.spent_paise))}. ${s.fund_basis === "bank" ? "Society fund (bank balance)" : "Collected minus spent since joining Aangan (not the bank balance)"}: ${formatRupees(Number(s.balance_paise))}. Details and every approved bill are on the Transparency page.`,
     );
   }
   lines.push("Residents can download their data or delete their account under Your account (the menu under their initials).");

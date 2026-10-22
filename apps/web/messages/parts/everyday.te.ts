@@ -46,6 +46,7 @@ export const everydayTe = {
     collectedMonth: "ఈ నెల వసూలైనది",
     spentMonth: "ఈ నెల ఖర్చు",
     fundDetail: "మొత్తం వసూళ్లు నుండి ఆమోదించిన ఖర్చులు తీసివేయగా",
+    fundDetailBank: "మొదట్లో బ్యాంకు నిల్వ, వసూళ్లు కలిపి, ఆమోదించిన ఖర్చులు తీసివేయగా",
     onTime: "సమయానికి సరిచేసిన ఫిర్యాదులు",
     onTimeDetail: "90 రోజుల్లో {raised}లో {fixed} సరిచేశారు",
     chartTitle: "వసూలు, ఖర్చు: గత 6 నెలలు",

@@ -30,11 +30,14 @@ export default async function CommitteePage() {
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const fmt = dateFormats(locale);
 
-  const [today, { data: soc }, { data: balances }] = await Promise.all([
+  const [today, { data: soc }, { data: balances }, { data: fund }] = await Promise.all([
     getCommitteeToday(supabase, society.id),
     supabase.from("societies").select("invite_code").eq("id", society.id).single(),
     can("billing.manage")
       ? supabase.from("opening_balances").select("amount_paise, signed_off_at, imported_by").eq("society_id", society.id)
+      : Promise.resolve({ data: null }),
+    can("billing.manage")
+      ? supabase.from("opening_funds").select("signed_off_at").eq("society_id", society.id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
@@ -60,6 +63,10 @@ export default async function CommitteePage() {
     { key: "flats", title: "Add your flats", body: "Upload the flat list (blocks, numbers, areas) from a spreadsheet.", href: "/committee/flats", done: s.units > 0 },
     { key: "balances", title: t("setup.stepBalancesTitle"), body: t("setup.stepBalancesBody"), href: "/committee/flats#balances", done: s.units > 0 && unsigned.length === 0 },
     { key: "baseline", title: t("setup.stepBaselineTitle"), body: t("setup.stepBaselineBody"), href: "/committee/baseline", done: can("billing.manage") ? s.baselines > 0 : true },
+    // Optional (0040): without it the report's fund tile reads "Collected minus spent" and no bank balance is shown.
+    ...(can("billing.manage")
+      ? [{ key: "fund", title: t("openingFund.stepTitle"), body: t("openingFund.stepBody"), href: "/committee/opening-fund", done: !!fund?.signed_off_at, optional: true }]
+      : []),
     { key: "upi", title: "Set the society's UPI ID", body: "Where residents pay. Use the society account, never a personal one.", href: "/committee/billing", done: s.upi_set },
     { key: "rule", title: "Add the monthly maintenance charge", body: "Per sq ft or the same for every flat.", href: "/committee/billing", done: s.rules > 0 },
     { key: "invoices", title: "Send the first invoices", body: "One tap creates this month's invoices for every flat.", href: "/committee/billing", done: s.invoices > 0 },

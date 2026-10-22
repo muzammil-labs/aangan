@@ -21,6 +21,8 @@ type Summary = {
   months: { month: string; collected_paise: number; spent_paise: number }[];
   categories: { category: string; spent_paise: number }[];
   balance_paise: number;
+  // 'bank' once the committee has recorded and a second member signed off the bank balance (0040); absent before 0040.
+  fund_basis?: "bank" | "since_joining";
   complaints: { raised: number; fixed: number; on_time: number; avg_rating: number | null };
 };
 type Contract = { id: string; name: string; category: string; amc_end: string | null; contract_paise: number | null };
@@ -74,7 +76,13 @@ export default async function TransparencyPage() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
         <StatCard icon={IndianRupee} label={t("transparency.collectedMonth")} value={formatRupees(Number(now?.collected_paise ?? 0))} />
         <StatCard icon={Wallet} label={t("transparency.spentMonth")} value={formatRupees(Number(now?.spent_paise ?? 0))} tone="marigold" />
-        <StatCard icon={PiggyBank} label={t("report.fund")} value={formatRupees(Number(s.balance_paise))} detail={t("transparency.fundDetail")} tone="neutral" />
+        <StatCard
+          icon={PiggyBank}
+          label={s.fund_basis === "bank" ? t("report.fund") : t("report.fundSince")}
+          value={formatRupees(Number(s.balance_paise))}
+          detail={s.fund_basis === "bank" ? t("transparency.fundDetailBank") : t("transparency.fundDetail")}
+          tone="neutral"
+        />
         <StatCard
           icon={ShieldCheck}
           label={t("transparency.onTime")}

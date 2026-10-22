@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { parseFlatImport } from "@aangan/core";
+import { parseFlatImport, parseRupeesToPaise } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
 import { getT } from "@/lib/i18n-server";
 
@@ -84,6 +84,56 @@ export async function recordBaseline(_prev: SetupState, formData: FormData): Pro
   }
   revalidatePath("/committee");
   revalidatePath("/committee/baseline");
+  return { ok: true };
+}
+
+/** Records the money in the society's bank at the start of a day (0040). It counts only after a second member signs it off. */
+export async function recordOpeningFund(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+
+  let paise: number | null = null;
+  try {
+    paise = parseRupeesToPaise(String(formData.get("amount") ?? ""));
+  } catch {
+    paise = null;
+  }
+  if (paise === null || paise < 0) return { message: t("openingFund.errAmount") };
+  const asOf = String(formData.get("as_of") ?? "").trim();
+  if (!DATE.test(asOf)) return { message: t("openingFund.errDate") };
+
+  const { error } = await supabase.rpc("record_opening_fund", { p_society: society.id, p_amount_paise: paise, p_as_of: asOf });
+  if (error) {
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("bad_amount")) return { message: t("openingFund.errAmount") };
+    if (error.message.includes("bad_date")) return { message: t("openingFund.errDate") };
+    if (error.message.includes("locked")) return { message: t("openingFund.errLocked") };
+    return { message: t("openingFund.errSave") };
+  }
+  revalidatePath("/committee");
+  revalidatePath("/committee/opening-fund");
+  return { ok: true };
+}
+
+/** A second member confirms the opening fund against the bank statement; after this it can't change (0040). */
+export async function signOffOpeningFund(): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+  const { error } = await supabase.rpc("sign_off_opening_fund", { p_society: society.id });
+  if (error) {
+    if (error.message.includes("same_person")) return { message: t("openingFund.errSamePerson") };
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("nothing_to_sign")) return { message: t("openingFund.errNothing") };
+    if (error.message.includes("locked")) return { message: t("openingFund.errLocked") };
+    return { message: t("openingFund.errSign") };
+  }
+  // The report and the Transparency page now start from it.
+  revalidatePath("/committee");
+  revalidatePath("/committee/opening-fund");
+  revalidatePath("/transparency");
+  revalidatePath("/reports", "layout");
   return { ok: true };
 }
 

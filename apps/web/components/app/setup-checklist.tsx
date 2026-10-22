@@ -2,12 +2,12 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Progress } from "@/components/app/dashboard";
 
-export type SetupStep = { key: string; title: string; body: string; href: string; done: boolean };
+export type SetupStep = { key: string; title: string; body: string; href: string; done: boolean; optional?: boolean };
 
-/** First-week guide for a new society's committee. Disappears once every step is done. */
+/** First-week guide for a new society's committee. Disappears once every required step is done (optional steps don't hold it open). */
 export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
   const done = steps.filter((s) => s.done).length;
-  if (done === steps.length) return null;
+  if (steps.every((s) => s.done || s.optional)) return null;
   const next = steps.find((s) => !s.done);
 
   return (

@@ -37,6 +37,7 @@ export const EXPORT_TABLES = [
   { table: "documents", file: "documents-list" },
   { table: "emergency_contacts", file: "emergency-contacts" },
   { table: "society_baselines", file: "baseline" },
+  { table: "opening_funds", file: "opening-fund" },
 ] as const;
 
 /** The columns to order a table's pages by. */

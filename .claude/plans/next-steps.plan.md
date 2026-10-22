@@ -313,7 +313,10 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   errors, has `--resume`, and never removes a platform admin's login.
 - **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0036 to 0039 to production.
 
-### E9. Opening fund for the monthly report — *before the first month-end of the first pilot*. Size S–M. Needs a migration and an owner decision.
+### E9. Opening fund for the monthly report — **built 22 Oct** (migration 0040; Committee → "Record the money in your bank account"). Was: *before the first month-end of the first pilot*. Size S–M. Needed a migration and an owner decision.
+- **Built:** `opening_funds` (one row per society), `record_opening_fund` and `sign_off_opening_fund` (a second member signs off; locked afterwards), `monthly_report` and `transparency_summary` return `fund_basis` (`bank` or `since_joining`). Without a signed-off fund the tiles read "Collected minus spent / Since joining Aangan" and show no bank balance, so it is opt-in: nothing about the bank balance is shown unless the committee records it. A committee-only hint on the report links to the screen; the demo society records ₹25,00,000. English and draft Telugu wording; PGlite tests in `packages/db/tests/opening-fund.test.ts`; spec in `docs/specs/database.md`.
+- **Decided by default (owner can change):** the fund is shown only after a second member signs off, never otherwise, which covers the "some committees won't want their bank balance on a forwarded report" concern.
+- **Left:** apply 0040 to staging, then production, before the code that reads `fund_basis` deploys (the code also works without it); a correction after sign-off has no screen (ask Aangan). The original problem statement follows.
 - **Found 22 Oct** by rendering the report picture from the demo society: the tile "Society fund" showed ₹8,750 with
   "-₹1,24,000 at the start of the month". The fund is all payments minus all approved expenses **since Aangan began**
   (`monthly_report`, `docs/specs/database.md`); there is no concept of the money a society already had in its bank when

@@ -25,7 +25,7 @@ export default async function ReportPage({ params }: { params: Promise<{ month: 
   const monthStart = parseReportMonth(month);
   if (!monthStart || isFutureMonth(monthStart, todayIst())) notFound();
 
-  const { supabase, society } = await requireSociety();
+  const { supabase, society, can } = await requireSociety();
   if (!society) notFound();
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const report = await getMonthlyReport(supabase, society.id, monthStart);
@@ -44,6 +44,12 @@ export default async function ReportPage({ params }: { params: Promise<{ month: 
           <PrintButton label={t("report.print")} />
           <SharePicture month={month} society={view.society} monthLabel={fmt.month(monthStart)} />
         </div>
+        {report.fund_basis !== "bank" && can("billing.manage") && (
+          <p className="max-w-prose rounded-lg border bg-card p-3 text-sm text-muted-foreground">
+            {t("openingFund.reportHint")}{" "}
+            <Link href="/committee/opening-fund" className="font-medium text-brand underline underline-offset-2">{t("openingFund.reportHintLink")}</Link>
+          </p>
+        )}
       </div>
 
       <article className="space-y-8 rounded-2xl border bg-white p-6 text-stone-900 sm:p-10 print:border-0 print:p-0" aria-labelledby="report-title">

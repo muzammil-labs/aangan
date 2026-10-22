@@ -46,6 +46,7 @@ export const everydayEn = {
     collectedMonth: "Collected this month",
     spentMonth: "Spent this month",
     fundDetail: "All collections minus approved spending",
+    fundDetailBank: "Bank balance at the start, plus collections, minus approved spending",
     onTime: "Complaints fixed on time",
     onTimeDetail: "{fixed} of {raised} fixed in 90 days",
     chartTitle: "Collected and spent, last 6 months",
