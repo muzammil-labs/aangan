@@ -102,4 +102,14 @@ describe("demo society seed", () => {
     );
     expect(r).toEqual({ approved: 8, pending: 1, self_approved: 0 });
   });
+
+  it("has an open poll and a bookable clubhouse", async () => {
+    const r = await one<{ polls: number; amenities: number }>(
+      db,
+      `select (select count(*)::int from public.polls where society_id = $1 and closed_at is null and closes_at > now()) as polls,
+              (select count(*)::int from public.amenities where society_id = $1 and active) as amenities`,
+      [soc],
+    );
+    expect(r).toEqual({ polls: 1, amenities: 1 });
+  });
 });

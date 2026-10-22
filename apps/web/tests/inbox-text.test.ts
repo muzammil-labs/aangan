@@ -105,3 +105,18 @@ describe("email digest language", () => {
     expect(en!.subject).toContain("maintenance due");
   });
 });
+
+describe("balance corrections (0037)", () => {
+  it("words a correction in Telugu with the amount, and keeps the committee's reason as written", () => {
+    const item = {
+      title: "₹250.50 taken off your dues",
+      body: "Reason: Opening balance was entered wrong",
+      msg: { key: "inboxMsg.dues.adjustedDown", vars: { amount_paise: 25_050, reason: "Opening balance was entered wrong" } },
+    };
+    const te = inboxText(item, createT("te"), "te");
+    expect(te.title).toContain("తగ్గించబడింది");
+    expect(te.title).toContain("250.50");
+    expect(te.body).toBe("కారణం: Opening balance was entered wrong");
+    expect(inboxText(item, createT("en"), "en").body).toBe("Reason: Opening balance was entered wrong");
+  });
+});

@@ -210,6 +210,13 @@ begin
   insert into public.notices (society_id, title, body, created_by)
   values (v_soc, 'Diwali get-together in the clubhouse', 'Join us on Saturday at 7 pm for sweets and lights. Families welcome.', p_president);
 
+  -- An open poll and a bookable clubhouse, so the polls and amenities screens (and their journeys) have something real.
+  insert into public.polls (society_id, question, details, options, closes_at, created_by)
+  values (v_soc, 'Repaint the Block B corridors this year?', 'The quote is ₹1,80,000 from the repair fund. Vote once per flat.',
+          array['Yes, this year', 'Next year', 'Not needed'], now() + interval '7 days', p_president);
+  insert into public.amenities (society_id, name, description, open_time, close_time, slot_minutes, advance_days, created_by)
+  values (v_soc, 'Clubhouse', 'Ground floor, Block A. For parties and meetings; please leave it clean.', '08:00', '22:00', 120, 14, p_president);
+
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '', true);
   return v_soc;

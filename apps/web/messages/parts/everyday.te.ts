@@ -141,6 +141,10 @@ export const everydayTe = {
     dues: {
       dueSoonTitle: "{amount} మెయింటెనెన్స్ {date}న చెల్లించాలి",
       overdueTitle: "{amount} మెయింటెనెన్స్ {date} నుండి బకాయి ఉంది",
+      adjustedUpTitle: "మీ బకాయిలకు {amount} జోడించబడింది",
+      adjustedUpBody: "కారణం: {reason}",
+      adjustedDownTitle: "మీ బకాయిల నుండి {amount} తగ్గించబడింది",
+      adjustedDownBody: "కారణం: {reason}",
       body: "ఆంగన్‌లోని బకాయిల విభాగం నుండి UPI ద్వారా చెల్లించండి. ఇప్పటికే చెల్లించి ఉంటే, ట్రెజరర్ నిర్ధారించడానికి UTR జోడించండి.",
     },
   },

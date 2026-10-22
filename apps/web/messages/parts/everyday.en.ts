@@ -142,6 +142,10 @@ export const everydayEn = {
     dues: {
       dueSoonTitle: "{amount} maintenance due on {date}",
       overdueTitle: "{amount} maintenance overdue since {date}",
+      adjustedUpTitle: "{amount} added to your dues",
+      adjustedUpBody: "Reason: {reason}",
+      adjustedDownTitle: "{amount} taken off your dues",
+      adjustedDownBody: "Reason: {reason}",
       body: "Pay by UPI from Dues in Aangan. If you have already paid, add the UTR so the treasurer can confirm it.",
     },
   },

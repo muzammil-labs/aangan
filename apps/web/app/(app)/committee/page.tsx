@@ -233,6 +233,20 @@ export default async function CommitteePage() {
           </div>
         </SectionCard>
       </div>
+
+      {(can("society.manage") || can("billing.manage")) && (
+        <SectionCard title="Your society's data">
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-xl text-sm text-muted-foreground">
+              Download everything your society holds in Aangan (flats, members, dues, payments, receipts, the ledger,
+              complaints, expenses and more) as spreadsheets in one file. It belongs to your society; take it any time.
+            </p>
+            <a href="/committee/export" className={cn(buttonVariants({ variant: "outline" }), "shrink-0 gap-2 bg-card")}>
+              <FileText className="size-4" aria-hidden="true" /> Download everything
+            </a>
+          </div>
+        </SectionCard>
+      )}
     </div>
   );
 }

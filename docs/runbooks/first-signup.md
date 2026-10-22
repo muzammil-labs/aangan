@@ -37,6 +37,9 @@ Do these in order (the full list, with "done when" checks, is the owner track in
 
 ## Launch to residents (with the committee)
 
+See [join-day.md](join-day.md) for the help desk, the join card and block champions; give the treasurer [treasurer-guide.md](treasurer-guide.md). Messages to post: [`docs/sales/whatsapp-messages.md`](../sales/whatsapp-messages.md).
+
+
 - [ ] Print the lobby QR poster (Committee → Poster) for every block's lift lobby.
 - [ ] Post in the society WhatsApp group: what Aangan is, the QR or invite link, "your flat is already listed, choose it and the committee approves you".
 - [ ] The committee approves join requests daily for the first week.

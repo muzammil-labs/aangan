@@ -107,7 +107,7 @@ Part of the [Aangan plan](../product-plan.md). Login and permissions are in [aut
 **Data protection**
 - [ ] Data is encrypted in transit (TLS) and at rest (by the provider).
 - [ ] Phone and KYC numbers are additionally encrypted at column level (Supabase Vault/pgsodium) and shown masked.
-- [ ] Society-level and individual data export and deletion are built and tested. (Individual export and deletion: done, migration 0013 and /account. Society-level export: not yet.)
+- [ ] Society-level and individual data export and deletion are built and tested. (Individual export and deletion: done, migration 0013 and /account. Society-level export: done, Committee → "Download everything", audit-logged by migration 0036, members file with names and emails. Society-level deletion: by the founder only, `docs/runbooks/society-deletion.md`, through `platform_erase_society` (migration 0038, service role, exact name required, dry run first) and `npm run db:erase-society`.)
 - [ ] Scheduled jobs enforce the retention periods in section 1.
 
 **Staff job links (migration 0019, `/j/<token>`)**

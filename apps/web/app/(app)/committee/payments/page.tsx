@@ -8,7 +8,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
 import { dateLabel } from "@/lib/money";
-import { confirmPayment, decideOfflinePayment, rejectPayment } from "./actions";
+import { confirmPayment, decideAdjustment, decideOfflinePayment, rejectPayment } from "./actions";
+import { AdjustmentForm } from "./adjustment-form";
 import { OfflineForm } from "./offline-form";
 import { StatementForm } from "./statement-form";
 
@@ -25,6 +26,10 @@ type Offline = {
   id: string; method: string; amount_paise: number; received_on: string; reference: string | null; note: string | null; recorded_by: string;
   unit: Unit; recorder: { full_name: string } | null;
 };
+type Adjustment = {
+  id: string; direction: "charge" | "credit"; amount_paise: number; reason: string; recorded_by: string; recorded_at: string;
+  unit: Unit; recorder: { full_name: string } | null;
+};
 type Recent = { id: string; receipt_number: string; amount_paise: number; received_on: string; method: string; unit: Unit };
 
 const METHOD = { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer", upi: "UPI" } as Record<string, string>;
@@ -35,8 +40,10 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const confirmer = can("payments.confirm");
   const canRecord = confirmer || can("billing.manage");
   const canDecideOffline = confirmer || can("payments.approve") || can("billing.manage");
+  const canAdjust = can("billing.manage");
+  const canDecideAdjustment = canAdjust || can("payments.approve");
 
-  const [{ data: queue }, { data: offline }, { data: recent }, { data: unitRows }] = await Promise.all([
+  const [{ data: queue }, { data: offline }, { data: recent }, { data: unitRows }, { data: adjustments }] = await Promise.all([
     supabase.from("utr_submissions")
       .select("id, utr, amount_paise, paid_on, created_at, unit:units(number, block:blocks(name)), invoice:invoices(number), person:profiles!utr_submissions_submitted_by_fkey(full_name)")
       .eq("society_id", society.id).eq("status", "submitted").order("created_at"),
@@ -49,6 +56,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       .select("id, receipt_number, amount_paise, received_on, method, unit:units(number, block:blocks(name))")
       .eq("society_id", society.id).order("confirmed_at", { ascending: false }).limit(20),
     canRecord ? supabase.from("units").select("id, number, block:blocks(name)").eq("society_id", society.id) : Promise.resolve({ data: [] }),
+    canDecideAdjustment
+      ? supabase.from("money_adjustments")
+          .select("id, direction, amount_paise, reason, recorded_by, recorded_at, unit:units(number, block:blocks(name)), recorder:profiles!money_adjustments_recorded_by_fkey(full_name)")
+          .eq("society_id", society.id).eq("status", "pending").order("recorded_at")
+      : Promise.resolve({ data: [] }),
   ]);
 
   const units = ((unitRows ?? []) as unknown as { id: string; number: string; block: { name: string } | null }[])
@@ -58,6 +70,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const subs = (queue ?? []) as unknown as Sub[];
   const offlineQueue = (offline ?? []) as unknown as Offline[];
   const payments = (recent ?? []) as unknown as Recent[];
+  const adjustmentQueue = (adjustments ?? []) as unknown as Adjustment[];
 
   return (
     <div className="space-y-8">
@@ -71,6 +84,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       )}
       {confirmer && subs.length > 0 && <StatementForm />}
       {canRecord && <OfflineForm units={units} today={today} />}
+      {canAdjust && <AdjustmentForm units={units} />}
 
       <SectionCard title={`UPI payments waiting to be confirmed (${subs.length})`}>
         {subs.length === 0 ? (
@@ -132,6 +146,39 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                       <input type="hidden" name="id" value={o.id} />
                       <SubmitButton name="decision" value="reject" variant="outline" size="sm">Reject</SubmitButton>
                       <SubmitButton name="decision" value="confirm" size="sm">Confirm received</SubmitButton>
+                    </form>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Needs another committee member</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      )}
+
+      {canDecideAdjustment && (
+        <SectionCard title={`Balance corrections waiting for approval (${adjustmentQueue.length})`}>
+          {adjustmentQueue.length === 0 ? (
+            <EmptyRow>Nothing waiting. Corrections you record above appear here until another committee member approves them.</EmptyRow>
+          ) : (
+            <ul className="divide-y">
+              {adjustmentQueue.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      Flat {flatLabel(a.unit as never)} · owes{" "}
+                      <span className="tabular-nums">{formatRupees(a.amount_paise)}</span> {a.direction === "credit" ? "less" : "more"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {a.reason} · recorded by {a.recorder?.full_name ?? "a committee member"} on {dateLabel(a.recorded_at.slice(0, 10))}
+                    </p>
+                  </div>
+                  {a.recorded_by !== user.id ? (
+                    <form action={decideAdjustment} className="flex gap-2">
+                      <input type="hidden" name="id" value={a.id} />
+                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">Reject</SubmitButton>
+                      <SubmitButton name="decision" value="approve" size="sm">Approve</SubmitButton>
                     </form>
                   ) : (
                     <span className="text-xs text-muted-foreground">Needs another committee member</span>

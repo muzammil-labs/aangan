@@ -1,16 +1,18 @@
 # Aangan: next steps, from "built" to "first society paying"
 
-*Master plan, **v2** (22 Oct 2026). Owner: the founder. Builders: any Claude session (each engineering item is written
+*Master plan, **v5** (22 Oct 2026). Owner: the founder. Builders: any Claude session (each engineering item is written
 so a Sonnet session can pick it up cold, with files and a "done when"). The build order and milestone status live in
 `.claude/prds/aangan-pilot-readiness.prd.md`; code conventions live in `.claude/plans/remaining-work.plan.md`. This file
-answers: **what happens next, in what order, by whom, and how we know each step worked.** How v2 differs from v1 is at
-the end (§13).*
+answers: **what happens next, in what order, by whom, and how we know each step worked.** What changed in each version is at the end
+(§13).*
 
 ---
 
 ## 0. The one-paragraph version
 
-The software for a first pilot is built and the database is live (migrations 0001–0035 on staging and production).
+The software for a first pilot is built and the database is live (migrations 0001–0035 on staging and production;
+0036 (export audit), 0037 (balance corrections) and 0038 (society erasure) go to staging, then production before
+that code is deployed).
 **The only thing on the critical path now is a committee saying yes**, so the founder spends most of the week selling
 (§2), not setting up or testing. Setup is split into what to do now (a few minutes), what to do the day a committee
 says yes (about two hours, ending in **one** deploy), and what to do on setup day. Engineering's job is to make sure
@@ -25,12 +27,12 @@ way. Everything else waits for pilot evidence, each item with a named trigger.
 | Area | State | Evidence |
 |---|---|---|
 | Code for milestones 1–7 | Built and tested; PR #10 (hardening) merging | `npx turbo run lint typecheck test build` 14/14 green; CI green |
-| Database | 0001–0035 on staging and production | Migrate runs 27 (staging) and 29 (production), after backup run 10 |
+| Database | 0001–0035 on staging and production; **0036–0038 on staging** (production before deploying PR #11) | Migrate runs 27, 30 and 32 (staging), 29 (production), after backup run 10 |
 | Live site | Deployed by hand by the founder; automatic production deploys off. The PRD notes Netlify credits run out until about 19 Nov | PRD open question 2 |
 | Telugu | Every resident screen and most notifications in Telugu, **all draft** | `npm run i18n:status`: 0 of 1,094 reviewed |
 | AI | Photo, voice, screenshot, triage, notice drafts, Ask Aangan: built with fallbacks, quotas, parsers | No live check on real data yet |
-| Journeys | 11 written; **none run** (no staging keys in cloud sessions) | `apps/web/e2e/journeys/`; nightly `journeys.yml` waits on secrets |
-| Not covered by any journey | Polls, amenity booking, expense approval, offline (cash) payments, opening-balance sign-off | Board review §12.3 lists them |
+| Journeys | 13 written; **none run** (no staging keys in cloud sessions) | `apps/web/e2e/journeys/`; nightly `journeys.yml` waits on secrets |
+| Not covered by any journey | Amenity *booking* (the journey reads the clubhouse but books nothing), the whole-society export | Board review §12.3 listed five; three now have journeys |
 | Dark until a key | Web push, error monitoring, hourly email job, nightly money check, nightly journeys | §5 switch map |
 | Sales assets | Demo walkthrough, committee deck, discovery script, pipeline stages, change-course signals | `docs/sales/`, `docs/specs/operations.md` §1 |
 
@@ -47,12 +49,36 @@ real resident's screenshot or voice note.
 | ~15% | "Now" setup (§4.1) and reviewing what engineering verified | Keys rotated, staging keys in place, verification results read |
 | ~10% | Collecting real samples for the AI checks | Screenshots and voice notes, anonymised, in a private folder |
 
-**Weekly sales review (Fridays, 15 minutes):** calls done, demos done, yeses, and the top objection of the week. If two
-weeks pass with 10+ calls and no yes, change the offer or segment (§3.6) before building anything.
+**Weekly sales review (Fridays, 15 minutes):** calls done, demos done, yeses, and the top objection of the week. If 10+
+calls pass with no yes, change the offer or segment (§3.6) before building anything (one threshold, used everywhere).
+
+### 2a. The next two weeks, by date
+| When | Founder | Engineering (a Claude session) |
+|---|---|---|
+| **Thu 22 – Fri 23 Oct** | N1 rotate keys; N2 staging keys; list 25 societies to call (family, friends, neighbours first) | Merge PR #10; E3 whole-society export; E4 privacy page draft |
+| **Sat 24 – Sun 25 Oct** | First 5 discovery calls (weekends reach committee members); N5 start collecting samples | E0.1 journeys on staging (once N2 lands) |
+| **Mon 26 – Wed 28 Oct** | 5 more calls; 2 demos with the demo society; review the pilot agreement and proposal drafts; N3 hosting decision | E0.2 money rehearsal; E0.3 five new journeys; E5 join card |
+| **Thu 29 – Fri 30 Oct** | Friday sales review (§2): calls, demos, yeses, top objection; N4 start Meta verification | Fix what E0 found; one batched deploy if N3 allows |
+| **Sat 31 Oct – Wed 4 Nov** | Push for the first verbal yes; on a yes: the Y wave (§4.2) and the data request (§8.1) | E1 live AI checks if N5 samples are in; on a yes: stand by for setup day |
+| **Thu 5 Nov →** | Setup day ≈ S+3 after the yes; join days follow (§8) | Fix-forward (E6) |
+
+If there is no yes by Fri 6 Nov (about 15 conversations by then), apply §3.6 before anything else.
 
 ---
 
 ## 3. Sales lane (the critical path)
+
+### 3.0 Who buys, who uses, and each one's first win
+| Person | Role in the decision | What they fear | First win (week 1) |
+|---|---|---|---|
+| Committee (meeting or AGM) | **Pays**; software spend often needs a meeting | Wasted money, a resident backlash, an app that dies | The monthly report picture they can show residents |
+| President | **Champion**; brings it to the committee | Looking foolish if residents don't join | Join requests arriving the day the poster goes up |
+| Treasurer | **Daily user and real veto**; owns collections | More work; mistakes in the books; losing control | The first ₹1 receipt on setup day; 10 confirmations without chasing anyone |
+| Residents | **Adoption** (the 60% metric) | Another app, another login, being chased | Pay in under a minute with a receipt; see who's fixing their complaint |
+| Staff | **Close the loop** | Being blamed | A job link with no app or login; "Done" with a photo |
+
+**Time to first value:** the treasurer sees a real receipt for a real ₹1 on setup day, within the hour. Plan every
+setup day around that moment.
 
 ### 3.1 Who to call first (ideal first pilot)
 - **20–150 flats**: big enough to matter, small enough to set up in an hour.
@@ -74,27 +100,39 @@ every demo.
 | They say | Answer | Status |
 |---|---|---|
 | "We use MyGate / NoBrokerHood (free)." | Keep it for the gate; Aangan is the money and complaints side. If nobody uses yours, Aangan replaces it. | Ready (`docs/sales/demo-walkthrough.md`) |
-| "Older residents won't use it." | Lobby QR, pay in the UPI app they already use, Telugu on every screen; a helper at the lobby on join day | Ready (help desk: §6.2) |
-| "What if you disappear?" | One click exports everything the society owns (flats, members, dues, payments, receipts, complaints, expenses) as spreadsheets | **Gap: E3 builds it** |
-| "Is our data safe?" | Walled off per society (tested on every change), backed up nightly, listed processors, a grievance contact | **Gap: E4 completes the privacy page** |
+| "Older residents won't use it." | Lobby QR, pay in the UPI app they already use, Telugu on every screen; a helper at the lobby on join day | Ready (help desk: §8.3, join cards: E5) |
+| "What if you disappear?" | One click exports everything the society owns (flats, members, dues, payments, receipts, complaints, expenses) as spreadsheets | **Built** (E3); photos and documents sent as files on request |
+| "Is our data safe?" | Walled off per society (tested on every change), backed up nightly, listed processors, a grievance contact | **Drafted** (E4); lawyer review left |
 | "Our treasurer uses Excel / Tally." | Dues and complaints export to CSV today; Tally format is the first post-pilot item | Partly ready |
 | "Residents pay cash." | The treasurer records it; a second person approves; the resident still gets a receipt | Ready |
 
-### 3.4 Assets (exist; review before the first call)
-Demo walkthrough (`docs/sales/demo-walkthrough.md`), committee deck (`docs/sales/committee-pitch.html`), discovery
-script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo society (`docs/runbooks/demo-society.md`). **To make:**
-a one-page proposal (English and Telugu) and a WhatsApp join message for the president (both ~1 h; a Claude session can
-draft them from the deck).
+### 3.4 Assets
+**Exist:** demo walkthrough (`docs/sales/demo-walkthrough.md`), committee deck (`docs/sales/committee-pitch.html`),
+discovery script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo society (`docs/runbooks/demo-society.md`).
+**Drafted 22 Oct (founder to review; Telugu versions go through the reviewer):**
+- `docs/sales/pilot-agreement.md`: one page both sides sign: what each commits to, data ownership, export and exit.
+- `docs/sales/one-page-proposal.md`: for the president to table at a committee meeting.
+- `docs/sales/whatsapp-messages.md`: the president's join post, reminders, and the day-14 check-in.
+- `docs/runbooks/treasurer-guide.md`: confirm a UPI payment, record cash, approve, correct a balance; one page.
+- `docs/runbooks/join-day.md`: the lobby help desk, the join card text, the block champion's brief.
 
 ### 3.5 Offer
 30-day free trial; Founding-10 terms (25% off for 24 months in exchange for a case study) **[founder to confirm before
-the first pitch]**. Ask for the commitment at **day 14**, while things go well, not only at day 25.
+the first pitch]**. Because software spend often needs a committee meeting or the AGM, offer **"start free now, pay
+from the next quarter once your committee approves"** (already in `docs/specs/operations.md` §1.3). Ask for the
+commitment at **day 14**, while things go well, not only at day 25.
+
+### 3.5a Discovery answers are the baseline
+Ask the discovery questions with numbers ("what share paid by the due date last month?", "how many hours a month does
+the treasurer spend chasing?", "how long did the last lift complaint take?") and write them in the pipeline sheet. On
+setup day they become the recorded baseline (Committee → Get your society ready), and on day 30 they are the "before"
+of the case study.
 
 ### 3.6 When to change course (from `docs/specs/operations.md` §1.4, applied now)
 - 10+ conversations, no yes → change the offer (free setup, Founding-10) or the segment (an FM company that runs
   several societies).
 - Most objections are about the gate → revisit "alongside MyGate".
-- Most balk at ₹15/flat → lead with flat pricing for small buildings.
+- Most balk at ₹15/flat → lead with the ₹799 whole-building price (Starter, up to 50 flats).
 
 ---
 
@@ -117,7 +155,7 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 |---|---|---|---|
 | Y1 | **Supabase off the free plan** | No idle pause | Paid plan shown |
 | Y2 | **Gemini billing on**, or set `AI_ENABLED=false` until E1 passes | Residents' data never on the free tier | Billing shown, or AI off |
-| Y3 | **Domain + Resend** (`docs/runbooks/domain-setup.md`): `RESEND_API_KEY`, `EMAIL_FROM`; **Resend on a paid plan** (free is ~100 emails/day **[VERIFY]**); **raise Supabase Auth's email rate limit** (the setup script doesn't) | Login codes at join-day volume | ~150 login codes in an hour arrive |
+| Y3 | **Domain + Resend** (`docs/runbooks/domain-setup.md`): `RESEND_API_KEY`, `EMAIL_FROM`; **Resend Pro for at least the join month** (the free plan pauses sending after 100 emails a day); **raise the email limit in Supabase → Authentication → Rate Limits** (Supabase's own sender allows 2 an hour; with custom SMTP the hourly limit is yours to set, and the setup script doesn't touch it) | Login codes at join-day volume | 20 login codes from **three different networks** arrive within a minute each (the app caps codes at 15 per network per 10 minutes, so one Wi-Fi can't test volume) |
 | Y4 | **New `APP_URL` everywhere:** site env, repo secret `APP_URL`, the migrate command in `CLAUDE.md` and the runbooks; re-run `scripts/setup-supabase.mjs` so Supabase's site URL and redirect URLs use the domain; add the domain to Google OAuth's authorised redirects | Links, login redirects, QR posters | Login and an email link both land on the new domain |
 | Y5 | **Publish the Google consent screen** | Google sign-in for anyone (the fallback for residents without email access) | A non-test account signs in |
 | Y6 | **`JOBS_SECRET`** on the site and as a repo secret | Hourly email/push, nightly money check | Both workflows green |
@@ -125,6 +163,20 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 | Y8 | **`SENTRY_DSN`** | Error reports | A test error appears in Sentry |
 | Y9 | `SALES_WHATSAPP` / `SALES_EMAIL`; the society's real UPI ID ready for setup day | Trial button; ₹1 tests | Button opens WhatsApp |
 | Y10 | **Deploy `main` once**; then walk the go-live matrix (§7) | Everything above | Matrix passed |
+
+### 4.2a What going live costs each month (checked 22 Oct 2026; confirm on each pricing page before paying)
+| Service | Plan | Price | Why this plan |
+|---|---|---|---|
+| Netlify | Pro, 3,000 credits | $20/month ([changelog, Jul 2026](https://www.netlify.com/changelog/2026-07-14-pro-plan-credit-tiers.md)) | ~200 deploys at 15 credits; free is 300 credits (~20 deploys) |
+| Supabase | Pro | $25/month + compute beyond the included $10 credit; small apps typically $35–60 ([guide](https://makerkit.dev/blog/md/saas/supabase-pricing), third-party) | No idle pause; backups |
+| Resend | Pro (50,000 emails) | $20/month ([review](https://automationatlas.io/answers/resend-pricing-explained-2026/), third-party) | Free pauses after 100 emails/day: one join day breaks it |
+| Gemini | Paid tier, pay per use | A few hundred rupees a month at pilot volume (board review §10.4 **[VERIFY on the first bill]**) | Residents' data off the free tier |
+| Sentry | Free (Developer) | $0 | Enough for one to three societies |
+| Domain | `.in` or `.com` | ~₹800–1,200 a year | Email sender and a trustworthy address |
+| **Total** | | **≈ $65–100 a month (≈ ₹5,500–8,500 at ~₹85/$)** | Against Starter at ₹799/building or ₹15/flat: one 100-flat society (₹1,500) doesn't cover it; ~5 do |
+
+Cheaper path if cash is tight: keep Netlify free and batch to one deploy a week (≈20 a month), and drop Resend to free
+outside join weeks. Never skip Supabase Pro once residents are on it.
 
 ### 4.3 Setup-day morning
 - Run the **Nightly backup** workflow by hand and check its restore test is green.
@@ -157,11 +209,14 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 **Rule:** verification and sales-blocking gaps only. No new product feature starts before the first society is live.
 
 ### E0. Prove what's built — *blocks the first demo (E0.1–E0.2) and go-live (all)*. Needs N2.
-1. **E0.1** Run all 11 journeys on staging; fix code for real bugs, tests for wrong text. Done: green twice in a row.
+1. **E0.1** Run all 13 journeys on staging; fix code for real bugs, tests for wrong text. Done: green twice in a row.
 2. **E0.2** Money rehearsal on staging: invoices issued; ₹1 by UPI + UTR; treasurer confirms; receipt; a cash payment
    recorded by the treasurer and approved by a second person; monthly report "Checked"; money check 0 problems.
-3. **E0.3** Add journeys for the five uncovered flows (polls, amenity booking, expense approval, offline payment
-   approval, opening-balance sign-off), mirroring `committee-setup.e2e.ts`. Done: 16 journeys green on staging.
+3. **E0.3** Journeys for the uncovered flows. **Written 22 Oct:** `second-person-money.e2e.ts` (expense and cash-payment
+   maker-checker; the ₹1 cash entry is rejected at the end, so no money moves). Opening balances are covered by
+   `committee-setup.e2e.ts`. Polls and amenities: the demo seed now has an open poll and a clubhouse, and
+   `polls-and-amenities.e2e.ts` reads them (it skips on a society seeded before; re-seed staging). Done: all journeys
+   green on staging twice.
 
 ### E1. Live AI checks — *gate: AI stays off for residents (`AI_ENABLED=false`) until it passes*. Needs Y2, N5.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
@@ -171,7 +226,7 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 - `npm run i18n:export` → reviewer → `npm run i18n:import -- --reviewer "Name"`. Order: `nav`, `today`, `dues`, `pay`,
   `receipt`, `complaints`, `inboxMsg`, `push`. Done: those groups 100% reviewed.
 
-### E3. Whole-society export — *sales blocker ("what if you disappear?")*. Size S–M. No owner input needed.
+### E3. Whole-society export — **built 22 Oct** (migration 0036; Committee → "Download everything"). Was: *sales blocker ("what if you disappear?")*.
 - **What:** Committee → a "Download everything" button (billing or society managers only) returning a zip of CSVs:
   flats, members (names and contact only as the society holds them), invoices, payments and allocations, receipts,
   offline payments, expenses, opening balances, complaints with their timelines, notices, polls and results, vendors.
@@ -180,16 +235,44 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 - **Done when:** a PGlite or unit test proves a member of another society gets nothing and a resident gets 403; the
   zip opens in Excel and Google Sheets; the privacy page mentions it.
 
-### E4. Privacy and DPDP basics — *trust blocker*. Size S (text) + owner/lawyer review.
+### E4. Privacy and DPDP basics — **drafted 22 Oct**: processors, rights and a grievance contact on `/privacy` (set `PRIVACY_EMAIL`), `docs/legal/dpa-draft.md`, `docs/runbooks/incident.md`. The page now says the database is in India (Mumbai) and some processors work outside India. **Left: lawyer review (owner), including whether that is enough under DPDP.**
 - `/privacy`: list every processor (Supabase, Netlify, Resend, Google Gemini, Sentry when on, Google sign-in) and what
   each receives; a grievance contact (name, email, response time); what the committee is responsible for when it
   imports residents' details. Draft a short data-processing agreement for societies (`docs/legal/dpa-draft.md`) and a
   breach runbook (`docs/runbooks/incident.md`). **[Lawyer review before the first pilot — owner.]**
 
 ### E5. Join-day help — *protects the 60% join metric*. Size S.
-- A printable "how to join" card in English and Telugu (Google sign-in first: every Android phone already has a
-  Google account), and a lobby help-desk script for the committee. Verify the join flow on a low-end Android phone with
-  Telugu as the phone's language.
+- **Drafted:** the help-desk script, block-champion brief and join-card text (`docs/runbooks/join-day.md`; Google
+  sign-in first, since every Android phone already has a Google account).
+- **Built 22 Oct:** printable join cards, four to an A4 sheet, with the society's QR, steps in English and Telugu and an
+  optional help number typed on the page (`/committee/poster/cards`, linked from the poster).
+- **Left:** the cards' Telugu reviewed, and a check of the join flow on a low-end Android phone set to Telugu.
+
+### E7. Money adjustment with a second person — **built 22 Oct** (migration 0037, staging first; Committee → Payments → "Correct a flat's balance"). Was: *before the first due date*.
+- **Why:** the treasurer guide, the incident runbook and §8.6 promise that a wrong balance is corrected "with a new,
+  dated entry with a reason". The ledger allows `ref_type = 'adjustment'`, but nothing writes one: there is no
+  function, screen or script. A disputed opening balance on day one would have no clean fix.
+- **What was built:** `money_adjustments` (insert under RLS by `billing.manage`) and `decide_adjustment(p_id,
+  p_approve, p_note)` by **another** member, which posts a balanced ledger group (`ref_type 'adjustment'`, against
+  `opening_equity`; a credit lowers arrears first, the rest becomes advance). Maker-checker in the table (`check
+  (decided_by <> recorded_by)`), audit-logged, reason 3–200 characters. The flat's residents get an inbox notice with
+  the reason (English and draft Telugu); the export carries `balance-corrections.csv`.
+- **Left:** a line on the resident's own statement listing past corrections (today they see the notice and the new
+  balance); apply 0037 to production before deploying.
+- **Done when:** PGlite tests prove the same person can't approve, a resident can't call it, another society can't
+  see it, the ledger group balances and `money_invariants()` stays at zero problems; a journey covers record → approve.
+
+### E8. Society deletion function — **built 22 Oct** (migration 0038; `npm run db:erase-society`). Was: *before any society's trial can end (day 30)*.
+- **Why:** the pilot agreement and the DPA promise deletion within 30 days; `docs/runbooks/society-deletion.md` says
+  not to delete by hand (27 foreign keys refuse, the ledger refuses deletes).
+- **What:** a service-role-only function that, in one transaction, removes a society and everything under it in the
+  right order (lifting the ledger guard for that society only), lists the storage objects to delete, and writes a
+  platform audit row (society id, who, when, row counts; no personal data).
+- **Built:** `platform_erase_society(id, exact name, dry_run)` finds every table with `society_id` itself, deletes in
+  passes, lets the ledger and opening-balance guards through only for that society during the call, and records the
+  erasure without personal data. `scripts/delete-society.mjs` then removes stored files and orphaned logins. A PGlite
+  test erases the whole demo society and leaves two others unchanged row for row.
+- **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0038 to production.
 
 ### E6. Fix-forward
 - Keep half of each week free for what E0 and the first week turn up. One batched deploy a week; severity-1 (money
@@ -254,7 +337,7 @@ asked this week → FAQ and next week's fixes; the weekly sales review (§2).
 | Incident | First 15 minutes | Then |
 |---|---|---|
 | Site down | Check Netlify and Supabase status; tell the committee group | Fix or roll back the last deploy; note in `docs/runbooks/incident.md` |
-| Money check red | Stop confirmations (tell the treasurer) | Find the row, correct with a logged adjustment, re-run the check |
+| Money check red | Stop confirmations (tell the treasurer) | Find the row; correct it with a balance correction (E7, second person approves), re-run the check |
 | Wrong data shown to someone | Severity-1: take the page down | Find the cause, notify the society, follow the breach runbook (E4) |
 | Login codes not arriving | Switch residents to Google sign-in | Check Resend and the Supabase email limit |
 
@@ -305,7 +388,7 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 | Aangan becomes "a second app" beside a working incumbent | Founder | Discovery shows an active MyGate/NoBrokerHood | Prefer societies without one; position as the money side only |
 | The treasurer won't change habits, or there's no second person | Founder | No confirmations by day 14 | Sit with them; simplify to UPI + receipts first; pick pilots with two active members |
 | Committee signs, then goes quiet | Founder | No reply for 3 days in the first two weeks | A fixed weekly call; name a resident champion |
-| Wrong opening balances | Treasurer + founder | A resident disputes their first statement | Logged adjustment, apology in the group, re-check every flat |
+| Wrong opening balances | Treasurer + founder | A resident disputes their first statement | Adjustment (E7), apology in the group, re-check every flat |
 | Login emails throttled on join day | Founder | Codes delayed > 2 min | Y3 done beforehand; switch to Google sign-in for the day |
 | Deploy credits run out | Founder | < 2 deploys left | N3; freeze to severity-1 fixes |
 | AI misreads | Engineering | A wrong prefill reported | Treasurer still checks the bank; add to the eval set; `AI_ENABLED=false` if repeated |
@@ -320,16 +403,40 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 
 - [ ] A committee has said yes, and §8.1's data is in hand (including who approves cash payments).
 - [ ] N1–N3 and Y1–Y10 done; the go-live matrix V1–V18 passed on the live site.
-- [ ] E0 complete (16 journeys green twice on staging; money rehearsal passed).
+- [ ] E0 complete (all 13 journeys green twice on staging; money rehearsal passed).
+- [ ] E7 balance correction rehearsed on staging (record → approve → balance and money check right).
 - [ ] E3 export and E4 privacy page live; the privacy text reviewed by a lawyer **[owner]**.
 - [ ] E5 join card printed; support number on it.
 - [ ] AI: E1 passed, **or** `AI_ENABLED=false` for residents.
 - [ ] Telugu reviewed for the core groups, **or** the committee told it's a draft and who to tell.
-- [ ] Production has every migration the deployed code needs (today 0035); backup + restore test green that morning.
+- [ ] Production has every migration the deployed code needs (today 0038); backup + restore test green that morning.
 
 ---
 
-## 13. What changed from v1
+## 13. What changed
+
+### v4 → v5 (fresh-eyes review against the code)
+- Promises checked against what exists. The "logged adjustment" had no tool (now **E7**, built the same day), and deletion had no safe
+  path (now **E8**, also built, and `docs/runbooks/society-deletion.md`, with backups ageing out within a further 30 days).
+- The export's members file now carries names and emails. The privacy page no longer says all data stays in India
+  (the database does; some processors don't). The DPA ties "no AI training" to AI being off until the paid tier.
+- The drafts now use the app's real menu names (Collections, Monthly reports, Invite residents, "Not received"), the
+  join cards as built, and the pricing tiers as in the product plan (₹799 up to 50 flats, ₹15/flat from 51).
+  "Founding" means the first 10 *paying* societies, and baseline numbers stay private unless the committee agrees to
+  the case study.
+- Plan facts corrected: 0036 is staging-only, 13 journeys, one change-course threshold (10+ calls), §3.3 rows
+  updated, Y3 tested from several networks (codes are capped per network).
+
+### v2 → v3 → v4 (v3: product lens and the sales drafts; v4: dates and prices checked)
+- A buyer/user map with each person's first win; the treasurer's first ₹1 receipt on setup day as time-to-value (§3.0).
+- Discovery answers become the recorded baseline and the case study's "before" (§3.5a); the offer allows paying from
+  the next quarter after committee approval (§3.5).
+- Five drafts written and linked: pilot agreement, one-page proposal, WhatsApp messages, treasurer guide, join-day
+  runbook (§3.4).
+- A two-week calendar with real dates (§2a) and a verified monthly cost of going live (§4.2a); the exact Supabase
+  setting for the email limit (Y3).
+
+### v1 → v2
 
 - **Sales became the critical path (council, unanimous).** A sales lane (§3), a 75/15/10 time split (§2), a weekly
   sales review, and an explicit answer to "why switch from free?" (lead with money, not the helpdesk).
