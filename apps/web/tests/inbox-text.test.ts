@@ -54,6 +54,17 @@ describe("complaint and payment notifications (0029)", () => {
   });
 });
 
+describe("committee reminders (0030)", () => {
+  it("words a contract ending and a report month for the reader", () => {
+    const te = createT("te");
+    const c = inboxText({ title: "x", body: null, msg: { key: "inboxMsg.contract.ending", vars: { vendor: "Otis Lifts", days: 7, date: "2026-11-20" } } }, te, "te");
+    expect(c.title).toContain("Otis Lifts");
+    expect(c.title).toContain("7");
+    const r = inboxText({ title: "x", body: null, msg: { key: "inboxMsg.report.ready", vars: { month: "2026-10-01" } } }, createT("en"), "en");
+    expect(r.title).toBe("Your October 2026 report is ready");
+  });
+});
+
 describe("email digest language", () => {
   const item = (lang: string | null) => ({
     id: "1", profile_id: "p", email: "a@b.in", full_name: null, preferred_lang: lang, society_name: "Aangan Heights",

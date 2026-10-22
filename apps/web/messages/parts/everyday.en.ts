@@ -95,6 +95,14 @@ export const everydayEn = {
   },
   // Inbox items the database writes as a key plus values (inbox_items.msg, migration 0026).
   inboxMsg: {
+    contract: {
+      endingTitle: "{vendor}'s contract ends in {days} days",
+      endingBody: "It ends on {date}. Renew it, or ask other vendors for quotes, before then.",
+    },
+    report: {
+      readyTitle: "Your {month} report is ready",
+      readyBody: "Check it, then share it with residents in your WhatsApp group.",
+    },
     ticket: {
       assignedTitle: "Complaint #{number}: assigned to {staff}",
       startedTitle: "Complaint #{number}: work started",

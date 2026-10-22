@@ -18,9 +18,9 @@ function format(vars: Record<string, unknown>, locale: Locale): Record<string, s
     if (name.endsWith("_paise")) {
       if (typeof value !== "number" || !Number.isInteger(value)) return null;
       out[name.slice(0, -"_paise".length)] = formatRupees(value);
-    } else if (name === "date") {
+    } else if (name === "date" || name === "month") {
       if (typeof value !== "string" || !isoDate.test(value)) return null;
-      out.date = dateFormats(locale).short(value);
+      out[name] = name === "date" ? dateFormats(locale).short(value) : dateFormats(locale).month(value);
     } else if (typeof value === "string" || typeof value === "number") out[name] = String(value);
     else return null;
   }

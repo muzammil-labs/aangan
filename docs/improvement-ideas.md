@@ -27,9 +27,9 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 1. ~~Bank-statement matching~~ **Built** (Committee, Payments). Next step on this theme: remember each bank's column layout, and auto-suggest the match as soon as a resident submits.
 2. **Automatic reminders and escalation**: scheduled WhatsApp/email reminders before and after the due date, and an alert to the president when a complaint breaches its deadline. Needs email (A3) first.
 3. **Telugu (and Hindi) interface**: the largest adoption lever for older residents and staff in Hyderabad. The text is already centralised enough to translate page by page.
-4. ~~Monthly report PDF~~ **Built** ("Aangan Clear": Reports, one page a month, print or save as PDF, picture for WhatsApp in English and Telugu; migration 0024). Next step: email it to the committee on the 1st, once email delivery (A10) is on.
+4. ~~Monthly report PDF~~ **Built** ("Aangan Clear": Reports, one page a month, print or save as PDF, picture for WhatsApp in English and Telugu; migration 0024). On the 1st the committee now gets an inbox note (and email and push) that last month's report is ready (migration 0030).
 5. **Meetings and AGM tools**: agendas, attendance, quorum and minutes stored under Documents; reuses polls for resolutions.
-6. ~~Vendor and AMC register~~ **Built** (Committee, Vendors; running contracts on Transparency; migration 0022). Next step: an inbox reminder to the treasurer 30 days before a contract ends.
+6. ~~Vendor and AMC register~~ **Built** (Committee, Vendors; running contracts on Transparency; migration 0022). The committee now gets a reminder 30 and 7 days before a contract ends (migration 0030).
 7. **Resident directory (opt-in)** with emergency contacts and vehicle details. Needs a clear consent screen under the privacy notice.
 8. **Android app via Capacitor** with push notifications, after email and WhatsApp alerts exist.
 9. **Keep MyGate at the gate**: do not build visitor management now; revisit once there are paying societies who ask for it.
