@@ -180,17 +180,17 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Where things go
+        run: |
+          echo "DEMO_OUT=$RUNNER_TEMP/investor-demo" >> "$GITHUB_ENV"
+          echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/investor-demo"
       - name: Start a local Supabase
         timeout-minutes: 15
         run: |
           supabase start --workdir scripts/investor-demo -x studio,imgproxy,vector,edge-runtime,logflare,postgres-meta,supavisor
           supabase status --workdir scripts/investor-demo -o json > "$RUNNER_TEMP/stack.json"
           node scripts/investor-demo/stack-env.mjs "$RUNNER_TEMP/stack.json" >> "$GITHUB_ENV"
-      - name: Where things go
-        run: |
-          echo "DEMO_OUT=$RUNNER_TEMP/investor-demo" >> "$GITHUB_ENV"
-          echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/investor-demo"
       - name: Apply the migrations and seed the sample society
         run: |
           npm run db:migrate

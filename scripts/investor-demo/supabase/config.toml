@@ -28,11 +28,11 @@ max_frequency = "1s"
 # The real app sends 6-digit codes (scripts/setup-supabase.mjs); the local mail catcher shows the same.
 [auth.email.template.magic_link]
 subject = "Your Aangan login code"
-content_path = "./templates/code.html"
+content_path = "./supabase/templates/code.html"
 
 [auth.email.template.confirmation]
 subject = "Your Aangan login code"
-content_path = "./templates/code.html"
+content_path = "./supabase/templates/code.html"
 
 [auth.rate_limit]
 email_sent = 1000
