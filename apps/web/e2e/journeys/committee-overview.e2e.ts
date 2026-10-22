@@ -8,9 +8,9 @@ test("president sees money and complaints waiting, and residents see where the m
   await signIn(page, "president");
 
   await page.goto("/committee");
-  await expect(page.getByRole("heading", { name: "Committee overview" })).toBeVisible();
-  await expect(page.getByText("Collected this month")).toBeVisible();
-  await expect(page.getByText(/^₹[\d,]+$/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Committee today" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Needs a decision/ })).toBeVisible();
+  await expect(page.getByText("Fixed on time")).toBeVisible();
 
   await page.goto("/committee/payments");
   await expect(page.getByText(/UTR \d{12}/).first()).toBeVisible();

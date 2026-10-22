@@ -1,10 +1,12 @@
 import { requireUser } from "@/lib/auth";
+import { getT } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
 /** Everything Aangan holds about the signed-in person (DPDP right of access), read with their own permissions. */
 export async function GET() {
   const { supabase, user } = await requireUser();
+  const t = await getT();
   const [profile, memberships, consents, complaints, payments, bookings, inbox] = await Promise.all([
     supabase.from("profiles").select("full_name, email, preferred_lang, created_at").eq("id", user.id).maybeSingle(),
     supabase.from("memberships").select("relation, status, created_at, end_at, society:societies(name), unit:units(number, block:blocks(name)), roles:membership_roles(role)").eq("profile_id", user.id),
@@ -23,7 +25,7 @@ export async function GET() {
     payment_submissions: (payments.data ?? []).map((p) => ({ ...p, amount_rupees: Number(p.amount_paise) / 100 })),
     amenity_bookings: bookings.data ?? [],
     notifications: inbox.data ?? [],
-    note: "Amounts are in paise (1 rupee = 100 paise) unless marked rupees. Records your society must keep, such as receipts and its accounts, are held by the society.",
+    note: t("account.exportNote"),
   };
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   return new Response(JSON.stringify(body, null, 2), {

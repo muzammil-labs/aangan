@@ -150,11 +150,24 @@ Release:       "Promote" workflow (manual) → migrations on production → depl
 | Payment reconciliation | Nightly job | Any mismatch | Email + WhatsApp (and the society's treasurer) |
 | Webhook failures | `payment_events` / WhatsApp webhook logs | 3 failures in a row | WhatsApp |
 | Backup job | GitHub Actions | Failed, or older than 26 hours | Email |
+| Email delivery | "Deliver notifications" workflow (hourly) and the `emails still waiting` count in `inbox_items` (`email_state` pending or sending) | Workflow failed twice in a row, or items stuck in `sending`/`pending` for more than 3 hours on a weekday | Email |
+| Dues reminders | pg_cron job `aangan-dues-reminders` (09:00 IST); `dues_reminders_sent` | No new rows for 2 days while invoices are overdue | Email |
 | AI and WhatsApp spend | `ai_usage`, `notifications.cost_paise` | A society at 2× its expected spend; daily total above budget | Email |
 | Database | Supabase | CPU > 80% for 10 minutes; storage > 80% | Email |
 | Free-tier usage (database, Auth users, live connections, functions, egress, Redis, email, error/analytics quotas) | Weekly script reading each provider's usage | Any limit above 80% | Email; pause new trials before anything costs money |
 | Login abuse | Rate-limit logs | > 100 blocked login starts in 10 minutes | WhatsApp |
 | Certificates and domains | Better Stack | Expiring within 14 days | Email |
+
+**Scheduled jobs (as built)**
+
+| Job | Where it runs | Needs | If it stops |
+|---|---|---|---|
+| Nightly backup | GitHub Actions, 02:00 IST | `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE` | Restore point ages; the nightly restore test also fails |
+| Complaint escalation | pg_cron in the database, every 15 minutes | Nothing | Overdue complaints are not escalated to the president |
+| Dues reminders | pg_cron in the database, 09:00 IST (`app.queue_dues_reminders`, migration 0021) | Nothing | No reminder is queued; run `select app.queue_dues_reminders()` as `service_role` to catch up (each invoice and stage goes once, so it is safe to repeat) |
+| Email delivery | GitHub Actions hourly at :07, calling `POST /api/jobs/notify` | Repo secrets `APP_URL` and `JOBS_SECRET` (same value as the site's `JOBS_SECRET`, 32+ characters); `RESEND_API_KEY` on the site | Emails still go out right after most actions; the hourly run only catches the rest (reminders, escalations, held-over night items). Items older than 48 hours are skipped, never sent late |
+
+Quiet hours are 10 pm to 7 am India time: non-urgent email waits for the 7 am run. Rotating `JOBS_SECRET`: change it on the site and in the repo secrets in the same sitting; between the two changes the hourly run gets a 401 and does nothing, which is safe.
 
 **One person on call:** you, with alerts tuned so only SEV1/SEV2 wake you at night. The incident steps are in [security.md §5](security.md).
 

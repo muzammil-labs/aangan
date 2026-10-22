@@ -1,4 +1,5 @@
 import { createT, effectiveLocale } from "./i18n";
+import { inboxText, type InboxMsg } from "./inbox-text";
 
 // Turns claimed outbox items (claim_email_batch, migration 0021) into one plain-text email per person, so five
 // updates arrive as one message instead of five. Pure, so it is unit-tested without a database or a mail service.
@@ -16,6 +17,7 @@ export type OutboxItem = {
   link: string | null;
   urgent: boolean;
   created_at: string;
+  msg?: InboxMsg;
 };
 
 export type DigestEmail = { to: string; subject: string; text: string; ids: string[] };
@@ -28,11 +30,13 @@ export function buildEmails(items: OutboxItem[], absolute: (path: string) => str
     const sorted = [...list].sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.created_at.localeCompare(b.created_at));
     const first = sorted[0]!;
     const t = createT(effectiveLocale(first.preferred_lang));
+    const locale = effectiveLocale(first.preferred_lang);
     const society = first.society_name ?? "Aangan";
+    const worded = new Map(sorted.map((item) => [item.id, inboxText(item, t, locale)]));
     const subject =
-      sorted.length === 1 ? t("email.subjectOne", { society, title: first.title }) : t("email.subjectMany", { count: sorted.length, society });
+      sorted.length === 1 ? t("email.subjectOne", { society, title: worded.get(first.id)!.title }) : t("email.subjectMany", { count: sorted.length, society });
     const blocks = sorted.map((item) =>
-      [sorted.length > 1 ? `• ${item.title}` : null, item.body, item.link ? t("email.open", { url: absolute(item.link) }) : null]
+      [sorted.length > 1 ? `• ${worded.get(item.id)!.title}` : null, worded.get(item.id)!.body, item.link ? t("email.open", { url: absolute(item.link) }) : null]
         .filter(Boolean)
         .join("\n"),
     );

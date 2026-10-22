@@ -4,26 +4,31 @@ import Link from "next/link";
 import { Alert, Input, Label } from "@aangan/ui";
 import { AuthShell } from "@/components/app/auth-shell";
 import { verifyEmailCode } from "../actions";
+import { createT } from "@/lib/i18n";
+import { getPublicLocale } from "@/lib/i18n-public";
 
-export const metadata: Metadata = { title: "Enter your code" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: createT(await getPublicLocale())("auth.metaVerify") };
+}
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
+  const t = createT(await getPublicLocale());
   return (
     <AuthShell>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("auth.verifyTitle")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Enter the code we sent you, or tap the link in the email.
+          {t("auth.verifyIntro")}
         </p>
         {error && (
           <Alert variant="error" className="mt-4">
-            That code didn&apos;t work. Check it and try again.
+            {t("auth.errCode")}
           </Alert>
         )}
         <form action={verifyEmailCode} className="mt-6 space-y-3">
           <Label htmlFor="code">
-            Code
+            {t("auth.code")}
           </Label>
           <Input
             id="code"
@@ -34,12 +39,12 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             required className="text-center text-lg tracking-[0.3em]"
           />
           <SubmitButton className="w-full">
-            Log in
+            {t("auth.logIn")}
           </SubmitButton>
         </form>
         <p className="mt-6 text-sm">
           <Link href="/login" className="text-primary underline">
-            Use a different email
+            {t("auth.otherEmail")}
           </Link>
         </p>
       </div>

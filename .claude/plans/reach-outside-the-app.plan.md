@@ -97,9 +97,13 @@ npx turbo run lint typecheck test build
 | Spam complaints and poor deliverability | Medium | Domain with SPF/DKIM before go-live (owner); plain text, one sender, a footer link to preferences |
 
 ## Acceptance
-- [ ] Slices 1–2 complete; slice 3 waits for the VAPID keys
-- [ ] `npx turbo run lint typecheck test build` green
-- [ ] An inbox item reaches email once; several become one email; nothing is sent 10 pm–7 am unless urgent
-- [ ] Dues reminders are queued once per stage per invoice
-- [ ] The badge counts only items that need action
-- [ ] Patterns mirrored, not reinvented
+*Checked 21 Oct 2026 against the code and tests.*
+- [x] Slices 1–2 complete (0021; `lib/digest.ts`, `lib/outbox.ts`, the job route and hourly workflow, the account preferences, the badge)
+- [ ] Slice 3 (web push): **not built**. Waits for the VAPID keys and a real Android phone; see `docs/improvement-ideas.md` §D
+- [x] `npx turbo run lint typecheck test build` green
+- [x] An inbox item reaches email once (claim is atomic: `outbox.test.ts` in `@aangan/db`); several become one email (`digest.test.ts`); nothing is sent 10 pm–7 am unless urgent
+- [x] Dues reminders are queued once per stage per invoice
+- [x] The badge counts only items that need action
+- [x] Patterns mirrored, not reinvented
+- [x] Added after the check: tests that delivery sends nothing without `RESEND_API_KEY`, records outcomes, and that the job route refuses a wrong secret (`apps/web/tests/outbox.test.ts`); one retry when recording the outcome fails, so a database blip doesn't cause duplicate emails; operations spec updated with the jobs and what happens if each stops
+- [ ] Known limit: item titles and bodies are English whatever the account language (`docs/improvement-ideas.md` §D)

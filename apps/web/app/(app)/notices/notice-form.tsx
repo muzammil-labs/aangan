@@ -3,9 +3,11 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { Alert, Button, Input, Label, Textarea } from "@aangan/ui";
+import { useI18n } from "@/components/app/i18n-provider";
 import { draftNotice, postNotice, type DraftResult, type NoticeState } from "./actions";
 
 export function NoticeForm({ aiEnabled }: { aiEnabled: boolean }) {
+  const { t } = useI18n();
   const [state, action, pending] = useActionState<NoticeState, FormData>(postNotice, {});
   const formRef = useRef<HTMLFormElement>(null);
   const [notes, setNotes] = useState("");
@@ -31,7 +33,7 @@ export function NoticeForm({ aiEnabled }: { aiEnabled: boolean }) {
       try {
         r = await draftNotice(notes, telugu);
       } catch {
-        r = { ok: false, message: "Couldn't write a draft right now. Try again in a minute." };
+        r = { ok: false, message: t("notices.errDraft") };
       }
       setDraft(r);
       const form = formRef.current;
@@ -43,13 +45,13 @@ export function NoticeForm({ aiEnabled }: { aiEnabled: boolean }) {
 
   return (
     <form ref={formRef} action={action} className="space-y-3 rounded-xl border bg-card p-5">
-      <h2 className="text-base font-semibold">Post a notice</h2>
+      <h2 className="text-base font-semibold">{t("notices.formTitle")}</h2>
       {state.message && <Alert variant="error">{state.message}</Alert>}
-      {state.ok && <Alert variant="success">Posted. Everyone sees it in their inbox.</Alert>}
+      {state.ok && <Alert variant="success">{t("notices.posted")}</Alert>}
       {aiEnabled && (
         <div className="space-y-2 rounded-lg border border-dashed bg-brand-soft/40 p-3">
           <Label htmlFor="notes" className="flex items-center gap-1.5">
-            <Sparkles className="size-4 text-brand" aria-hidden="true" /> Draft it for me (optional)
+            <Sparkles className="size-4 text-brand" aria-hidden="true" /> {t("notices.aiLabel")}
           </Label>
           <Textarea
             id="notes"
@@ -57,36 +59,36 @@ export function NoticeForm({ aiEnabled }: { aiEnabled: boolean }) {
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             maxLength={1000}
-            placeholder="water off sunday 10-2, tank cleaning, store water"
+            placeholder={t("notices.aiNotesPlaceholder")}
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button type="button" variant="outline" size="sm" className="gap-1.5 bg-card" disabled={drafting || notes.trim().length < 3} onClick={writeDraft}>
               {drafting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="size-3.5" aria-hidden="true" />}
-              {drafting ? "Writing…" : "Write the notice"}
+              {drafting ? t("notices.writing") : t("notices.writeNotice")}
             </Button>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={telugu} onChange={(e) => setTelugu(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-primary)]" /> Add Telugu below
+              <input type="checkbox" checked={telugu} onChange={(e) => setTelugu(e.target.checked)} className="size-5 shrink-0 accent-[var(--color-primary)]" /> {t("notices.addTelugu")}
             </label>
           </div>
           <div aria-live="polite">
             {draft && !draft.ok && <p className="text-sm text-destructive">{draft.message}</p>}
-            {draft?.ok && <p className="text-sm text-muted-foreground">Draft filled in below. Check the facts and edit before posting.</p>}
+            {draft?.ok && <p className="text-sm text-muted-foreground">{t("notices.draftFilled")}</p>}
           </div>
         </div>
       )}
       <div className="space-y-1.5">
-        <Label htmlFor="title">Title</Label>
-        <Input id="title" name="title" required minLength={3} maxLength={140} placeholder="Water supply off on Sunday" />
+        <Label htmlFor="title">{t("notices.titleLabel")}</Label>
+        <Input id="title" name="title" required minLength={3} maxLength={140} placeholder={t("notices.titlePlaceholder")} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="body">Message</Label>
-        <Textarea id="body" name="body" required rows={4} maxLength={5000} placeholder="Tank cleaning from 10am to 2pm. Please store water." />
+        <Label htmlFor="body">{t("notices.messageLabel")}</Label>
+        <Textarea id="body" name="body" required rows={4} maxLength={5000} placeholder={t("notices.messagePlaceholder")} />
       </div>
       <div className="flex flex-wrap gap-4 text-sm">
-        <label className="flex items-center gap-2"><input type="checkbox" name="pinned" className="size-5 shrink-0 accent-[var(--color-primary)]" /> Pin to top</label>
-        <label className="flex items-center gap-2"><input type="checkbox" name="important" className="size-5 shrink-0 accent-[var(--color-primary)]" /> Important: also email everyone</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="pinned" className="size-5 shrink-0 accent-[var(--color-primary)]" /> {t("notices.pin")}</label>
+        <label className="flex items-center gap-2"><input type="checkbox" name="important" className="size-5 shrink-0 accent-[var(--color-primary)]" /> {t("notices.emailEveryone")}</label>
       </div>
-      <Button type="submit" disabled={pending}>{pending ? "Posting…" : "Post notice"}</Button>
+      <Button type="submit" disabled={pending}>{pending ? t("notices.posting") : t("notices.post")}</Button>
     </form>
   );
 }

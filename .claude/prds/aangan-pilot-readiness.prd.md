@@ -45,6 +45,7 @@ Targets from board-review §5.4. Baselines come from each society's last three m
 
 **Out of scope** (board-review §5.3: the module freeze holds until pilot numbers say otherwise)
 - Gate and visitor management, and gate hardware — MyGate stays at the gate.
+- *Exception (founder, 21 Oct):* two low-risk additions were built inside the freeze: the vendor and AMC register (improvement idea B6) and an emergency contacts page (call 112 first; no in-app SOS). Vehicles, AI meeting minutes and paid amenity bookings wait for pilot numbers.
 - A social feed, classifieds, ads, data sales, resident convenience fees, lending — these break the brand promise.
 - Holding residents' money; Razorpay Route — needs company KYC and contradicts "your money never passes through us" for the default flow.
 - A native iPhone app; the Android app — the web app comes first; Android after push and email exist.
@@ -62,11 +63,11 @@ Targets from board-review §5.4. Baselines come from each society's last three m
 |---|---|---|---|---|
 | 1 | Pilot go-live | A signed committee's society is set up in a day from its spreadsheet; the committee has signed off every flat's opening balance and handed over its baseline (last 3 months of collections and complaint fix times); residents sign in at QR-join volume, see a statement that adds up, pay ₹1 by UPI and get a receipt on the live site | in-progress | [pilot-go-live.plan.md](../plans/pilot-go-live.plan.md) |
 | 2 | Complaints that get fixed | Staff get a job by link, press "On my way" and "Done" with a photo; the resident confirms; AI suggests severity, owner and first reply | in-progress (built 21 Oct: 0019, 0020, /j pages, tracker, triage; journeys and a live AI evaluation still to run on staging) | [complaint-resolution.multi-plan.md](../plans/complaint-resolution.multi-plan.md) |
-| 3 | Reach outside the app | Dues reminders and complaint updates by email first, then web push; grouped, with quiet hours; the badge counts only what needs action | in-progress | [reach-outside-the-app.plan.md](../plans/reach-outside-the-app.plan.md) |
-| 4 | Today, for residents and the committee | Everything that needs a resident is on their first screen; the president clears the week from one queue | pending | — |
-| 5 | The monthly "Aangan Clear" report | One page per month, numbers equal to the ledger, shareable to the WhatsApp group — the referral loop; the first one ships before the pilot's first month-end | pending | — |
-| 6 | Payments confirm themselves | A UPI screenshot fills in the UTR and warns if the payee isn't the society | pending | — |
-| 7 | Telugu, signed off | Every resident screen in reviewed Telugu; a Telugu voice note becomes a correct complaint. Blocked on a reviewer — recruit one now, ideally from the pilot society | pending | — |
+| 3 | Reach outside the app | Dues reminders and complaint updates by email first, then web push; grouped, with quiet hours; the badge counts only what needs action | in-progress (email built and checked 21 Oct; web push waits for VAPID keys) | [reach-outside-the-app.plan.md](../plans/reach-outside-the-app.plan.md) |
+| 4 | Today, for residents and the committee | Everything that needs a resident is on their first screen; the president clears the week from one queue | in-progress (built 21 Oct: 0023, Home and Committee as Today; journeys to run on staging) | [today-screens.plan.md](../plans/today-screens.plan.md) |
+| 5 | The monthly "Aangan Clear" report | One page per month, numbers equal to the ledger, shareable to the WhatsApp group — the referral loop; the first one ships before the pilot's first month-end | in-progress (built 21 Oct: 0024, report page, print, picture in English and Telugu; journeys to run on staging) | [aangan-clear-report.plan.md](../plans/aangan-clear-report.plan.md) |
+| 6 | Payments confirm themselves | A UPI screenshot fills in the UTR and warns if the payee isn't the society | in-progress (built 21 Oct: 0025, screenshot reading and payee check; the live reading check needs ~20 real screenshots) | [payment-screenshot.plan.md](../plans/payment-screenshot.plan.md) |
+| 7 | Telugu, signed off | Every resident screen in reviewed Telugu; a Telugu voice note becomes a correct complaint. Blocked on a reviewer — recruit one now, ideally from the pilot society | in-progress (21 Oct: every resident screen is in Telugu as a **draft**, and the Telugu voice complaint is built (0027), 0 of 1027 strings reviewed; guard test, reviewer toolkit (`npm run i18n:export/import/status`), glossary and translatable dues reminders (0026) built. Still to do: name a reviewer, run the live voice check on real recordings) | [telugu-signoff.plan.md](../plans/telugu-signoff.plan.md) |
 | 8 | Pilot review | Day-30 numbers for each pilot decide what's next (board-review §13 Phases 2–4); re-check this order at pilot day 14 | pending | — |
 
 ## Open Questions

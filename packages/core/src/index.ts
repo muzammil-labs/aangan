@@ -2,7 +2,7 @@ export { parseCsv } from "./import/csv";
 export { FLAT_TEMPLATE_CSV, flatLabel, parseFlatImport, type FlatImportResult, type FlatRow, type ImportIssue } from "./import/flats";
 export { formatRupees, parseRupeesToPaise } from "./money";
 export { categorise, suggestTitle, type CategoryKey } from "./complaints/categorise";
-export { dueStatus, PRIORITY_LABELS, type DueState } from "./complaints/due";
+export { dueStatus, PRIORITY_LABELS, type DueDetail, type DueState } from "./complaints/due";
 export { isValidVpa, normaliseUtr, upiAmount, upiPayLink, type UpiLinkInput } from "./payments/upi";
 export { csvCell, toCsv } from "./export/csv";
 export { DOCUMENT_EXTENSION, sniffDocument, type DocumentMime } from "./documents/sniff";
@@ -12,3 +12,7 @@ export { matchSubmissions, parseStatement, type MatchResult, type MatchStatus, t
 export { contentWords, findSimilar, type SimilarCandidate } from "./complaints/similar";
 export { COMPLAINT_FILTERS, filterComplaints, isOverdue, parseFilter, type ComplaintFilter, type FilterableComplaint } from "./complaints/filter";
 export { billState, daysBetween, statementView, type BillState, type DuesStatement, type OpenInvoice, type StatementLine, type StatementView } from "./payments/dues";
+export { amcState, byRenewal, isValidGstin, normaliseGstin, RENEWAL_WINDOW_DAYS, type AmcState } from "./vendors/amc";
+export { NATIONAL_NUMBERS, normalisePhone, telHref, type NationalNumberKey } from "./emergency/contacts";
+export { isFutureMonth, monthSlug, parseReportMonth, recentMonths, shareOf } from "./report/months";
+export { normaliseVpa, payeeCheck, type PayeeCheck } from "./payments/payee";

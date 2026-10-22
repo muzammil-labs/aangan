@@ -4,11 +4,16 @@ import { Download, Plus, Search, Wrench } from "lucide-react";
 import { buttonVariants, cn, Input } from "@aangan/ui";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
-import { loadComplaints, type ComplaintRow } from "@/lib/complaints";
-import { STATUS_LABELS, STATUS_STYLES, requireSociety } from "@/lib/society";
-import { COMPLAINT_FILTERS, dueStatus, filterComplaints, parseFilter, type ComplaintFilter, type DueState } from "@aangan/core";
+import { dateFormats } from "@/lib/dues";
+import { dueText, loadComplaints, placeLabel, type ComplaintRow } from "@/lib/complaints";
+import { getLocale, getT } from "@/lib/i18n-server";
+import type { Locale, Translate } from "@/lib/i18n";
+import { STATUS_STYLES, requireSociety, statusLabel } from "@/lib/society";
+import { COMPLAINT_FILTERS, dueStatus, filterComplaints, parseFilter, type DueState } from "@aangan/core";
 
-export const metadata: Metadata = { title: "Complaints" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("complaints.meta.list") };
+}
 
 const DUE_STYLES: Record<DueState, string> = {
   overdue: "text-destructive font-medium",
@@ -17,7 +22,6 @@ const DUE_STYLES: Record<DueState, string> = {
   done: "text-muted-foreground",
 };
 
-const FILTER_LABELS: Record<ComplaintFilter, string> = { all: "All", open: "Being fixed", overdue: "Overdue", fixed: "Fixed, to confirm", closed: "Closed" };
 
 type Params = { view?: string; q?: string; status?: string };
 
@@ -31,8 +35,10 @@ function href(base: Params, change: Partial<Params>) {
 
 export default async function ComplaintsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const { supabase, user, society, can } = await requireSociety();
+  const t = await getT();
+  const locale = await getLocale();
   if (!society) {
-    return <EmptyState icon={Wrench} title="Join your society first" body="Once your committee approves you, you can report problems here." />;
+    return <EmptyState icon={Wrench} title={t("complaints.list.joinTitle")} body={t("complaints.list.joinBody")} />;
   }
   const params = await searchParams;
   const manager = can("tickets.manage");
@@ -51,37 +57,37 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Complaints"
-        description="Every problem gets a number, a target fix time and a clear status."
+        title={t("complaints.list.title")}
+        description={t("complaints.list.description")}
         actions={
           <Link href="/complaints/new" className={cn(buttonVariants(), "gap-2")}>
-            <Plus className="size-4" aria-hidden="true" /> Report a problem
+            <Plus className="size-4" aria-hidden="true" /> {t("complaints.list.report")}
           </Link>
         }
       />
       {manager && (
         <div className="flex gap-2 text-sm">
-          <Link href={href(base, { view: undefined })} aria-current={showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", showAll ? "bg-primary text-primary-foreground" : "bg-card")}>All in society</Link>
-          <Link href={href(base, { view: "mine" })} aria-current={!showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", !showAll ? "bg-primary text-primary-foreground" : "bg-card")}>Mine</Link>
+          <Link href={href(base, { view: undefined })} aria-current={showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", showAll ? "bg-primary text-primary-foreground" : "bg-card")}>{t("complaints.list.viewAll")}</Link>
+          <Link href={href(base, { view: "mine" })} aria-current={!showAll ? "page" : undefined} className={cn("rounded-full px-4 py-2", !showAll ? "bg-primary text-primary-foreground" : "bg-card")}>{t("complaints.list.viewMine")}</Link>
         </div>
       )}
 
       {tickets.length === 0 ? (
-        <EmptyState icon={Wrench} title="No complaints yet" body="Something broken? Report it with a photo and follow it until it's fixed." />
+        <EmptyState icon={Wrench} title={t("complaints.list.emptyTitle")} body={t("complaints.list.emptyBody")} />
       ) : (
         <>
           <div className="space-y-3">
             <form role="search" action="/complaints" className="flex gap-2">
               {base.view && <input type="hidden" name="view" value={base.view} />}
               {filter !== "all" && <input type="hidden" name="status" value={filter} />}
-              <label htmlFor="complaint-search" className="sr-only">Search complaints</label>
+              <label htmlFor="complaint-search" className="sr-only">{t("complaints.list.searchLabel")}</label>
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input id="complaint-search" name="q" type="search" defaultValue={q} maxLength={80} placeholder="Search by number, problem or flat" className="ps-9" />
+                <Input id="complaint-search" name="q" type="search" defaultValue={q} maxLength={80} placeholder={t("complaints.list.searchPlaceholder")} className="ps-9" />
               </div>
-              <button type="submit" className={buttonVariants({ variant: "outline" })}>Search</button>
+              <button type="submit" className={buttonVariants({ variant: "outline" })}>{t("complaints.list.search")}</button>
             </form>
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("complaints.list.filterLabel")}>
               {COMPLAINT_FILTERS.map((f) => (
                 <Link
                   key={f}
@@ -93,23 +99,23 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
                     f === "overdue" && counts.overdue > 0 && filter !== f && "text-destructive",
                   )}
                 >
-                  {FILTER_LABELS[f]} <span className="tabular-nums opacity-80">{counts[f]}</span>
+                  {t(`complaints.filter.${f}`)} <span className="tabular-nums opacity-80">{counts[f]}</span>
                 </Link>
               ))}
               <a href={exportHref} className="ms-auto inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline">
-                <Download className="size-3.5" aria-hidden="true" /> Download CSV
+                <Download className="size-3.5" aria-hidden="true" /> {t("complaints.list.download")}
               </a>
             </div>
           </div>
 
           {rows.length === 0 ? (
             <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-              Nothing matches. <Link href={href(base, { q: undefined, status: "all" })} className="font-medium text-primary underline">Clear the search and filter</Link>
+              {t("complaints.list.noMatch")} <Link href={href(base, { q: undefined, status: "all" })} className="font-medium text-primary underline">{t("complaints.list.clear")}</Link>
             </p>
           ) : (
             <>
-              <TicketList title="Open" tickets={open} />
-              {done.length > 0 && <TicketList title="Closed" tickets={done} />}
+              <TicketList t={t} locale={locale} title={t("complaints.list.open")} tickets={open} />
+              {done.length > 0 && <TicketList t={t} locale={locale} title={t("complaints.list.closed")} tickets={done} />}
             </>
           )}
         </>
@@ -118,7 +124,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
   );
 }
 
-function TicketList({ title, tickets }: { title: string; tickets: ComplaintRow[] }) {
+function TicketList({ t: tr, locale, title, tickets }: { t: Translate; locale: Locale; title: string; tickets: ComplaintRow[] }) {
   if (tickets.length === 0) return null;
   return (
     <section>
@@ -132,16 +138,16 @@ function TicketList({ title, tickets }: { title: string; tickets: ComplaintRow[]
                 <div className="min-w-0">
                   <p className="truncate font-medium">#{t.number} {t.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {t.place} · {new Date(t.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    {placeLabel(tr, t)} · {dateFormats(locale).short(t.created_at)}
                     {due.label && t.status !== "closed" && (
                       <>
                         {" · "}
-                        <span className={DUE_STYLES[due.state]}>{due.label}</span>
+                        <span className={DUE_STYLES[due.state]}>{dueText(tr, locale, due)}</span>
                       </>
                     )}
                   </p>
                 </div>
-                <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[t.status])}>{STATUS_LABELS[t.status]}</span>
+                <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-medium", STATUS_STYLES[t.status])}>{statusLabel(tr, t.status)}</span>
               </Link>
             </li>
           );

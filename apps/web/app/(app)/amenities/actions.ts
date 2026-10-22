@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
 
 export type AmenityState = { ok?: string; message?: string };
@@ -12,8 +13,9 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SLOTS = [30, 60, 90, 120, 180, 240];
 
 export async function createAmenity(_prev: AmenityState, formData: FormData): Promise<AmenityState> {
+  const t = await getT();
   const { supabase, user, society, can } = await requireSociety();
-  if (!society || !can("notices.manage")) return { message: "Only the committee can add amenities." };
+  if (!society || !can("notices.manage")) return { message: t("amenities.err.onlyCommittee") };
 
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -22,14 +24,14 @@ export async function createAmenity(_prev: AmenityState, formData: FormData): Pr
   const slot = Number(formData.get("slot_minutes"));
   const advance = Number(formData.get("advance_days"));
 
-  if (name.length < 2 || name.length > 80) return { message: "Give the amenity a name (2–80 characters)." };
-  if (description.length > 500) return { message: "Keep the description under 500 characters." };
-  if (!TIME.test(open) || !TIME.test(close) || close <= open) return { message: "Closing time must be after opening time." };
-  if (!SLOTS.includes(slot)) return { message: "Choose a slot length." };
-  if (!(advance >= 1 && advance <= 60)) return { message: "Residents can book 1 to 60 days ahead." };
+  if (name.length < 2 || name.length > 80) return { message: t("amenities.err.name") };
+  if (description.length > 500) return { message: t("amenities.err.descLong") };
+  if (!TIME.test(open) || !TIME.test(close) || close <= open) return { message: t("amenities.err.times") };
+  if (!SLOTS.includes(slot)) return { message: t("amenities.err.slot") };
+  if (!(advance >= 1 && advance <= 60)) return { message: t("amenities.err.advance") };
   // The last slot must end by closing time, and slots start from opening time.
   const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-  if (mins(close) - mins(open) < slot) return { message: "The slot is longer than the opening hours." };
+  if (mins(close) - mins(open) < slot) return { message: t("amenities.err.slotLong") };
 
   const { error } = await supabase.from("amenities").insert({
     society_id: society.id,
@@ -41,9 +43,9 @@ export async function createAmenity(_prev: AmenityState, formData: FormData): Pr
     advance_days: advance,
     created_by: user.id,
   });
-  if (error) return { message: "Couldn't save that. Try again." };
+  if (error) return { message: t("amenities.err.save") };
   revalidatePath("/amenities");
-  return { ok: `${name} added. Residents can book it now.` };
+  return { ok: t("amenities.added", { name }) };
 }
 
 export async function setAmenityActive(formData: FormData) {

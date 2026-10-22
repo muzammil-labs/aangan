@@ -137,6 +137,22 @@ bookings        (id, society_id, amenity_id, unit_id, booked_by, starts_at, ends
 
 Bookings are written only by `book_amenity()`, which locks per amenity (advisory lock) and checks: member of that flat, amenity active, in the future and within `advance_days`, inside opening hours on a slot boundary (India time), no overlap with a confirmed booking, and at most 3 upcoming bookings per flat per amenity. `cancel_booking()` lets the booker, anyone in the flat, or the committee cancel a future booking; a committee cancellation notifies the booker. All members can see who holds which slot (flat only, not the person).
 
+### 2.3e Vendors and emergency contacts (migration 0022)
+
+- `vendors`: who services what (lift, generator, water tank and the rest), with the maintenance contract's start and end dates, value in paise, GSTIN (shape checked here, check character checked in the app) and an optional contract document from Documents (same society, enforced by a trigger). Every member reads it (transparency shows running contracts); `billing.manage` or `society.manage` adds and edits; nobody deletes, a vendor is marked inactive. A value or start date needs an end date. Recording a contract moves no money: paying a vendor is still an expense with a second approver (0007). The app flags contracts ending within 30 days (`amcState` in `@aangan/core`).
+- `emergency_contacts`: the society's own numbers for a hurry (security desk, nearest hospital, lift rescue), with a type, a 24×7 flag and an order. Short service numbers (108, 1912) are allowed. Every member reads; `society.manage` or `tickets.manage` writes; every change is audited. The national numbers (112 first, then 108, 101, 100) are shown by the app and are not stored, so they can't be edited away. There is no in-app SOS: the page's only action is to call.
+
+### 2.3f Today screens (migration 0023)
+
+Two read-only functions, `security definer`, run as the caller (`auth.uid()`), refusing non-members; no new tables.
+
+- `resident_today(society)`: open polls none of the caller's flats has voted on (with flats voted of flats total), the caller's own open complaints (staff name, ETA, whether staff marked it fixed), the month's billed and collected maintenance, complaints fixed and approved spending this month (the same sources as Transparency), and the newest notice with whether the caller has opened it.
+- `committee_today(society)`: queues that appear only for the permission that acts on them: payments waiting (`payments.confirm` or `billing.manage`), expenses recorded by someone else (`payments.approve` or `billing.manage`; the caller's own are never offered, matching the maker-checker rule in 0007), overdue complaints (`tickets.manage`) and join requests (`members.approve`); each with a total and the first four. Plus the month's numbers (collected, flats with a bill past its due date for money roles, complaints fixed on time in 90 days, share of residents who opened the newest notice) and the counts the first-weeks checklist needs. Callers with none of these permissions are refused.
+
+### 2.3g Monthly report (migration 0024)
+
+`monthly_report(society, month)`: one calendar month in India time, read-only, `security definer`, members only, refusing months that haven't started. Returns collected (payments by `received_on`), maintenance billed and paid for that month, approved spending in total and by category, the fund at the start and end (all payments minus all approved expenses to that date), what was owed at month end and the advance held (ledger `dues_receivable` and `advance` as of month end) with the number of flats owing, complaints raised, fixed and fixed on time (and average rating), and the contracts running (0022). It also returns `checks`, three comparisons against the ledger: the month's collected total against the bank debits posted for those payments, all money in to date against the ledger's bank balance, and whether every entry group balances. The report is only called "checked" when all three are true.
+
 ### 2.4 Billing and ledger
 
 ```

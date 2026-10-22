@@ -1,76 +1,42 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { AlertTriangle, CreditCard, IndianRupee, Megaphone, Receipt, Wrench } from "lucide-react";
+import { CheckCircle2, FileText, Megaphone, Receipt } from "lucide-react";
 import { absoluteUrl } from "@aangan/config";
-import { dueStatus, flatLabel, formatRupees } from "@aangan/core";
+import { formatRupees } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { CopyButton } from "@/components/app/copy-button";
-import { EmptyRow, Progress, SectionCard, StatCard } from "@/components/app/dashboard";
+import { Progress, SectionCard } from "@/components/app/dashboard";
 import { PageHeader } from "@/components/app/page-header";
 import { SetupChecklist } from "@/components/app/setup-checklist";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
-import { dateLabel } from "@/lib/money";
-import { getT } from "@/lib/i18n-server";
+import { dateFormats } from "@/lib/dues";
+import { getLocale, getT } from "@/lib/i18n-server";
+import { getCommitteeToday, percent } from "@/lib/today";
 import { decideMembership, regenerateInvite } from "./actions";
 import { SignOffForm } from "./sign-off-form";
 
 export const metadata: Metadata = { title: "Committee" };
 
-type Unit = { number: string; block: { name: string } | null };
-type Pending = { id: string; relation: string; created_at: string; profile: { full_name: string; email: string | null } | null; unit: Unit | null };
-type Waiting = { id: string; utr: string; amount_paise: number; paid_on: string; unit: Unit | null };
-type Late = { id: string; number: number; title: string; status: string; sla_due_at: string | null; area: string; unit: Unit | null };
-type Summary = { billed_paise: number; collected_paise: number; outstanding_paise: number; collection_rate: number | null };
-type Defaulter = { days_overdue: number };
-
-const OPEN = ["open", "assigned", "in_progress"];
-const countOf = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
-
+/**
+ * Committee Today (board review §6.2): one queue of what needs a decision, beside this month's numbers. A queue
+ * shows only for the people whose permission acts on it (committee_today, migration 0023), so nobody is shown a
+ * button the database would refuse.
+ */
 export default async function CommitteePage() {
   const { supabase, society, can } = await requireCommittee();
-  const now = new Date();
-  const nowIso = now.toISOString();
-  const money = can("billing.manage") || can("payments.confirm");
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const fmt = dateFormats(locale);
 
-  const [{ data: soc }, { data: pending }, { data: balances }, openCount, overdueCount, { data: lateRows }, { data: waitingRows }, waitingCount, summary, defaulters, unitCount, ruleCount, invoiceCount, residentCount, noticeCount, baselineCount] =
-    await Promise.all([
-      supabase.from("societies").select("invite_code, upi_id").eq("id", society.id).single(),
-      supabase
-        .from("memberships")
-        .select("id, relation, created_at, profile:profiles!memberships_profile_id_fkey(full_name, email), unit:units(number, block:blocks(name))")
-        .eq("society_id", society.id)
-        .eq("status", "pending")
-        .order("created_at"),
-      can("billing.manage")
-        ? supabase.from("opening_balances").select("amount_paise, signed_off_at, imported_by").eq("society_id", society.id)
-        : Promise.resolve({ data: null }),
-      countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", OPEN)),
-      countOf(supabase.from("tickets").select("id", { count: "exact", head: true }).eq("society_id", society.id).in("status", OPEN).lt("sla_due_at", nowIso)),
-      supabase
-        .from("tickets")
-        .select("id, number, title, status, sla_due_at, area, unit:units(number, block:blocks(name))")
-        .eq("society_id", society.id)
-        .in("status", OPEN)
-        .lt("sla_due_at", nowIso)
-        .order("sla_due_at")
-        .limit(4),
-      money
-        ? supabase.from("utr_submissions").select("id, utr, amount_paise, paid_on, unit:units(number, block:blocks(name))").eq("society_id", society.id).eq("status", "submitted").order("created_at").limit(4)
-        : Promise.resolve({ data: [] }),
-      money ? countOf(supabase.from("utr_submissions").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("status", "submitted")) : 0,
-      supabase.rpc("collection_summary", { p_society: society.id, p_period: nowIso.slice(0, 10) }).maybeSingle<Summary>(),
-      money ? supabase.rpc("defaulters", { p_society: society.id }) : Promise.resolve({ data: null }),
-      countOf(supabase.from("units").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
-      countOf(supabase.from("billing_rules").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
-      countOf(supabase.from("invoices").select("id", { count: "exact", head: true }).eq("society_id", society.id)),
-      countOf(supabase.from("memberships").select("id", { count: "exact", head: true }).eq("society_id", society.id).eq("status", "active").not("unit_id", "is", null)),
-      countOf(supabase.from("notices").select("id", { count: "exact", head: true }).eq("society_id", society.id).is("deleted_at", null)),
-      can("billing.manage") ? countOf(supabase.from("society_baselines").select("id", { count: "exact", head: true }).eq("society_id", society.id)) : 1,
-    ]);
-  const t = await getT();
+  const [today, { data: soc }, { data: balances }] = await Promise.all([
+    getCommitteeToday(supabase, society.id),
+    supabase.from("societies").select("invite_code").eq("id", society.id).single(),
+    can("billing.manage")
+      ? supabase.from("opening_balances").select("amount_paise, signed_off_at, imported_by").eq("society_id", society.id)
+      : Promise.resolve({ data: null }),
+  ]);
 
   const inviteUrl = absoluteUrl(`/join/${soc?.invite_code}`);
   const qrSvg = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, width: 192 });
@@ -84,37 +50,40 @@ export default async function CommitteePage() {
     ? await supabase.from("profiles").select("full_name").in("id", importerIds)
     : { data: [] as { full_name: string }[] };
   const importerNames = (importers ?? []).map((p) => p.full_name).join(", ");
-  const sum = summary.data;
-  const rate = Math.round(Number(sum?.collection_rate ?? 0));
-  const overdueFlats = ((defaulters.data ?? []) as Defaulter[]).filter((d) => d.days_overdue > 0).length;
-  const late = (lateRows ?? []) as unknown as Late[];
-  const waiting = (waitingRows ?? []) as unknown as Waiting[];
-  const requests = (pending ?? []) as unknown as Pending[];
+
+  const m = today.month;
+  const rate = percent(m.collected_paise, m.billed_paise);
+  const queues = [today.payments, today.expenses, today.overdue_tickets, today.joins];
+  const waiting = queues.reduce((n, q) => n + (q?.total ?? 0), 0) + (unsigned.length > 0 ? 1 : 0);
+  const s = today.setup;
   const steps = [
-    { key: "flats", title: "Add your flats", body: "Upload the flat list (blocks, numbers, areas) from a spreadsheet.", href: "/committee/flats", done: unitCount > 0 },
-    { key: "balances", title: t("setup.stepBalancesTitle"), body: t("setup.stepBalancesBody"), href: "/committee/flats#balances", done: unitCount > 0 && unsigned.length === 0 },
-    { key: "baseline", title: t("setup.stepBaselineTitle"), body: t("setup.stepBaselineBody"), href: "/committee/baseline", done: baselineCount > 0 },
-    { key: "upi", title: "Set the society's UPI ID", body: "Where residents pay. Use the society account, never a personal one.", href: "/committee/billing", done: !!soc?.upi_id },
-    { key: "rule", title: "Add the monthly maintenance charge", body: "Per sq ft or the same for every flat.", href: "/committee/billing", done: ruleCount > 0 },
-    { key: "invoices", title: "Send the first invoices", body: "One tap creates this month's invoices for every flat.", href: "/committee/billing", done: invoiceCount > 0 },
-    { key: "invite", title: "Invite residents", body: "Share the link or QR in your WhatsApp group.", href: "/committee#invite", done: residentCount >= 3 },
-    { key: "notice", title: "Post a welcome notice", body: "Tell residents what Aangan is for and how to pay.", href: "/notices", done: noticeCount > 0 },
+    { key: "flats", title: "Add your flats", body: "Upload the flat list (blocks, numbers, areas) from a spreadsheet.", href: "/committee/flats", done: s.units > 0 },
+    { key: "balances", title: t("setup.stepBalancesTitle"), body: t("setup.stepBalancesBody"), href: "/committee/flats#balances", done: s.units > 0 && unsigned.length === 0 },
+    { key: "baseline", title: t("setup.stepBaselineTitle"), body: t("setup.stepBaselineBody"), href: "/committee/baseline", done: can("billing.manage") ? s.baselines > 0 : true },
+    { key: "upi", title: "Set the society's UPI ID", body: "Where residents pay. Use the society account, never a personal one.", href: "/committee/billing", done: s.upi_set },
+    { key: "rule", title: "Add the monthly maintenance charge", body: "Per sq ft or the same for every flat.", href: "/committee/billing", done: s.rules > 0 },
+    { key: "invoices", title: "Send the first invoices", body: "One tap creates this month's invoices for every flat.", href: "/committee/billing", done: s.invoices > 0 },
+    { key: "invite", title: "Invite residents", body: "Share the link or QR in your WhatsApp group.", href: "/committee#invite", done: s.residents >= 3 },
+    { key: "notice", title: "Post a welcome notice", body: "Tell residents what Aangan is for and how to pay.", href: "/notices", done: s.notices > 0 },
   ];
-  const month = now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
+  const month = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Committee overview"
+        title={t("today.committeeToday")}
         description={`${society.name} · ${month}`}
         actions={
           <>
             <Link href="/notices" className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
-              <Megaphone className="size-4" aria-hidden="true" /> Notices
+              <Megaphone className="size-4" aria-hidden="true" /> {t("nav.notices")}
+            </Link>
+            <Link href="/reports" className={cn(buttonVariants({ variant: "outline" }), "gap-2 bg-card")}>
+              <FileText className="size-4" aria-hidden="true" /> {t("report.indexTitle")}
             </Link>
             {can("billing.manage") && (
               <Link href="/committee/billing" className={cn(buttonVariants(), "gap-2")}>
-                <Receipt className="size-4" aria-hidden="true" /> Billing
+                <Receipt className="size-4" aria-hidden="true" /> {t("nav.billing")}
               </Link>
             )}
           </>
@@ -123,117 +92,116 @@ export default async function CommitteePage() {
       <CommitteeTabs />
       <SetupChecklist steps={steps} />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
-        <StatCard
-          icon={IndianRupee}
-          label="Collected this month"
-          value={formatRupees(Number(sum?.collected_paise ?? 0))}
-          detail={`${rate}% of ${formatRupees(Number(sum?.billed_paise ?? 0))} billed`}
-          footer={<Progress value={rate} label={`${rate}% of this month's dues collected`} />}
-          href={money ? "/committee/dues" : undefined}
-        />
-        <StatCard
-          icon={AlertTriangle}
-          label="Outstanding"
-          value={formatRupees(Number(sum?.outstanding_paise ?? 0))}
-          detail={money ? (overdueFlats ? `${overdueFlats} flats past their due date` : "No flat is past its due date") : "Across all flats"}
-          tone={overdueFlats ? "marigold" : "neutral"}
-          href={money ? "/committee/dues" : undefined}
-        />
-        <StatCard
-          icon={Wrench}
-          label="Open complaints"
-          value={openCount}
-          detail={overdueCount ? `${overdueCount} overdue` : "None overdue"}
-          tone={overdueCount ? "danger" : "brand"}
-          href="/complaints"
-        />
-        <StatCard
-          icon={CreditCard}
-          label="Payments to confirm"
-          value={money ? waitingCount : "—"}
-          detail={money ? (waitingCount ? "Check them against the bank" : "Queue is clear") : "Treasurer and president only"}
-          tone={waitingCount ? "marigold" : "neutral"}
-          href={money ? "/committee/payments" : undefined}
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <SectionCard title="Payments waiting for confirmation" href={money ? "/committee/payments" : undefined} linkLabel="Open queue">
-          {!money ? (
-            <EmptyRow>Only the treasurer and president confirm payments.</EmptyRow>
-          ) : waiting.length === 0 ? (
-            <EmptyRow>Nothing waiting. New UPI payments appear here as residents submit them.</EmptyRow>
-          ) : (
-            <ul className="divide-y">
-              {waiting.map((w) => (
-                <li key={w.id}>
-                  <Link href="/committee/payments" className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/60">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">Flat {w.unit ? flatLabel(w.unit) : "—"}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        UTR <span className="font-mono">{w.utr}</span> · paid {dateLabel(w.paid_on)}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatRupees(w.amount_paise)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <SectionCard title={waiting > 0 ? t("today.queueTitleCount", { count: waiting }) : t("today.queueTitle")}>
+          {waiting === 0 && (
+            <p className="flex items-center gap-2 px-5 py-8 text-sm text-muted-foreground">
+              <CheckCircle2 className="size-5 shrink-0 text-brand" aria-hidden="true" /> {t("today.queueClear")}
+            </p>
           )}
-        </SectionCard>
 
-        <SectionCard title="Overdue complaints" href="/complaints">
-          {late.length === 0 ? (
-            <EmptyRow>Nothing overdue. Every open complaint is within its target time.</EmptyRow>
-          ) : (
-            <ul className="divide-y">
-              {late.map((t) => (
-                <li key={t.id}>
-                  <Link href={`/complaints/${t.id}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/60">
-                    <span className="w-10 shrink-0 text-xs font-medium text-muted-foreground tabular-nums">#{t.number}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{t.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{t.area === "common" || !t.unit ? "Common area" : `Flat ${flatLabel(t.unit)}`}</p>
-                    </div>
-                    <span className="shrink-0 text-xs font-medium text-destructive">{dueStatus(t.sla_due_at, t.status).label}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {can("billing.manage") && unsigned.length > 0 && (
+            <div className="space-y-3 border-b bg-marigold-soft px-5 py-4 text-marigold-strong last:border-b-0">
+              <div>
+                <h3 className="text-sm font-semibold">{t("setup.bannerTitle")}</h3>
+                <p className="mt-1 text-sm">
+                  {[
+                    owing.length > 0 && t("setup.bannerOwe", { count: owing.length, amount: formatRupees(owingTotal) }),
+                    ahead.length > 0 && t("setup.bannerAdvance", { count: ahead.length, amount: formatRupees(aheadTotal) }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  {" · "}
+                  <Link href="/committee/flats#balances" className="font-medium underline underline-offset-2">{t("setup.bannerCheck")}</Link>
+                </p>
+                {importerNames && <p className="mt-1 text-sm">{t("setup.bannerImporter", { name: importerNames })}</p>}
+              </div>
+              <SignOffForm label={t("setup.signOff")} pendingLabel={t("setup.signingOff")} />
+            </div>
           )}
-        </SectionCard>
-      </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-        <SectionCard title={`Join requests${requests.length ? ` (${requests.length})` : ""}`}>
-          {requests.length === 0 ? (
-            <EmptyRow>No one is waiting. Share the invite to bring residents in.</EmptyRow>
-          ) : (
-            <ul className="divide-y">
-              {requests.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          {today.payments && today.payments.total > 0 && (
+            <QueueGroup title={t("today.payments", { count: today.payments.total })} href="/committee/payments" action={t("today.review")} more={today.payments.total - today.payments.items.length} moreText={(n) => t("today.queueMore", { count: n })}>
+              {today.payments.items.map((p) => (
+                <QueueRow key={p.id} href="/committee/payments" title={t("today.paymentItem", { flat: p.flat, utr: p.utr })} detail={t("today.paymentPaid", { date: fmt.short(p.paid_on) })} end={formatRupees(p.amount_paise)} />
+              ))}
+            </QueueGroup>
+          )}
+
+          {today.expenses && today.expenses.total > 0 && (
+            <QueueGroup title={t("today.expenses", { count: today.expenses.total })} href="/committee/expenses" action={t("today.review")} hint={t("today.expensesHint")} more={today.expenses.total - today.expenses.items.length} moreText={(n) => t("today.queueMore", { count: n })}>
+              {today.expenses.items.map((e) => (
+                <QueueRow key={e.id} href="/committee/expenses" title={e.description} detail={e.vendor ?? undefined} end={formatRupees(e.amount_paise)} />
+              ))}
+            </QueueGroup>
+          )}
+
+          {today.overdue_tickets && today.overdue_tickets.total > 0 && (
+            <QueueGroup title={t("today.overdue", { count: today.overdue_tickets.total })} href="/complaints" action={t("today.open")} more={today.overdue_tickets.total - today.overdue_tickets.items.length} moreText={(n) => t("today.queueMore", { count: n })}>
+              {today.overdue_tickets.items.map((c) => (
+                <QueueRow key={c.id} href={`/complaints/${c.id}`} title={t("today.overdueItem", { number: c.number, title: c.title })} detail={c.flat ? t("shell.flat", { flat: c.flat }) : t("today.commonArea")} />
+              ))}
+            </QueueGroup>
+          )}
+
+          {today.joins && today.joins.total > 0 && (
+            <QueueGroup title={t("today.joins", { count: today.joins.total })} more={today.joins.total - today.joins.items.length} moreText={(n) => t("today.queueMore", { count: n })}>
+              {today.joins.items.map((j) => (
+                <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">{p.profile?.full_name ?? "Unknown"}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {p.unit ? `Flat ${flatLabel(p.unit)}` : "No flat"} · {p.relation}
-                      {p.profile?.email ? ` · ${p.profile.email}` : ""}
-                    </p>
+                    <p className="truncate text-sm font-medium">{t("today.joinItem", { name: j.name, relation: j.relation })}</p>
+                    <p className="truncate text-xs text-muted-foreground">{j.flat ? t("shell.flat", { flat: j.flat }) : t("today.noFlat2")}</p>
                   </div>
-                  {can("members.approve") && (
-                    <form action={decideMembership} className="flex gap-2">
-                      <input type="hidden" name="membership" value={p.id} />
-                      <SubmitButton name="decision" value="reject" variant="outline">Reject</SubmitButton>
-                      <SubmitButton name="decision" value="approve">Approve</SubmitButton>
-                    </form>
-                  )}
+                  <form action={decideMembership} className="flex gap-2">
+                    <input type="hidden" name="membership" value={j.id} />
+                    <SubmitButton name="decision" value="reject" variant="outline" className="min-h-11">{t("today.reject")}</SubmitButton>
+                    <SubmitButton name="decision" value="approve" className="min-h-11">{t("today.approve")}</SubmitButton>
+                  </form>
                 </li>
               ))}
-            </ul>
+            </QueueGroup>
           )}
         </SectionCard>
 
-        <div id="invite" className="min-w-0 scroll-mt-24">
+        <SectionCard title={t("today.month")}>
+          <dl className="divide-y">
+            <div className="space-y-2 px-5 py-4">
+              <dt className="text-xs font-medium text-muted-foreground">{t("today.collected")}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{m.billed_paise > 0 ? `${rate}%` : t("today.notAvailable")}</dd>
+              {m.billed_paise > 0 && (
+                <dd className="space-y-1">
+                  <Progress value={rate} label={t("today.collectedOf", { rate, billed: formatRupees(m.billed_paise) })} />
+                  <span className="block text-xs text-muted-foreground">{t("today.collectedOf", { rate, billed: formatRupees(m.billed_paise) })}</span>
+                </dd>
+              )}
+            </div>
+            {m.overdue_flats !== null && (
+              <div className="px-5 py-4">
+                <dt className="text-xs font-medium text-muted-foreground">{t("today.overdueFlats")}</dt>
+                <dd className={cn("mt-1 text-xl font-semibold tabular-nums", m.overdue_flats > 0 && "text-marigold-strong")}>
+                  {m.overdue_flats > 0 ? (
+                    <Link href="/committee/dues" className="hover:underline">{m.overdue_flats}</Link>
+                  ) : (
+                    t("today.overdueFlatsNone")
+                  )}
+                </dd>
+              </div>
+            )}
+            <div className="px-5 py-4">
+              <dt className="text-xs font-medium text-muted-foreground">{t("today.fixedOnTime")}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{m.fixed > 0 ? `${percent(m.fixed_on_time, m.fixed)}%` : t("today.notAvailable")}</dd>
+              {m.fixed > 0 && <dd className="mt-1 text-xs text-muted-foreground">{t("today.fixedOnTimeOf", { on: m.fixed_on_time, fixed: m.fixed })}</dd>}
+            </div>
+            <div className="px-5 py-4">
+              <dt className="text-xs font-medium text-muted-foreground">{t("today.noticeRead")}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{m.notice_read_percent === null ? t("today.notAvailable") : `${m.notice_read_percent}%`}</dd>
+              {m.notice_read_percent !== null && <dd className="mt-1 text-xs text-muted-foreground">{t("today.noticeReadHint")}</dd>}
+            </div>
+          </dl>
+        </SectionCard>
+      </div>
+
+      <div id="invite" className="scroll-mt-24">
         <SectionCard title="Invite residents">
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start">
             <div className="w-36 shrink-0 rounded-lg border bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="QR code for the invite link" role="img" />
@@ -264,30 +232,56 @@ export default async function CommitteePage() {
             </div>
           </div>
         </SectionCard>
-        </div>
       </div>
-
-      {can("billing.manage") && unsigned.length > 0 && (
-        <section className="flex flex-col gap-4 rounded-xl border border-marigold/40 bg-marigold-soft p-5 text-marigold-strong sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-sm font-semibold">{t("setup.bannerTitle")}</h2>
-            <p className="mt-1 text-sm">
-              {[
-                owing.length > 0 && t("setup.bannerOwe", { count: owing.length, amount: formatRupees(owingTotal) }),
-                ahead.length > 0 && t("setup.bannerAdvance", { count: ahead.length, amount: formatRupees(aheadTotal) }),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-              {" · "}
-              <Link href="/committee/flats#balances" className="font-medium underline underline-offset-2">
-                {t("setup.bannerCheck")}
-              </Link>
-            </p>
-            {importerNames && <p className="mt-1 text-sm">{t("setup.bannerImporter", { name: importerNames })}</p>}
-          </div>
-          <SignOffForm label={t("setup.signOff")} pendingLabel={t("setup.signingOff")} />
-        </section>
-      )}
     </div>
+  );
+}
+
+/** One kind of decision: how many wait, where to act on all of them, and the first few. */
+function QueueGroup({
+  title,
+  href,
+  action,
+  hint,
+  more,
+  moreText,
+  children,
+}: {
+  title: string;
+  href?: string;
+  action?: string;
+  hint?: string;
+  more: number;
+  moreText: (n: number) => string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="border-b last:border-b-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/40 px-5 py-2.5">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </div>
+        {href && action && (
+          <Link href={href} className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">{action}</Link>
+        )}
+      </div>
+      <ul className="divide-y">{children}</ul>
+      {more > 0 && <p className="px-5 pb-3 text-xs text-muted-foreground">{moreText(more)}</p>}
+    </div>
+  );
+}
+
+function QueueRow({ href, title, detail, end }: { href: string; title: string; detail?: string; end?: string }) {
+  return (
+    <li>
+      <Link href={href} className="flex min-h-11 items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/60">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{title}</p>
+          {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+        </div>
+        {end && <span className="shrink-0 text-sm font-semibold tabular-nums">{end}</span>}
+      </Link>
+    </li>
   );
 }

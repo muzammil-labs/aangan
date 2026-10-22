@@ -9,6 +9,7 @@ const TABS = [
   { href: "/committee/members", label: "Members" },
   { href: "/committee/flats", label: "Flats" },
   { href: "/committee/staff", label: "Staff" },
+  { href: "/committee/vendors", label: "Vendors" },
   { href: "/committee/billing", label: "Billing" },
   { href: "/committee/payments", label: "Payments" },
   { href: "/committee/dues", label: "Collections" },

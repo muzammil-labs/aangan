@@ -4,6 +4,8 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 
 ## A. Needs you (do these before real residents; none is urgent for a demo)
 
+- **Telugu sign-off (milestone 7):** name one native Telugu reviewer (ideally from the pilot society). They run `npm run i18n:export`, correct the sheet, and you run `npm run i18n:import -- --reviewer "Name"`. Also collect about 10 short Telugu voice notes ("the lift is stuck") for the live voice-complaint check. Until then every Telugu string is a draft.
+
 | # | What | Why it matters | How long |
 |---|---|---|---|
 | 0 | **Netlify deploys are paused until about 19 Nov** (free plan: 300 credits a month, 15 per production deploy, all used) | The live site is frozen on the build of 20 Oct 07:19. New code (amenity booking, security hardening, activity log polish, upload checks) is committed and tested but not live. The database is already updated and works with the old site. Options: wait for the reset; upgrade the Netlify team (Usage & billing, Upgrade); or move hosting. After either, press **Trigger deploy** once. `netlify.toml` now skips docs/tests/migration-only commits to save credits. | 5 min to upgrade |
@@ -16,6 +18,7 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 | 7 | **Sales contact** (`SALES_WHATSAPP`, `SALES_EMAIL`) | The landing page's "Start your free trial" button needs somewhere to go. | 2 min |
 | 8 | ~~Apply migrations 0017–0021~~ **Done 21 Oct**: staging and production, from the "Apply database migrations" workflow (runs 12 and 14), after a backup | Nothing left to do: the code that needs them can deploy. The live code keeps working on the new schema (every change adds or widens). | done |
 | 10 | **Email delivery: add a `JOBS_SECRET`** (32+ random characters) to the site's environment, and the same value plus `APP_URL` as GitHub repo secrets | The hourly "Deliver notifications" workflow does nothing until both exist; emails still go out right after actions once `RESEND_API_KEY` is set (A3). Resend's free tier is about 100 emails a day: enough for a pilot because each person gets one grouped email per run, but a paid plan is needed before a 150-flat society's notice day | 5 min |
+| 11 | **Send about 20 real UPI payment screenshots** (GPay, PhonePe, Paytm, BHIM, two or three bank apps; success, plus a few failed or pending). Hide the payer's name and phone first. Put them in a private folder, not the repo | The screenshot reader (milestone 6) is tested with realistic replies, not pictures. Before real residents use it, it must be run against real screenshots and meet the board review's pass mark (§8.2). Until then keep AI off, or tell residents it is a helper they check | 30 min |
 | 9 | **Add `PLATFORM_ADMIN_EMAILS` to the "aangan" cloud environment** | Cloud sessions can't sign in as the demo president/treasurer/resident (journey tests skip) without it. The other staging variables are already there. | 2 min |
 
 ## B. Product ideas, in the order I would build them
@@ -23,9 +26,9 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 1. ~~Bank-statement matching~~ **Built** (Committee, Payments). Next step on this theme: remember each bank's column layout, and auto-suggest the match as soon as a resident submits.
 2. **Automatic reminders and escalation**: scheduled WhatsApp/email reminders before and after the due date, and an alert to the president when a complaint breaches its deadline. Needs email (A3) first.
 3. **Telugu (and Hindi) interface**: the largest adoption lever for older residents and staff in Hyderabad. The text is already centralised enough to translate page by page.
-4. **Monthly report PDF** for the committee and notice board: collected, spent, pending, complaints closed. The data already exists on the transparency page.
+4. ~~Monthly report PDF~~ **Built** ("Aangan Clear": Reports, one page a month, print or save as PDF, picture for WhatsApp in English and Telugu; migration 0024). Next step: email it to the committee on the 1st, once email delivery (A10) is on.
 5. **Meetings and AGM tools**: agendas, attendance, quorum and minutes stored under Documents; reuses polls for resolutions.
-6. **Vendor and AMC register**: contracts, renewal dates and reminders (lift, DG, water tank). Ties into expenses.
+6. ~~Vendor and AMC register~~ **Built** (Committee, Vendors; running contracts on Transparency; migration 0022). Next step: an inbox reminder to the treasurer 30 days before a contract ends.
 7. **Resident directory (opt-in)** with emergency contacts and vehicle details. Needs a clear consent screen under the privacy notice.
 8. **Android app via Capacitor** with push notifications, after email and WhatsApp alerts exist.
 9. **Keep MyGate at the gate**: do not build visitor management now; revisit once there are paying societies who ask for it.
@@ -45,4 +48,6 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 - Amenity slots are fixed-length per amenity; multi-hour events book several slots, up to 3 upcoming per flat.
 - A society with a single committee member cannot approve its own spending: the second approver rule is deliberate and is enforced by the database. The president and treasurer should both have accounts.
 - Dark mode is opt-in from the account menu; light is the default.
-- The shareable receipt picture is English only: its image renderer has no Telugu font bundled yet (the receipt page itself is translated). Add Noto Sans Telugu (TTF, under the 500 KB bundle limit as a subset) when the Telugu review is done.
+- **Email text is in the person's language only around the edges.** The subject line, "open it here" and the footer follow the account language (English or Telugu), but each item's own title and body (a reminder like "₹2,750 maintenance due on 10 Oct", a complaint update, a poll) are written in English by the database when the item is created, and the inbox shows the same text. Making them translatable means storing a message key and its values on the item instead of finished text. Do it with the Telugu review (milestone 7), starting with the dues reminders, which every resident gets.
+- **Web push (milestone 3, slice 3) is not built.** It needs the VAPID key pair (the owner generates it; it is a secret) and a real Android phone to verify; iPhone only works once the app is added to the home screen. It can be built dark ahead of the keys if wanted.
+- The shareable receipt picture is English only. The Telugu, Latin and rupee fonts are now bundled in `apps/web/assets/fonts/` (the monthly report uses them), so the receipt can follow once its Telugu is reviewed: load them with `loadReportFonts()` and use `REPORT_FONT_FAMILY`.

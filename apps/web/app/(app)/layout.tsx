@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ACTION_KINDS } from "@/lib/inbox";
 import { ViewTransition } from "react";
-import { Bell, Plus } from "lucide-react";
+import { Bell, Plus, Siren } from "lucide-react";
 import { redirect } from "next/navigation";
 import { flatLabel } from "@aangan/core";
 import { buttonVariants, cn } from "@aangan/ui";
@@ -54,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <I18nProvider locale={locale}>
-    <div lang={locale} dir={dirOf(locale)} className="min-h-screen overflow-x-clip bg-background lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div lang={locale} dir={dirOf(locale)} className="min-h-screen overflow-x-clip bg-background lg:grid lg:grid-cols-[260px_minmax(0,1fr)] print:block">
       <StripAuthParams />
       <a
         href="#main"
@@ -63,7 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {t("shell.skip")}
       </a>
 
-      <aside className="sticky top-0 hidden h-screen border-e bg-card lg:block">
+      <aside className="sticky top-0 hidden h-screen border-e bg-card lg:block print:hidden">
         <AppSidebar
           society={society}
           unread={unread}
@@ -73,7 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80">
+        <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80 print:hidden">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
             <Link href="/home" aria-label={t("shell.home")} className="rounded-lg lg:hidden">
               <Logo size="sm" />
@@ -90,6 +90,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <Plus className="size-4" aria-hidden="true" /> {t("shell.reportProblem")}
                 </Link>
               )}
+              <Link
+                href="/emergency"
+                aria-label={t("shell.emergency")}
+                className="inline-flex size-11 items-center justify-center rounded-lg text-destructive transition-colors hover:bg-destructive/10"
+              >
+                <Siren className="size-5" aria-hidden="true" />
+              </Link>
               <Link
                 href="/inbox"
                 aria-label={unread ? t("shell.inboxUnread", { count: unread }) : t("shell.inbox")}

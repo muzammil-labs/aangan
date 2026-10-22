@@ -37,3 +37,21 @@ export function ProgressTracker({ steps, current, label }: { steps: string[]; cu
     </ol>
   );
 }
+
+/**
+ * The tracker in one line, for lists: filled dots are done, the ringed dot is the step being waited for. The text
+ * label says the same in words, so colour and shape are never the only signal.
+ */
+export function TrackerDots({ total, current, label }: { total: number; current: number; label: string }) {
+  return (
+    <span role="img" aria-label={label} className="inline-flex items-center gap-1">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className={cn("size-2.5 rounded-full border", i < current ? "border-brand bg-brand" : i === current ? "border-brand bg-card ring-2 ring-brand/30" : "border-border bg-card")}
+        />
+      ))}
+    </span>
+  );
+}
