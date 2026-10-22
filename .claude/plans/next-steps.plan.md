@@ -212,8 +212,9 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
    recorded by the treasurer and approved by a second person; monthly report "Checked"; money check 0 problems.
 3. **E0.3** Journeys for the uncovered flows. **Written 22 Oct:** `second-person-money.e2e.ts` (expense and cash-payment
    maker-checker; the ₹1 cash entry is rejected at the end, so no money moves). Opening balances are covered by
-   `committee-setup.e2e.ts`. **Left:** polls and amenity booking need seeded data first (add a poll and an amenity to
-   `packages/db/seed/demo-society.sql`, then read-mostly journeys). Done: all journeys green on staging twice.
+   `committee-setup.e2e.ts`. Polls and amenities: the demo seed now has an open poll and a clubhouse, and
+   `polls-and-amenities.e2e.ts` reads them (it skips on a society seeded before; re-seed staging). Done: all journeys
+   green on staging twice.
 
 ### E1. Live AI checks — *gate: AI stays off for residents (`AI_ENABLED=false`) until it passes*. Needs Y2, N5.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
