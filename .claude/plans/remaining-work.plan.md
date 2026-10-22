@@ -156,6 +156,8 @@ Each task: goal, files, pattern to copy, how to check it. Sizes: S < 1 h, M 1–
   hard-codes "approved by"; switch to `expenseLabelT` and catalog strings (committee screens aren't in the Telugu
   guard test yet, so this is consistency, not a test failure).
 - Pagination for long committee lists (flats with dues, invoices, activity) once a society has a year of data.
+  *22 Oct: Billing → Recent invoices now shows 50 and has "Show more invoices" (`?n=`, up to 1,000); it used to stop at 30,
+  which hid most of a 150-flat society's monthly run. Activity (100) and Payments (20 recent) still have fixed caps.*
 - Uptime check: a free external monitor on `/` and `/login` (owner creates the account; document it in
   `docs/specs/operations.md`).
 
