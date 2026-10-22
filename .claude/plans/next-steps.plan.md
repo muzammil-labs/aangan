@@ -1,6 +1,6 @@
 # Aangan: next steps, from "built" to "first society paying"
 
-*Master plan, **v2** (22 Oct 2026). Owner: the founder. Builders: any Claude session (each engineering item is written
+*Master plan, **v4** (22 Oct 2026). Owner: the founder. Builders: any Claude session (each engineering item is written
 so a Sonnet session can pick it up cold, with files and a "done when"). The build order and milestone status live in
 `.claude/prds/aangan-pilot-readiness.prd.md`; code conventions live in `.claude/plans/remaining-work.plan.md`. This file
 answers: **what happens next, in what order, by whom, and how we know each step worked.** How v2 differs from v1 is at
@@ -237,9 +237,10 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   breach runbook (`docs/runbooks/incident.md`). **[Lawyer review before the first pilot — owner.]**
 
 ### E5. Join-day help — *protects the 60% join metric*. Size S.
-- A printable "how to join" card in English and Telugu (Google sign-in first: every Android phone already has a
-  Google account), and a lobby help-desk script for the committee. Verify the join flow on a low-end Android phone with
-  Telugu as the phone's language.
+- **Drafted:** the help-desk script, block-champion brief and join-card text (`docs/runbooks/join-day.md`; Google
+  sign-in first, since every Android phone already has a Google account).
+- **Left:** the card's Telugu (reviewer), a printable A6 layout (a page like `committee/poster`, generated per society
+  with its join link), and a check of the join flow on a low-end Android phone set to Telugu.
 
 ### E6. Fix-forward
 - Keep half of each week free for what E0 and the first week turn up. One batched deploy a week; severity-1 (money
@@ -379,7 +380,18 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 
 ---
 
-## 13. What changed from v1
+## 13. What changed
+
+### v3 → v4 (product lens, prices checked)
+- A buyer/user map with each person's first win; the treasurer's first ₹1 receipt on setup day as time-to-value (§3.0).
+- Discovery answers become the recorded baseline and the case study's "before" (§3.5a); the offer allows paying from
+  the next quarter after committee approval (§3.5).
+- Five drafts written and linked: pilot agreement, one-page proposal, WhatsApp messages, treasurer guide, join-day
+  runbook (§3.4).
+- A two-week calendar with real dates (§2a) and a verified monthly cost of going live (§4.2a); the exact Supabase
+  setting for the email limit (Y3).
+
+### v1 → v2
 
 - **Sales became the critical path (council, unanimous).** A sales lane (§3), a 75/15/10 time split (§2), a weekly
   sales review, and an explicit answer to "why switch from free?" (lead with money, not the helpdesk).
