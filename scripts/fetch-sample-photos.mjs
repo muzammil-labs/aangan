@@ -23,10 +23,10 @@ const TOPICS = [
   ["plumbing", "burst-pipe", "burst pipe water"],
   ["housekeeping", "garbage", "overflowing garbage bin street"],
   ["housekeeping", "garbage-pile", "pile of garbage rubbish dump"],
-  ["electrical", "hanging-wires", "electrical wires hanging"],
+  ["electrical", "hanging-wires", "tangled electrical wires wall building"],
   ["electrical", "meter-box", "electricity meter box"],
   ["electrical", "exposed-wiring", "exposed wiring"],
-  ["civil", "wall-damp", "damp wall mould"],
+  ["civil", "wall-damp", "mould on wall damp ceiling room"],
   ["civil", "wall-damage", "water damaged wall ceiling"],
   ["civil", "cracked-wall", "cracked wall building"],
   ["none", "corridor", "apartment building corridor"],
@@ -36,7 +36,7 @@ const PER_TOPIC = 2;
 const headers = { "User-Agent": "AanganLiveCheck/1.0 (https://github.com/muzammil-labs/aangan; AI live check)" };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const bad = /diagram|map|logo|icon|flag|coat of arms|drawing|painting|illustration|poster|screenshot|sketch/i;
+const bad = /engraving|pictures of|landscape|\(18\d\d\)|\(19[0-4]\d\)|railway|railroad|tram|trolley|obus|overhead|catenary|diagram|map|logo|icon|flag|coat of arms|drawing|painting|illustration|poster|screenshot|sketch/i;
 
 async function search(q) {
   const url =
