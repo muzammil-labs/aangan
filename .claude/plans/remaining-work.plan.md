@@ -47,6 +47,8 @@ signed-out smoke tests). Database behaviour is tested in PGlite: `npx vitest run
 
 ## Owner-only (not for a model; listed so nobody builds around them)
 
+**The ordered, shortest path for the owner is `docs/runbooks/owner-launch-path.md`.**
+
 Tracked in `docs/improvement-ideas.md` §A: Gemini billing; Supabase Pro; domain + Resend; publish the Google consent
 screen; real society UPI ID; rotate keys; `JOBS_SECRET`; **VAPID keys** (`node scripts/vapid-keys.mjs` → Netlify env)
 for push; **staging variables in the cloud environment** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
