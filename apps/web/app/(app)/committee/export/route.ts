@@ -8,12 +8,12 @@ export const dynamic = "force-dynamic";
 const PAGE = 1000;
 
 /** Every row of one table for this society, a page at a time (the API returns at most 1,000 rows per request). */
-async function allRows(supabase: SupabaseClient, table: string, societyId: string): Promise<Record<string, unknown>[] | null> {
+async function allRows(supabase: SupabaseClient, table: string, select: string, societyId: string): Promise<Record<string, unknown>[] | null> {
   const out: Record<string, unknown>[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase.from(table).select("*").eq("society_id", societyId).range(from, from + PAGE - 1);
+    const { data, error } = await supabase.from(table).select(select).eq("society_id", societyId).range(from, from + PAGE - 1);
     if (error) return null;
-    out.push(...((data ?? []) as Record<string, unknown>[]));
+    out.push(...((data ?? []) as unknown as Record<string, unknown>[]));
     if (!data || data.length < PAGE) return out;
   }
 }
@@ -29,10 +29,10 @@ export async function GET() {
   if (!(await allow("society_export", limitKey(user.id), 5, 3600))) return new Response("Too many downloads. Try again in an hour.", { status: 429 });
 
   const data: Record<string, Record<string, unknown>[]> = {};
-  for (const { table } of EXPORT_TABLES) {
-    const rows = await allRows(supabase, table, society.id);
+  for (const t of EXPORT_TABLES) {
+    const rows = await allRows(supabase, t.table, "select" in t ? t.select : "*", society.id);
     if (rows === null) return new Response("Couldn't build the export. Try again.", { status: 500 });
-    data[table] = rows;
+    data[t.table] = rows;
   }
   const { error } = await supabase.rpc("record_society_export", { p_society: society.id, p_files: EXPORT_TABLES.length + 1 });
   if (error) return new Response("Not allowed", { status: 403 });

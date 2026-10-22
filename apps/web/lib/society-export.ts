@@ -8,7 +8,8 @@ export const EXPORT_TABLES = [
   { table: "blocks", file: "blocks" },
   { table: "units", file: "flats" },
   { table: "unit_contacts", file: "flat-contacts" },
-  { table: "memberships", file: "members" },
+  // Names and email beside each membership, so the members file is readable on its own.
+  { table: "memberships", file: "members", select: "*, profile:profiles!memberships_profile_id_fkey(full_name, email)" },
   { table: "opening_balances", file: "opening-balances" },
   { table: "invoices", file: "invoices" },
   { table: "invoice_lines", file: "invoice-lines" },
@@ -70,12 +71,18 @@ const readme = (society: string, day: string, counts: [string, number][]) =>
     "",
   ].join("\r\n");
 
+/** A membership row with its embedded profile turned into plain name and email columns. */
+export function memberRow({ profile, ...rest }: Row): Row {
+  const p = (profile ?? null) as { full_name?: string | null; email?: string | null } | null;
+  return { ...rest, name: p?.full_name ?? null, email: p?.email ?? null };
+}
+
 /** The zip: a README and one CSV per table (an empty table still gets its file, so nothing looks missing). */
 export function buildSocietyExport(society: string, day: string, data: Record<string, Row[]>): Uint8Array {
   const entries: ZipEntry[] = [];
   const counts: [string, number][] = [];
   for (const { table, file } of EXPORT_TABLES) {
-    const rows = data[table] ?? [];
+    const rows = table === "memberships" ? (data[table] ?? []).map(memberRow) : (data[table] ?? []);
     counts.push([file, rows.length]);
     entries.push({ name: `${file}.csv`, data: rows.length ? tableCsv(rows) : "﻿" });
   }

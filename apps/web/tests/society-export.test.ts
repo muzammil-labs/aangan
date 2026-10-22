@@ -25,6 +25,7 @@ describe("buildSocietyExport", () => {
     const zip = buildSocietyExport("Lakeview Residency", "2026-10-22", {
       units: [{ id: "u1", number: "101" }],
       payments: [{ id: "p1", unit_id: "u1", amount_paise: 100 }],
+      memberships: [{ id: "m1", unit_id: "u1", profile: { full_name: "Ravi Kumar", email: "ravi@example.com" } }],
     });
     const dir = mkdtempSync(join(tmpdir(), "society-export-"));
     const path = join(dir, "x.zip");
@@ -34,6 +35,7 @@ describe("buildSocietyExport", () => {
     expect(list).toHaveLength(EXPORT_TABLES.length + 1);
     execFileSync("unzip", ["-q", path, "-d", join(dir, "o")]);
     expect(readFileSync(join(dir, "o", "payments.csv"), "utf8")).toContain("p1,u1,100,1.00");
+    expect(readFileSync(join(dir, "o", "members.csv"), "utf8")).toContain("m1,u1,Ravi Kumar,ravi@example.com");
     const readme = readFileSync(join(dir, "o", "README.txt"), "utf8");
     expect(readme).toContain("Lakeview Residency");
     expect(readme).toContain("flats.csv  1 row");
