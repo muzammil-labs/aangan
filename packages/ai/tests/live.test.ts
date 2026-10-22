@@ -13,6 +13,7 @@ import {
   readExpenseBill,
   readPaymentScreenshot,
   triageComplaint,
+  withTimeout,
 } from "../src";
 
 // LIVE checks of the real Gemini services (next-steps plan E1). Skipped unless LIVE_AI=1 and GEMINI_API_KEY is set, so
@@ -48,7 +49,7 @@ describe.skipIf(!live)("Gemini is reachable, model by model", () => {
     for (let attempt = 1; attempt <= 2; attempt++) {
       const started = Date.now();
       try {
-        const res = await getGemini().models.generateContent({ model, contents: "Reply with the single word: ready" });
+        const res = await withTimeout(getGemini().models.generateContent({ model, contents: "Reply with the single word: ready" }), 20_000, model);
         if ((res.text ?? "").length > 0) return { ok: true, note: `ok in ${Date.now() - started} ms${attempt > 1 ? " (second try)" : ""}` };
         return { ok: false, note: "empty answer" };
       } catch (e) {
@@ -60,8 +61,13 @@ describe.skipIf(!live)("Gemini is reachable, model by model", () => {
     return { ok: false, note: "no answer" };
   };
   const group = async (label: string, models: readonly string[]) => {
-    const results = await Promise.all([...new Set(models)].map(async (m) => [m, await ask(m)] as const));
-    for (const [m, r] of results) console.log(`${r.ok ? "OK  " : "WARN"} ${label} ${m}: ${r.note}`);
+    const results = await Promise.all(
+      [...new Set(models)].map(async (m) => {
+        const r = await ask(m);
+        console.log(`${r.ok ? "OK  " : "WARN"} ${label} ${m}: ${r.note}`);
+        return [m, r] as const;
+      }),
+    );
     return results.some(([, r]) => r.ok);
   };
 
