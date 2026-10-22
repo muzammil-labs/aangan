@@ -3,6 +3,7 @@ import { isFutureMonth, parseReportMonth } from "@aangan/core";
 import { createT } from "@/lib/i18n";
 import { buildReportView, getMonthlyReport } from "@/lib/report";
 import { ReportPicture, REPORT_PICTURE_SIZE } from "@/lib/report-picture";
+import { pictureT, pictureView } from "@/lib/picture-text";
 import { loadReportFonts } from "@/lib/report-fonts";
 import { requireSociety } from "@/lib/society";
 import { todayIst } from "@/lib/dues";
@@ -21,8 +22,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ month: s
   if (!report) return new Response("Not found", { status: 404 });
 
   const lang = new URL(req.url).searchParams.get("lang") === "te" ? "te" : "en";
-  const t = createT(lang);
-  const view = buildReportView(report, t, lang);
+  const t = pictureT(createT(lang));
+  const view = pictureView(buildReportView(report, t, lang));
 
   return new ImageResponse(<ReportPicture view={view} t={t} />, {
     ...REPORT_PICTURE_SIZE,

@@ -32,10 +32,19 @@ type Adjustment = {
 };
 type Recent = { id: string; receipt_number: string; amount_paise: number; received_on: string; method: string; unit: Unit };
 
+/** What the treasurer is told when an approval or confirmation didn't go through (the `err` codes come from ./actions.ts). */
+const ERRORS: Record<string, string> = {
+  decided: "Someone else already decided that, so nothing changed. The list below is up to date; check the result before doing anything again.",
+  own: "You can't decide something you recorded yourself. Another committee member has to.",
+  denied: "You don't have permission for that any more. Ask the president to check your role.",
+  amount: "That isn't a valid amount in rupees, so nothing was confirmed. Leave the box empty to confirm the amount the resident submitted.",
+  failed: "That didn't go through. Try again; if it keeps happening, tell Aangan support.",
+};
+
 const METHOD = { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer", upi: "UPI" } as Record<string, string>;
 
-export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string }> }) {
-  const { confirmed, of } = await searchParams;
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string; err?: string }> }) {
+  const { confirmed, of, err } = await searchParams;
   const { supabase, user, society, can } = await requireCommittee();
   const confirmer = can("payments.confirm");
   const canRecord = confirmer || can("billing.manage");
@@ -77,6 +86,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Payments" description="Check each UPI payment against the bank statement, record cash and cheques, and confirm." />
       <CommitteeTabs />
 
+      {err && (
+        <Alert variant="error">
+          {ERRORS[err] ?? ERRORS.failed}
+        </Alert>
+      )}
       {confirmed !== undefined && (
         <Alert variant={Number(confirmed) > 0 ? "success" : "warning"}>
           {Number(confirmed)} of {Number(of ?? confirmed)} payments confirmed from your bank statement. Receipts were issued and residents were told.

@@ -6,21 +6,21 @@ import {
   answerResidentQuestion,
   classifyComplaintPhoto,
   draftCommitteeNotice,
-  FALLBACK_MODELS,
   getGemini,
-  DEFAULT_MODEL,
   PHOTO_MODELS,
   readExpenseBill,
   readPaymentScreenshot,
   triageComplaint,
+  withTimeout,
 } from "../src";
 
 // LIVE checks of the real Gemini services (next-steps plan E1). Skipped unless LIVE_AI=1 and GEMINI_API_KEY is set, so
 // `npm test` and CI never call the API. Run it from GitHub: Actions → "AI live check" (uses the GEMINI_API_KEY secret),
 // or locally: LIVE_AI=1 GEMINI_API_KEY=… npx vitest run tests/live.test.ts (in packages/ai).
-// It answers "is each AI service up right now?": every model in the ladder answers a one-word prompt, and each feature
-// returns a valid, parsed answer for a small made-up input. It does NOT measure accuracy on real photos; for that put
-// anonymised complaint photos (.jpg) in a folder and set AI_SAMPLE_PHOTOS=<folder>: each is classified and printed.
+// It answers "is each AI service up right now?": the two models the features use answer a one-word prompt, each feature
+// returns a valid, parsed answer for a small made-up input, and (when AI_SAMPLE_PHOTOS=<folder> is set, as the workflow
+// does with real photos from Wikimedia Commons) each photo is classified and scored. For a precise measurement put your
+// own anonymised complaint photos (.jpg) in a folder; name them <category>__<topic>__<n>.jpg to have them scored.
 // Nothing here is sent anywhere but Gemini, and no resident data is used.
 
 const live = process.env.LIVE_AI === "1" && !!process.env.GEMINI_API_KEY;
@@ -33,21 +33,60 @@ async function textImage(lines: string[]): Promise<string> {
   return (await sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toBuffer()).toString("base64");
 }
 
+// The categories the app really offers (ticket_categories, migration 0003). The photo test must offer all of them: with
+// only a few, a garbage photo can't be called "Cleaning / garbage" and the honest answer becomes "other".
 const categories = [
   { key: "plumbing", label: "Plumbing / leak" },
   { key: "electrical", label: "Electrical" },
   { key: "lift", label: "Lift" },
+  { key: "water_supply", label: "Water supply" },
+  { key: "housekeeping", label: "Cleaning / garbage" },
+  { key: "security", label: "Security" },
+  { key: "parking", label: "Parking" },
+  { key: "garden", label: "Garden" },
+  { key: "pest_control", label: "Pest control" },
+  { key: "civil", label: "Civil / seepage / cracks" },
+  { key: "noise", label: "Noise / neighbours" },
   { key: "other", label: "Something else" },
 ];
 
+// Google sometimes answers 503 ("high demand") or 429 (quota) for one model for a while; the app copes by trying the next
+// model, so one busy model is a warning here. Each model gets one retry. The check fails only when no model in a group
+// answers: neither of the two models the features use.
 describe.skipIf(!live)("Gemini is reachable, model by model", () => {
-  const models = [DEFAULT_MODEL, ...FALLBACK_MODELS, ...PHOTO_MODELS];
-  it.each([...new Set(models)])("%s answers", async (model) => {
-    const started = Date.now();
-    const res = await getGemini().models.generateContent({ model, contents: "Reply with the single word: ready" });
-    console.log(`model ${model}: ok in ${Date.now() - started} ms → ${JSON.stringify((res.text ?? "").trim().slice(0, 40))}`);
-    expect((res.text ?? "").length).toBeGreaterThan(0);
-  }, 60_000);
+  const ask = async (model: string): Promise<{ ok: boolean; note: string }> => {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const started = Date.now();
+      try {
+        const res = await withTimeout(getGemini().models.generateContent({ model, contents: "Reply with the single word: ready" }), 20_000, model);
+        if ((res.text ?? "").length > 0) return { ok: true, note: `ok in ${Date.now() - started} ms${attempt > 1 ? " (second try)" : ""}` };
+        return { ok: false, note: "empty answer" };
+      } catch (e) {
+        const msg = e instanceof Error ? e.message.slice(0, 120) : String(e);
+        if (attempt === 2) return { ok: false, note: msg };
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+    return { ok: false, note: "no answer" };
+  };
+  const group = async (label: string, models: readonly string[]) => {
+    const results = await Promise.all(
+      [...new Set(models)].map(async (m) => {
+        const r = await ask(m);
+        console.log(`${r.ok ? "OK  " : "WARN"} ${label} ${m}: ${r.note}`);
+        // A visible annotation on the run page when a model features rely on didn't answer: half an outage stays green.
+        if (!r.ok && label === "used by features") console.log(`::warning title=AI model not answering::${m}: ${r.note}`);
+        return [m, r] as const;
+      }),
+    );
+    return results.some(([, r]) => r.ok);
+  };
+
+  // Every feature reads through the hedged pair in PHOTO_MODELS (hedge.ts), so those are the models that matter: at least
+  // one must answer, and a WARN on the other means the safety net is thinner today.
+  it("at least one of the models the features use answers", async () => {
+    expect(await group("used by features", PHOTO_MODELS)).toBe(true);
+  }, 120_000);
 });
 
 describe.skipIf(!live)("each AI feature returns a valid answer", () => {
@@ -79,21 +118,53 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
     expect(r).not.toBeNull();
   }, 60_000);
 
-  it("classifies the real sample photos, when a folder is given", async () => {
-    const dir = process.env.AI_SAMPLE_PHOTOS;
-    if (!dir) return;
+  // Files are named `<expected>__<topic>__<n>.jpg` (scripts/fetch-sample-photos.mjs does this); any other name is classified
+  // and printed without being scored. `none` means the photo shows no problem. A category counts as right when it is the
+  // expected one or a close neighbour a committee would accept (a pipe leak could be plumbing or water supply).
+  const ACCEPT: Record<string, string[]> = {
+    plumbing: ["plumbing", "water_supply", "civil"],
+    housekeeping: ["housekeeping", "garden", "pest_control"],
+    electrical: ["electrical"],
+    civil: ["civil", "plumbing"],
+  };
+  const MIN_MATCH_RATE = 0.5;
+
+  // Shown as skipped (not as a pass) when there is no folder, so a run without photos can't look like one that scored them.
+  it.skipIf(!process.env.AI_SAMPLE_PHOTOS)("classifies real photos of problems, when a folder is given", async () => {
+    const dir = process.env.AI_SAMPLE_PHOTOS!;
     const files = readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f));
     expect(files.length).toBeGreaterThan(0);
     const rows: string[] = [];
+    let scored = 0;
+    let right = 0;
+    let unanswered = 0;
     for (const f of files) {
       const jpegBase64 = (await sharp(readFileSync(join(dir, f))).rotate().resize(1280, 1280, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer()).toString("base64");
+      await new Promise((r) => setTimeout(r, 4000)); // stay under a free-tier per-minute limit
       const started = Date.now();
       const r = await classifyComplaintPhoto({ jpegBase64, categories, budgetMs: 30_000 });
-      rows.push(`${f}: ${r ? `${r.isIssue ? r.category : "no problem"} (${r.confidence}) "${r.title}"` : "NO ANSWER"} in ${Date.now() - started} ms`);
+      const expected = f.includes("__") ? f.split("__")[0] : null;
+      let verdict = "";
+      if (!r) {
+        unanswered++;
+        verdict = "NO ANSWER";
+      } else if (expected === "none") {
+        scored++;
+        const ok = !r.isIssue;
+        if (ok) right++;
+        verdict = `${ok ? "RIGHT" : "WRONG"} (expected no problem; said ${r.isIssue ? r.category : "no problem"})`;
+      } else if (expected && ACCEPT[expected]) {
+        scored++;
+        const ok = r.isIssue && ACCEPT[expected].includes(r.category);
+        if (ok) right++;
+        verdict = `${ok ? "RIGHT" : "WRONG"} (expected ${expected}; said ${r.isIssue ? r.category : "no problem"})`;
+      } else verdict = `${r.isIssue ? r.category : "no problem"} (not scored)`;
+      rows.push(`${f}: ${verdict} · "${r?.title ?? ""}" · ${Date.now() - started} ms`);
     }
-    console.log(`sample photos\n${rows.join("\n")}`);
-    expect(rows.some((r) => r.includes("NO ANSWER"))).toBe(false);
-  }, 600_000);
+    console.log(`sample photos: ${right} of ${scored} scored photos right\n${rows.join("\n")}`);
+    expect(unanswered).toBe(0);
+    if (scored >= 4) expect(right / scored).toBeGreaterThanOrEqual(MIN_MATCH_RATE);
+  }, 900_000);
 
   it("triages a hazardous complaint as urgent and flags safety", async () => {
     const r = await triageComplaint({
@@ -125,4 +196,27 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
     expect(te).not.toBeNull();
     expect(/[ఀ-౿]/.test(`${te?.title}${te?.body}`)).toBe(true);
   }, 90_000);
+});
+
+// A hint about billing, never a verdict: Google doesn't expose the tier through the API (the authoritative place is
+// AI Studio: Get API key → the key's project → "Usage tier"). Free-tier projects hit 429 RESOURCE_EXHAUSTED at a low
+// request rate; paid projects don't at this volume. 60 tiny requests at once, to the lightest model the features use.
+describe.skipIf(!live)("billing signal (information only)", () => {
+  it("does a burst of 60 requests get rate limited?", async () => {
+    const model = PHOTO_MODELS[0];
+    const outcomes = await Promise.all(
+      Array.from({ length: 60 }, async () => {
+        try {
+          await withTimeout(getGemini().models.generateContent({ model, contents: "Reply with the single word: ok" }), 40_000, "burst");
+          return "ok";
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          return /429|RESOURCE_EXHAUSTED/i.test(msg) ? "429" : /503|UNAVAILABLE/i.test(msg) ? "503" : "other";
+        }
+      }),
+    );
+    const count = (k: string) => outcomes.filter((o) => o === k).length;
+    const signal = count("429") > 0 ? "RATE LIMITED at 60 requests: the key's project looks like the FREE tier (or a very low tier)" : count("ok") >= 55 ? "no rate limit at 60 requests: consistent with a paid tier (not proof)" : "inconclusive (too many other errors)";
+    console.log(`BILLING SIGNAL for ${model}: ok ${count("ok")}, 429 ${count("429")}, 503 ${count("503")}, other ${count("other")} → ${signal}`);
+  }, 120_000);
 });

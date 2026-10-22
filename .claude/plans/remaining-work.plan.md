@@ -47,6 +47,8 @@ signed-out smoke tests). Database behaviour is tested in PGlite: `npx vitest run
 
 ## Owner-only (not for a model; listed so nobody builds around them)
 
+**The ordered, shortest path for the owner is `docs/runbooks/owner-launch-path.md`.**
+
 Tracked in `docs/improvement-ideas.md` §A: Gemini billing; Supabase Pro; domain + Resend; publish the Google consent
 screen; real society UPI ID; rotate keys; `JOBS_SECRET`; **VAPID keys** (`node scripts/vapid-keys.mjs` → Netlify env)
 for push; **staging variables in the cloud environment** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
@@ -66,7 +68,7 @@ nightly and by hand, skips without the `STAGING_*` secrets; first run waits on T
 
 **Added the same day (PR #11, next-steps plan E3, E7, E8):** the whole-society export (0036), balance corrections
 with a second approver (0037, Committee → Payments), and society erasure (0038, `npm run db:erase-society`). All three
-are on staging; production needs them before PR #11's code deploys. Next free migration number: **0039**.
+(and 0039, their review fixes) are on staging; production needs them before PR #11's code deploys. Next free migration number: **0040** (0039 holds the review fixes for 0036–0038).
 
 ## Tasks, in order
 

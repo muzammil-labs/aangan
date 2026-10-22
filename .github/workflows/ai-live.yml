@@ -1,41 +1,326 @@
-# "Is the AI up right now?" (next-steps plan E1). Calls the real Gemini API once per model in the ladder and once per
+# "Is the AI up right now?" (next-steps plan E1). Calls the real Gemini API once per model the features use and once per
 # feature (payment screenshot, bill, complaint photo, triage, helpdesk, notice in English and Telugu), with small
-# made-up inputs. Run it by hand: Actions → "AI live check" → Run workflow. Uses the repo secret GEMINI_API_KEY (add it
+# made-up inputs, plus real photos of problems downloaded from Wikimedia Commons and scored against the category a person
+# would pick, and a burst test that hints at whether the key's project is on the free tier.
+# Two modes (pick "what" when you run it): "check" is the test below; "demo" films the AI reading real photos and drawing the
+# monthly report picture (screenshots and a video in the "ai-demo" artifact, results table on the run summary).
+# Run it by hand: Actions → "AI live check" → Run workflow. Uses the repo secret GEMINI_API_KEY (add it
 # under Settings → Secrets and variables → Actions; the same key the site uses, ideally the billing-enabled one).
-# Costs a few dozen cheap requests, and counts against that key's daily free quota if billing is off.
+# Costs about 100 tiny requests (60 of them the burst test), and counts against the key's daily free quota if billing is off.
 # No resident data is involved. Logs show each model's answer time and each feature's parsed answer.
 name: AI live check
 
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests); investor-demo = one film of the whole real app on a local database (about 3 requests, 25-40 minutes); journeys-local = the signed-in Playwright journeys on a local Supabase, no staging secrets and no Gemini (about 15 minutes)"
+        type: choice
+        options: [check, demo, investor-demo, journeys-local, ai-speed]
+        default: check
 
 permissions:
   contents: read
 
 concurrency:
-  group: ai-live
+  # One run of each kind at a time; different kinds (a film and a journeys run) may overlap instead of cancelling each other.
+  group: ai-live-${{ inputs.what }}
   cancel-in-progress: false
 
 jobs:
   live:
-    runs-on: ubuntu-latest
+    if: ${{ inputs.what == 'check' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The key is given only to the two steps that need it (not to `npm ci` or the photo download).
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       LIVE_AI: "1"
     steps:
       - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
             exit 1
           fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Fetch real photos of problems (Wikimedia Commons)
+        continue-on-error: true
+        run: |
+          node scripts/fetch-sample-photos.mjs "$RUNNER_TEMP/photos" && echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
       - name: Live AI checks
         working-directory: packages/ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx vitest run tests/live.test.ts --reporter=verbose --testTimeout=90000
+      # The photos the check used (freely licensed, from Wikimedia Commons), so a wrong answer can be looked at.
+      - name: Keep the photos for a week
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: sample-photos
+          path: ${{ runner.temp }}/photos
+          retention-days: 7
+          if-no-files-found: ignore
+
+  demo:
+    if: ${{ inputs.what == 'demo' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIVE_AI: "1"
+    steps:
+      - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Where things go
+        run: |
+          echo "DEMO_OUT=$RUNNER_TEMP/ai-demo" >> "$GITHUB_ENV"
+          echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
+      - name: Fetch real photos of problems (Wikimedia Commons)
+        run: node scripts/fetch-sample-photos.mjs "$AI_SAMPLE_PHOTOS"
+      - name: Read the photos with the real AI
+        working-directory: packages/ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx vitest run tests/demo.test.ts --reporter=verbose
+      - name: Draw the monthly report pictures from the demo society
+        working-directory: apps/web
+        run: npx vitest run tests/report-picture.test.tsx --hookTimeout=120000 --testTimeout=60000
+      # No `--with-deps` and no apt: on 22 Oct the runner's Ubuntu mirror gave 40 kB/s and the apt installs alone used the
+      # whole 20 minutes. The runner image already has Chromium's system libraries; the video is a .webm (plays in any
+      # browser), and an .mp4 is added only if ffmpeg happens to be on the runner.
+      - name: Install the browser
+        timeout-minutes: 5
+        working-directory: apps/web
+        run: npx playwright install chromium
+      - name: Build the page, take screenshots, record the video
+        timeout-minutes: 8
+        run: |
+          node scripts/build-ai-demo.mjs "$DEMO_OUT"
+          node scripts/record-ai-demo.mjs "$DEMO_OUT"
+      - name: Results table on the summary page
+        run: |
+          node -e '
+          const d = JSON.parse(require("fs").readFileSync(process.env.DEMO_OUT + "/capture.json", "utf8"));
+          const label = (k) => (d.categories.find((c) => c.key === k) || {}).label || k;
+          let md = "## AI demo: what Gemini answered\n\n| Photo | AI said | Title | Time |\n|---|---|---|---|\n";
+          for (const c of d.cases) md += "| " + c.file + " | " + (c.result ? (c.result.isIssue ? label(c.result.category) : "no problem seen") : "NO ANSWER") + " | " + (c.result ? c.result.title : "") + " | " + (c.ms / 1000).toFixed(1) + " s |\n";
+          const p = d.payment.result;
+          md += "\nPayment screenshot (drawn for the demo): UTR " + (p && p.utr) + ", amount " + (p && p.amountPaise != null ? p.amountPaise / 100 : "?") + " rupees, " + (d.payment.ms / 1000).toFixed(1) + " s.\n\nScreenshots and the video are in the **ai-demo** artifact at the bottom of this page.\n";
+          require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+          '
+      - name: Contact sheet of every photo fetched (so the answers can be judged by eye)
+        run: |
+          node -e '
+          const sharp = require("sharp"); const fs = require("fs"); const path = require("path");
+          (async () => {
+            const dir = process.env.AI_SAMPLE_PHOTOS;
+            const files = fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)).sort();
+            const W = 150, H = 112, cols = 6;
+            const tiles = await Promise.all(files.map(async (f, i) => ({ input: await sharp(path.join(dir, f)).rotate().resize(W, H, { fit: "cover" }).jpeg({ quality: 38 }).toBuffer(), left: (i % cols) * W, top: Math.floor(i / cols) * H })));
+            const rows = Math.ceil(files.length / cols);
+            const sheet = await sharp({ create: { width: cols * W, height: rows * H, channels: 3, background: "#fff" } }).composite(tiles).jpeg({ quality: 40 }).toBuffer();
+            files.forEach((f, i) => console.log("SHEET-ORDER " + (i + 1) + " " + f));
+            console.log("SHEET-BEGIN");
+            const b64 = sheet.toString("base64");
+            for (let i = 0; i < b64.length; i += 400) console.log("S " + b64.slice(i, i + 400));
+            console.log("SHEET-END");
+          })();
+          '
+      - name: Keep everything
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-demo
+          path: ${{ env.DEMO_OUT }}
+          retention-days: 14
+
+  # One film of the whole real app for investors: a local Supabase (real auth, Postgres, storage in Docker) with the
+  # sample society, the production build of the app, real emailed login codes and real Gemini reading. See
+  # scripts/investor-demo/. Needs only the GEMINI_API_KEY secret.
+  investor:
+    if: ${{ inputs.what == 'investor-demo' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      LIVE_AI: "1"
+      APP_URL: http://localhost:3100
+      PLATFORM_ADMIN_EMAILS: founder@aangan.test
+    steps:
+      - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Where things go
+        run: |
+          echo "DEMO_OUT=$RUNNER_TEMP/investor-demo" >> "$GITHUB_ENV"
+          echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/investor-demo"
+      - name: Start a local Supabase
+        timeout-minutes: 15
+        run: |
+          supabase start --workdir scripts/investor-demo -x studio,imgproxy,vector,edge-runtime,logflare,postgres-meta,supavisor
+          supabase status --workdir scripts/investor-demo -o json > "$RUNNER_TEMP/stack.json"
+          node scripts/investor-demo/stack-env.mjs "$RUNNER_TEMP/stack.json" >> "$GITHUB_ENV"
+      - name: Apply the migrations and seed the sample society
+        run: |
+          npm run db:migrate
+          node scripts/investor-demo/seed.mjs
+      - name: Fetch a real photo of a problem (Wikimedia Commons)
+        run: node scripts/fetch-sample-photos.mjs "$AI_SAMPLE_PHOTOS"
+      - name: Build the app
+        timeout-minutes: 12
+        run: npm run build -w @aangan/web
+      - name: Start the app
+        working-directory: apps/web
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AI_ENABLED: "true"
+          # On a free Gemini key a photo can take 6-20 s; the app's own 8 s limit would hide the AI from the film.
+          AI_BUDGET_MS: "40000"
+        run: |
+          nohup npx next start -p 3100 > "$DEMO_OUT/server.log" 2>&1 &
+          curl --retry 40 --retry-connrefused --retry-delay 3 -fsS -o /dev/null http://localhost:3100/login
+      - name: Install the browser
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Film it
+        timeout-minutes: 20
+        run: node scripts/investor-demo/record.mjs
+      - name: App log (errors only, no personal data)
+        if: always()
+        run: grep -iE "error|failed|timed out|429|503" "$DEMO_OUT/server.log" | cut -c1-300 | tail -40 || true
+      - name: What happened, scene by scene
+        if: always()
+        run: |
+          if [ -f "$DEMO_OUT/report.json" ]; then
+            node scripts/investor-demo/summary.mjs "$DEMO_OUT/report.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep everything
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: investor-demo
+          path: ${{ env.DEMO_OUT }}
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # Photo-reading speed by image size and Gemini's low media resolution, on real photos (packages/ai/tests/speed.test.ts).
+  # Information only; about 24 requests and 5-8 minutes. Results are printed in the "Time the variants" step.
+  speed:
+    if: ${{ inputs.what == 'ai-speed' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIVE_AI: "1"
+      AI_SPEED: "1"
+    steps:
+      - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch real photos of problems (Wikimedia Commons)
+        run: node scripts/fetch-sample-photos.mjs "$RUNNER_TEMP/photos"
+      - name: Time the variants
+        working-directory: packages/ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AI_SAMPLE_PHOTOS: ${{ runner.temp }}/photos
+        run: npx vitest run tests/speed.test.ts --reporter=verbose --testTimeout=1200000
+
+  # The signed-in journeys (apps/web/e2e/journeys, skill: aangan-journey-test) against a throwaway local Supabase, with the
+  # sample society seeded as "+" aliases of one admin email. Replaces the need for staging secrets (next-steps T1). No Gemini:
+  # MOCK_AI is on, as in every journey run. Needs no secrets at all.
+  journeys-local:
+    if: ${{ inputs.what == 'journeys-local' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      APP_URL: http://localhost:3000
+      PLATFORM_ADMIN_EMAILS: founder@aangan.test
+      SEED_ALIASES: "1"
+      MOCK_AI: "true"
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start a local Supabase
+        timeout-minutes: 15
+        run: |
+          supabase start --workdir scripts/investor-demo -x studio,imgproxy,vector,edge-runtime,logflare,postgres-meta,supavisor
+          supabase status --workdir scripts/investor-demo -o json > "$RUNNER_TEMP/stack.json"
+          node scripts/investor-demo/stack-env.mjs "$RUNNER_TEMP/stack.json" >> "$GITHUB_ENV"
+      - name: Apply the migrations and seed the sample society
+        run: |
+          npm run db:migrate
+          node scripts/investor-demo/seed.mjs
+      - name: Build and start the app
+        timeout-minutes: 12
+        run: |
+          npm run build -w @aangan/web
+          cd apps/web
+          nohup npx next start -p 3000 > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 40 --retry-connrefused --retry-delay 3 -fsS -o /dev/null http://localhost:3000/login
+      - name: Install the browser
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Run the journeys
+        timeout-minutes: 25
+        run: npm run test:journeys -w @aangan/web
+      - name: App log (errors only)
+        if: always()
+        run: grep -iE "error|failed" "$RUNNER_TEMP/server.log" | cut -c1-300 | tail -40 || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: journey-traces
+          path: apps/web/test-results
+          retention-days: 7
+          if-no-files-found: ignore

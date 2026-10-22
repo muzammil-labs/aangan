@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { readPaymentScreenshot, type PaymentStatus } from "@aangan/ai";
 import { istToday, normaliseUtr, parseRupeesToPaise, payeeCheck, type PayeeCheck } from "@aangan/core";
-import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
+import { aiBudgetMs, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { requireSociety } from "@/lib/society";
 
 /** `error` is a key under utr.errors in the message catalog; the form shows it in the person's language. */
@@ -87,7 +87,7 @@ export async function readScreenshot(formData: FormData): Promise<ScreenshotRead
   } catch {
     return { ok: false, reason: "unreadable" };
   }
-  const r = await readPaymentScreenshot({ jpegBase64: jpeg.toString("base64"), today: istToday() });
+  const r = await readPaymentScreenshot({ jpegBase64: jpeg.toString("base64"), today: istToday(), budgetMs: aiBudgetMs() });
   if (!r) return { ok: false, reason: "unreadable" };
   if (!r.isPayment) return { ok: false, reason: "not_payment" };
   const payee = { vpa: r.payeeVpa, name: r.payeeName };

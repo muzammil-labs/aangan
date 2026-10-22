@@ -28,6 +28,11 @@ test("a resident opens this month's report and gets the picture in English and T
 
 test("a month that hasn't happened has no report", async ({ page }) => {
   await signIn(page, "resident");
-  expect((await page.goto("/reports/2099-01"))?.status()).toBe(404);
-  expect((await page.goto("/reports/not-a-month"))?.status()).toBe(404);
+  // A production server streams the page shell before the page decides the month doesn't exist, so the status can be 200
+  // (a dev server sends 404). What a resident must see either way is the "can't find that page" screen, never a report.
+  for (const path of ["/reports/2099-01", "/reports/not-a-month"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "We can't find that page" })).toBeVisible();
+    await expect(page.getByText("Where the money went")).toHaveCount(0);
+  }
 });

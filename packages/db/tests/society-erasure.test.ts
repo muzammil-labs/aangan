@@ -60,8 +60,13 @@ describe("platform_erase_society", () => {
     const name = (await db.query<{ name: string }>("select name from public.societies where id = $1", [demo])).rows[0].name;
     const otherA = await census(ids.societyA);
     const otherB = await census(ids.societyB);
+    const memberships = (await db.query<{ id: string }>("select id from public.memberships where society_id = $1", [demo])).rows.map((r) => r.id);
+    expect(memberships.length).toBeGreaterThan(0);
     const report = await erase(name, false);
     expect(report.dry_run).toBe(false);
+    // Cascaded role removals leave no audit rows behind for the erased memberships (0039).
+    const stray = await db.query("select 1 from public.audit_log where society_id is null and entity = 'membership_roles' and (before->>'membership_id')::uuid = any($1::uuid[])", [memberships]);
+    expect(stray.rows).toHaveLength(0);
     expect(Object.values(await census(demo)).every((n) => n === 0)).toBe(true);
     expect((await db.query("select 1 from public.societies where id = $1", [demo])).rows).toHaveLength(0);
     expect(await census(ids.societyA)).toEqual(otherA);

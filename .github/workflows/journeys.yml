@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   journeys:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       MOCK_AI: "true"
@@ -46,10 +46,10 @@ jobs:
             esac
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         if: steps.config.outputs.ready == 'true'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: steps.config.outputs.ready == 'true'
         with:
           node-version: 22
@@ -66,7 +66,7 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         run: npm run test:journeys -w @aangan/web
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: failure()
         with:
           name: journey-traces

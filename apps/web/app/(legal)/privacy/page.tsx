@@ -60,7 +60,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           Your society&apos;s committee (those who manage the society or its billing) can download everything the society
-          holds in Aangan, including flats, members with their names and emails, dues and payments, as spreadsheets. Each
+          holds in Aangan, including flats, members with their names, emails and contact numbers, dues and payments, complaints, polls and how each flat voted, as spreadsheets. Each
           download is recorded.
         </li>
         <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>

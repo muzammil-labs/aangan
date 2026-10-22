@@ -91,4 +91,38 @@ describe("money adjustments", () => {
     const rows = await db.query<{ n: number }>("select count(*)::int n from public.audit_log where entity = 'money_adjustments'");
     expect(rows.rows[0].n).toBe(2);
   });
+
+  it("refuses a NULL approve flag instead of treating it as an approval (0039)", async () => {
+    const id = await record(ids.treasA, "charge", 100);
+    await expect(q(ids.presA, "select public.decide_adjustment($1, null)", [id])).rejects.toThrow(/not_allowed/);
+    expect(await balance()).toBe(300_000);
+  });
+
+  it("two corrections on one flat, approved one after the other, add up (0039)", async () => {
+    await decide(ids.presA, await record(ids.treasA, "charge", 10_000)); // arrears 100
+    const a = await record(ids.treasA, "credit", 10_000);
+    const b = await record(ids.treasA, "credit", 10_000);
+    await decide(ids.presA, a); // arrears 100 -> 0
+    await decide(ids.presA, b); // nothing owed on arrears, so all 100 becomes advance
+    const arrears = await db.query<{ a: number }>("select app.unit_arrears($1) a", [ids.unitA101]);
+    const adv = await db.query<{ a: number }>("select app.unit_advance($1) a", [ids.unitA101]);
+    expect(Number(arrears.rows[0].a)).toBe(0);
+    expect(Number(adv.rows[0].a)).toBe(10_000);
+    expect(await problems()).toEqual([]);
+  });
+});
+
+// 0039: the erasure bypass is a setting any role can set; the guards must ignore it for signed-in users.
+describe("the erasure bypass is not available to signed-in users (0039)", () => {
+  it("a billing manager can't remove signed-off opening balances or ledger rows by naming their own society", async () => {
+    await db.query("insert into public.opening_balances (society_id, unit_id, amount_paise) values ($1, $2, 250000)", [ids.societyA, ids.unitA102]);
+    await q(ids.treasA, "select public.sign_off_opening_balances($1)", [ids.societyA]);
+    await as(db, ids.treasA, async () => {
+      await db.query("select set_config('app.erasing_society', $1, false)", [ids.societyA]);
+      await expect(db.query("delete from public.opening_balances where society_id = $1", [ids.societyA])).rejects.toThrow(/locked after sign-off/);
+      await expect(db.query("delete from public.ledger_entries where society_id = $1", [ids.societyA])).rejects.toThrow();
+      await db.query("select set_config('app.erasing_society', '', false)");
+    });
+    expect((await db.query("select 1 from public.opening_balances where society_id = $1", [ids.societyA])).rows.length).toBeGreaterThan(0);
+  });
 });

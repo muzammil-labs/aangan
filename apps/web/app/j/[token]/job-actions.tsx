@@ -30,7 +30,7 @@ function Message({ state, ok }: { state: JobState; ok?: string }) {
 }
 
 /** One big button for the step the staff member is on, so it works on a small phone with one thumb. */
-export function JobActions({ token, status, hasAfter, labels }: { token: string; status: string; hasAfter: boolean; labels: JobLabels }) {
+export function JobActions({ token, hasAfter, labels }: { token: string; hasAfter: boolean; labels: JobLabels }) {
   const [wayState, wayAction, wayPending] = useActionState<JobState, FormData>(onMyWay, {});
   const [photoState, photoAction, photoPending] = useActionState<JobState, FormData>(async (prev, data) => {
     const file = data.get("photo");
@@ -41,7 +41,7 @@ export function JobActions({ token, status, hasAfter, labels }: { token: string;
 
   return (
     <div className="space-y-6">
-      {status !== "in_progress" ? (
+      {!labels.onTheWay ? (
         <form action={wayAction} className="space-y-3">
           <input type="hidden" name="token" value={token} />
           <fieldset className="space-y-3">

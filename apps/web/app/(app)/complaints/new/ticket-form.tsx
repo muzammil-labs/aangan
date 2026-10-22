@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransiti
 import { useRouter } from "next/navigation";
 import { Camera, LoaderCircle, Mic, Sparkles, Square, Users } from "lucide-react";
 import { categorise } from "@aangan/core";
-import { Alert, Button, Label, NativeSelect, Textarea } from "@aangan/ui";
+import { Alert, Button, Label, Textarea } from "@aangan/ui";
 import { COMPLAINT_CATEGORIES, categoryLabel } from "@/lib/complaints";
 import { useI18n } from "@/components/app/i18n-provider";
 import { compressPhoto as compress } from "@/lib/compress-photo";
 import { classifyPhoto, classifyVoice, createTicket, meToo, similarComplaints, type PhotoSuggestion, type SimilarComplaint, type VoiceSuggestion } from "./actions";
 
 type Suggestion = Extract<PhotoSuggestion, { ok: true }>;
-type Reading = { state: "idle" } | { state: "reading" } | { state: "done"; suggestion: Suggestion } | { state: "no_issue" } | { state: "failed" };
+type Reading = { state: "idle" } | { state: "reading" } | { state: "done"; suggestion: Suggestion; ms: number } | { state: "no_issue" } | { state: "failed" };
 
 type Voice = Extract<VoiceSuggestion, { ok: true }>;
 type Listening = { state: "idle" } | { state: "recording"; left: number } | { state: "reading" } | { state: "done"; voice: Voice } | { state: "error"; message: string };
@@ -33,6 +33,9 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
   const [similar, setSimilar] = useState<SimilarComplaint[]>([]);
   const [listening, setListening] = useState<Listening>({ state: "idle" });
   const recorder = useRef<MediaRecorder | null>(null);
+  // The AI's text is typed into the box a couple of letters at a time; the resident typing (or anything else) stops it.
+  const typing = useRef<ReturnType<typeof setInterval> | null>(null);
+  const written = useRef("");
   const voice = listening.state === "done" ? listening.voice : null;
   const keywordGuess = useMemo(() => categorise(description), [description]);
   const ai = reading.state === "done" ? reading.suggestion : null;
@@ -52,6 +55,29 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
     }, 600);
     return () => clearTimeout(timer);
   }, [description, chosen, isCommon]);
+
+  function stopTyping() {
+    if (typing.current) clearInterval(typing.current);
+    typing.current = null;
+  }
+  useEffect(() => stopTyping, []);
+
+  function put(text: string) {
+    written.current = text;
+    setDescription(text);
+  }
+
+  /** Writes `text` into the description box, typed out unless the resident prefers reduced motion. */
+  function typeIn(text: string) {
+    stopTyping();
+    if (text.length < 4 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return put(text);
+    let shown = 0;
+    typing.current = setInterval(() => {
+      shown = Math.min(text.length, shown + 2);
+      put(text.slice(0, shown));
+      if (shown >= text.length) stopTyping();
+    }, 18);
+  }
 
   function onMeToo(id: string) {
     setError(null);
@@ -74,11 +100,12 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
     const data = new FormData();
     data.set("photo", small);
     try {
+      const started = Date.now();
       const r = await classifyPhoto(data);
       if (!r.ok) return setReading({ state: "failed" });
       if (!r.isIssue || r.confidence < 0.4) return setReading({ state: "no_issue" });
-      setReading({ state: "done", suggestion: r });
-      setDescription((d) => (d.trim() ? d : r.description || r.title));
+      setReading({ state: "done", suggestion: r, ms: Date.now() - started });
+      if (!written.current.trim()) typeIn(r.description || r.title);
     } catch {
       setReading({ state: "failed" });
     }
@@ -136,7 +163,7 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
         }
         setListening({ state: "done", voice: r });
         // The English summary first (the committee reads it), then the resident's own words.
-        setDescription((d) => (d.trim() ? d : r.transcript && r.language !== "en" ? `${r.description}\n\n“${r.transcript}”` : r.description));
+        if (!written.current.trim()) put(r.transcript && r.language !== "en" ? `${r.description}\n\n“${r.transcript}”` : r.description);
       } catch {
         setListening({ state: "error", message: t("ticket.form.voice.failed") });
       }
@@ -187,19 +214,28 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
 
         <div aria-live="polite" className="text-sm">
           {reading.state === "reading" && (
-            <p className="flex items-center gap-2 text-muted-foreground">
+            <div className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-muted-foreground">
               <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> {t("ticket.form.reading")}
-            </p>
+            </div>
           )}
           {reading.state === "done" && (
-            <p className="flex items-start gap-2 rounded-lg bg-brand-soft px-3 py-2.5 text-brand-strong">
-              <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <span>
+            <div className="space-y-2.5 rounded-xl border border-brand/30 bg-brand-soft/60 px-4 py-3 text-brand-strong">
+              <p className="flex items-center gap-2 font-medium">
+                <Sparkles className="size-4 shrink-0" aria-hidden="true" /> {t("ticket.form.readDone")}
+                <span className="ml-auto text-xs font-normal opacity-80">{t("ticket.form.answeredIn", { seconds: (reading.ms / 1000).toFixed(1) })}</span>
+              </p>
+              {reading.suggestion.title && (
+                <p className="text-base font-semibold text-foreground">
+                  <TypedLine key={reading.suggestion.title} text={reading.suggestion.title} />
+                </p>
+              )}
+              <ConfidenceBar label={t("ticket.form.confidence")} value={reading.suggestion.confidence} />
+              <p>
                 {t("ticket.form.looksLike", { category: "\u0001" })
                   .split("\u0001")
                   .flatMap((part, i) => (i === 0 ? [part] : [<strong key="c">{categoryLabel(t, reading.suggestion.category)}</strong>, part]))}
-              </span>
-            </p>
+              </p>
+            </div>
           )}
           {reading.state === "no_issue" && (
             <p className="text-muted-foreground">{t("ticket.form.noIssue")}</p>
@@ -235,18 +271,32 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
       <div className="space-y-1.5">
         <Label htmlFor="description">{t("ticket.form.whatsWrong")}</Label>
         <Textarea id="description" name="description" required minLength={3} maxLength={2000} rows={4} value={description}
-          onChange={(e) => setDescription(e.target.value)} placeholder={t("ticket.form.whatsWrongPlaceholder")} />
+          onChange={(e) => { stopTyping(); put(e.target.value); }} placeholder={t("ticket.form.whatsWrongPlaceholder")} />
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="category">{t("ticket.form.category")}</Label>
-        <NativeSelect id="category" value={chosen} onChange={(e) => setCategory(e.target.value)}>
-          {COMPLAINT_CATEGORIES.map(({ key }) => (
-            <option key={key} value={key}>
-              {!category && key === chosen && (ai || description) ? t("ticket.form.suggestedOption", { label: categoryLabel(t, key) }) : categoryLabel(t, key)}
-            </option>
-          ))}
-        </NativeSelect>
+      <div className="space-y-2">
+        <p id="category-label" className="text-sm font-medium">{t("ticket.form.category")}</p>
+        <div role="radiogroup" aria-labelledby="category-label" className="flex flex-wrap gap-2">
+          {COMPLAINT_CATEGORIES.map(({ key }) => {
+            const on = key === chosen;
+            const suggested = on && !category && !!(ai || description);
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                data-key={key}
+                aria-label={suggested ? t("ticket.form.suggestedOption", { label: categoryLabel(t, key) }) : undefined}
+                onClick={() => setCategory(key)}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors motion-reduce:transition-none ${on ? "border-brand bg-brand-soft font-medium text-brand-strong" : "bg-card text-muted-foreground hover:bg-accent"}`}
+              >
+                {suggested && <Sparkles className="size-3.5" aria-hidden="true" />}
+                {categoryLabel(t, key)}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <fieldset className="space-y-2">
@@ -289,5 +339,48 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
         {pending ? t("ticket.form.sending") : reading.state === "reading" ? t("ticket.form.readingButton") : t("ticket.form.send")}
       </Button>
     </form>
+  );
+}
+
+/** Text that types itself out unless the resident prefers reduced motion. Give it a `key` so new text starts over. */
+function TypedLine({ text }: { text: string }) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (reduced) return;
+    const timer = setInterval(() => setShown((n) => (n >= text.length ? n : n + 1)), 22);
+    return () => clearInterval(timer);
+  }, [text, reduced]);
+  return <>{reduced ? text : text.slice(0, shown)}</>;
+}
+
+/** How sure the AI is, as a bar that fills in. Purely informational; the resident always checks the result. */
+function ConfidenceBar({ label, value }: { label: string; value: number }) {
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setWidth(pct), 80);
+    return () => clearTimeout(timer);
+  }, [pct]);
+  return (
+    <div className="flex items-center gap-3 text-xs">
+      <span>{label}</span>
+      <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand/15">
+        <div className="h-full rounded-full bg-brand transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${width}%` }} />
+      </div>
+      <b>{pct}%</b>
+    </div>
+  );
+}
+
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
   );
 }

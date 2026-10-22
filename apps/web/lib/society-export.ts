@@ -3,7 +3,12 @@ import { toCsv, zipFiles, type ZipEntry } from "@aangan/core";
 // The whole-society export (next-steps plan E3): everything the society holds in Aangan, as spreadsheets in one zip.
 // Pure from rows to files, so it is unit-tested; the route reads the rows with the person's own access.
 
-/** What goes in, in this order. Each is read with the committee member's own row-level security. */
+/**
+ * What goes in, in this order. Each is read with the committee member's own row-level security. `order` is the table's
+ * primary key (every table has `id` except the two that are keyed by a pair): pages of 1,000 rows are only stable, with no
+ * row repeated or skipped, when they are read in a fixed order. A test (packages/db/tests/society-export.test.ts) checks
+ * these against the real primary keys.
+ */
 export const EXPORT_TABLES = [
   { table: "blocks", file: "blocks" },
   { table: "units", file: "flats" },
@@ -14,7 +19,7 @@ export const EXPORT_TABLES = [
   { table: "invoices", file: "invoices" },
   { table: "invoice_lines", file: "invoice-lines" },
   { table: "payments", file: "payments" },
-  { table: "payment_allocations", file: "payment-allocations" },
+  { table: "payment_allocations", file: "payment-allocations", order: ["payment_id", "invoice_id"] },
   { table: "utr_submissions", file: "upi-submissions" },
   { table: "offline_payments", file: "cash-and-cheque-payments" },
   { table: "money_adjustments", file: "balance-corrections" },
@@ -26,13 +31,16 @@ export const EXPORT_TABLES = [
   { table: "vendors", file: "vendors" },
   { table: "notices", file: "notices" },
   { table: "polls", file: "polls" },
-  { table: "poll_votes", file: "poll-votes" },
+  { table: "poll_votes", file: "poll-votes", order: ["poll_id", "unit_id"] },
   { table: "amenities", file: "amenities" },
   { table: "bookings", file: "bookings" },
   { table: "documents", file: "documents-list" },
   { table: "emergency_contacts", file: "emergency-contacts" },
   { table: "society_baselines", file: "baseline" },
 ] as const;
+
+/** The columns to order a table's pages by. */
+export const orderOf = (t: { table: string; order?: readonly string[] }): readonly string[] => t.order ?? ["id"];
 
 type Row = Record<string, unknown>;
 
