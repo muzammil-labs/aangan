@@ -124,7 +124,7 @@ function photoHTML(s, i) {
   const c = s.c;
   const src = c.source ? 'Photo: "' + esc(c.source.title) + '" &middot; ' + esc(c.source.licence) + " &middot; Wikimedia Commons" : "Photo from Wikimedia Commons";
   return '<section class="scene" data-i="' + i + '">' + dots(i) +
-    '<h1>Report a problem with a photo</h1><p class="sub">Photo ' + s.n + " of " + DATA.cases.length + " &middot; a real photograph, read by the AI the way the app reads a resident's photo</p>" +
+    '<h1>Report a problem with a photo</h1><p class="sub">Photo ' + s.n + " of " + DATA.cases.length + "</p>" +
     '<div class="grid"><figure><img src="' + esc(c.photo) + '" alt=""><figcaption>' + src + "</figcaption></figure>" +
     '<div class="card"><div class="read" id="read' + i + '"><span class="spin"></span>Reading the photo&hellip;</div>' +
     "<label>What kind of problem?</label><div class=\"chips\" id=\"chips" + i + '">' + DATA.categories.map((k) => '<span class="chip" data-k="' + k.key + '">' + esc(k.label) + "</span>").join("") + "</div>" +
@@ -132,7 +132,7 @@ function photoHTML(s, i) {
     "<label>What's wrong</label><div class=\"textarea\" id=\"desc" + i + '"><span class="ph">The AI fills this in</span></div>' +
     '<div class="conf" id="conf' + i + '"></div><div class="note" id="note' + i + '"></div>' +
     '<div class="actions"><span class="btn">Change anything</span><span class="btn primary">Send report</span></div></div></div>' +
-    '<p class="honest">The form look is Aangan\'s; the category, title, description, confidence and time are the AI\'s real answer.</p></section>';
+    '</section>';
 }
 
 async function fillPhoto(s, i, animate) {

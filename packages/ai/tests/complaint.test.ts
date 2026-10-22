@@ -25,6 +25,13 @@ describe("parsePhotoClassification", () => {
     });
   });
 
+  it("drops 'The image shows…' filler from the description and leaves other text alone", () => {
+    const reply = (description: string) => JSON.stringify({ isIssue: true, category: "plumbing", title: "Leak", description, confidence: 0.9 });
+    expect(parsePhotoClassification(reply("The image shows a pipe leaking onto the floor."), KEYS)!.description).toBe("A pipe leaking onto the floor.");
+    expect(parsePhotoClassification(reply("This photo depicts that water is pooling near the lift."), KEYS)!.description).toBe("Water is pooling near the lift.");
+    expect(parsePhotoClassification(reply("Water drips from a pipe joint."), KEYS)!.description).toBe("Water drips from a pipe joint.");
+  });
+
   it("rejects categories we don't have, and broken JSON", () => {
     expect(parsePhotoClassification('{"category":"pothole","title":"x"}', KEYS)).toBeNull();
     expect(parsePhotoClassification("I think it's plumbing", KEYS)).toBeNull();

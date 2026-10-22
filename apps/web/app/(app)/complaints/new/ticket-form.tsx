@@ -33,6 +33,9 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
   const [similar, setSimilar] = useState<SimilarComplaint[]>([]);
   const [listening, setListening] = useState<Listening>({ state: "idle" });
   const recorder = useRef<MediaRecorder | null>(null);
+  // The AI's text is typed into the box a couple of letters at a time; the resident typing (or anything else) stops it.
+  const typing = useRef<ReturnType<typeof setInterval> | null>(null);
+  const written = useRef("");
   const voice = listening.state === "done" ? listening.voice : null;
   const keywordGuess = useMemo(() => categorise(description), [description]);
   const ai = reading.state === "done" ? reading.suggestion : null;
@@ -52,6 +55,29 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
     }, 600);
     return () => clearTimeout(timer);
   }, [description, chosen, isCommon]);
+
+  function stopTyping() {
+    if (typing.current) clearInterval(typing.current);
+    typing.current = null;
+  }
+  useEffect(() => stopTyping, []);
+
+  function put(text: string) {
+    written.current = text;
+    setDescription(text);
+  }
+
+  /** Writes `text` into the description box, typed out unless the resident prefers reduced motion. */
+  function typeIn(text: string) {
+    stopTyping();
+    if (text.length < 4 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return put(text);
+    let shown = 0;
+    typing.current = setInterval(() => {
+      shown = Math.min(text.length, shown + 2);
+      put(text.slice(0, shown));
+      if (shown >= text.length) stopTyping();
+    }, 18);
+  }
 
   function onMeToo(id: string) {
     setError(null);
@@ -78,7 +104,7 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
       if (!r.ok) return setReading({ state: "failed" });
       if (!r.isIssue || r.confidence < 0.4) return setReading({ state: "no_issue" });
       setReading({ state: "done", suggestion: r });
-      setDescription((d) => (d.trim() ? d : r.description || r.title));
+      if (!written.current.trim()) typeIn(r.description || r.title);
     } catch {
       setReading({ state: "failed" });
     }
@@ -136,7 +162,7 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
         }
         setListening({ state: "done", voice: r });
         // The English summary first (the committee reads it), then the resident's own words.
-        setDescription((d) => (d.trim() ? d : r.transcript && r.language !== "en" ? `${r.description}\n\n“${r.transcript}”` : r.description));
+        if (!written.current.trim()) put(r.transcript && r.language !== "en" ? `${r.description}\n\n“${r.transcript}”` : r.description);
       } catch {
         setListening({ state: "error", message: t("ticket.form.voice.failed") });
       }
@@ -235,7 +261,7 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
       <div className="space-y-1.5">
         <Label htmlFor="description">{t("ticket.form.whatsWrong")}</Label>
         <Textarea id="description" name="description" required minLength={3} maxLength={2000} rows={4} value={description}
-          onChange={(e) => setDescription(e.target.value)} placeholder={t("ticket.form.whatsWrongPlaceholder")} />
+          onChange={(e) => { stopTyping(); put(e.target.value); }} placeholder={t("ticket.form.whatsWrongPlaceholder")} />
       </div>
 
       <div className="space-y-1.5">
