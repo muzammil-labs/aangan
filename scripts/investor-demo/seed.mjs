@@ -17,7 +17,14 @@ if (!/127\.0\.0\.1|localhost/.test(url)) {
   console.error("Refusing: this seeds sample data and is for the local stack only.");
   process.exit(1);
 }
-export const EMAILS = { president: "president@lakeview.test", treasurer: "treasurer@lakeview.test", resident: "ravi@lakeview.test" };
+// The film signs in as fixed people. The signed-in journeys (apps/web/e2e/journeys/auth.ts) instead expect "+" aliases of the
+// first PLATFORM_ADMIN_EMAILS entry (you+president@…), which SEED_ALIASES=1 creates.
+const aliasBase = (process.env.PLATFORM_ADMIN_EMAILS ?? "").split(",")[0].trim().toLowerCase();
+const alias = (role) => `${aliasBase.split("@")[0].split("+")[0]}+${role}@${aliasBase.split("@")[1]}`;
+const EMAILS =
+  process.env.SEED_ALIASES === "1" && aliasBase.includes("@")
+    ? { president: alias("president"), treasurer: alias("treasurer"), resident: alias("resident") }
+    : { president: "president@lakeview.test", treasurer: "treasurer@lakeview.test", resident: "ravi@lakeview.test" };
 const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
 
 const ids = {};

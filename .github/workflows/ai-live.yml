@@ -14,16 +14,17 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests); investor-demo = one film of the whole real app on a local database (about 3 requests, 25-40 minutes)"
+        description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests); investor-demo = one film of the whole real app on a local database (about 3 requests, 25-40 minutes); journeys-local = the signed-in Playwright journeys on a local Supabase, no staging secrets and no Gemini (about 15 minutes)"
         type: choice
-        options: [check, demo, investor-demo]
+        options: [check, demo, investor-demo, journeys-local]
         default: check
 
 permissions:
   contents: read
 
 concurrency:
-  group: ai-live
+  # One run of each kind at a time; different kinds (a film and a journeys run) may overlap instead of cancelling each other.
+  group: ai-live-${{ inputs.what }}
   cancel-in-progress: false
 
 jobs:
@@ -232,4 +233,61 @@ jobs:
           name: investor-demo
           path: ${{ env.DEMO_OUT }}
           retention-days: 14
+          if-no-files-found: ignore
+
+  # The signed-in journeys (apps/web/e2e/journeys, skill: aangan-journey-test) against a throwaway local Supabase, with the
+  # sample society seeded as "+" aliases of one admin email. Replaces the need for staging secrets (next-steps T1). No Gemini:
+  # MOCK_AI is on, as in every journey run. Needs no secrets at all.
+  journeys-local:
+    if: ${{ inputs.what == 'journeys-local' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      APP_URL: http://localhost:3000
+      PLATFORM_ADMIN_EMAILS: founder@aangan.test
+      SEED_ALIASES: "1"
+      MOCK_AI: "true"
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start a local Supabase
+        timeout-minutes: 15
+        run: |
+          supabase start --workdir scripts/investor-demo -x studio,imgproxy,vector,edge-runtime,logflare,postgres-meta,supavisor
+          supabase status --workdir scripts/investor-demo -o json > "$RUNNER_TEMP/stack.json"
+          node scripts/investor-demo/stack-env.mjs "$RUNNER_TEMP/stack.json" >> "$GITHUB_ENV"
+      - name: Apply the migrations and seed the sample society
+        run: |
+          npm run db:migrate
+          node scripts/investor-demo/seed.mjs
+      - name: Build and start the app
+        timeout-minutes: 12
+        run: |
+          npm run build -w @aangan/web
+          cd apps/web
+          nohup npx next start -p 3000 > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 40 --retry-connrefused --retry-delay 3 -fsS -o /dev/null http://localhost:3000/login
+      - name: Install the browser
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Run the journeys
+        timeout-minutes: 25
+        run: npm run test:journeys -w @aangan/web
+      - name: App log (errors only)
+        if: always()
+        run: grep -iE "error|failed" "$RUNNER_TEMP/server.log" | cut -c1-300 | tail -40 || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: journey-traces
+          path: apps/web/test-results
+          retention-days: 7
           if-no-files-found: ignore
