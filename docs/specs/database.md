@@ -129,6 +129,10 @@ money_adjustments (id, society_id, unit_id, direction charge|credit, amount_pais
 
 A wrong opening balance or a missed charge is corrected with a new entry, never an edit. A member with `billing.manage` records it; a different member with `billing.manage` or `payments.approve` decides it through `decide_adjustment()`. On approval it posts one balanced ledger group (`ref_type 'adjustment'`, against `opening_equity`): a charge raises dues receivable (as arrears) and uses any advance on it; a credit lowers arrears first and holds the rest as advance. Invoices are never touched, so `money_invariants()` keeps holding. The flat's members get a `dues_adjusted` inbox item with the reason (translatable via `inbox_items.msg`). Audit-logged; in the society export as `balance-corrections.csv`.
 
+### 2.3b-iii Erasing a society (migration 0038)
+
+`platform_erase_society(p_society, p_confirm_name, p_dry_run default true)`, service role only, removes a society and every row in every public table with `society_id` (found at run time, deleted in passes so foreign keys resolve), in one transaction. The ledger-immutability and opening-balance guards allow a delete only while `app.erasing_society` (a transaction-local setting) names that society. It returns row counts, the storage paths to delete and the logins of people who belonged to no other society; `platform_erasures` keeps a record with no personal data. Driven by `scripts/delete-society.mjs`; runbook `docs/runbooks/society-deletion.md`.
+
 ### 2.3c Documents (migration 0009)
 
 ```

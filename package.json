@@ -22,6 +22,7 @@
     "setup:supabase": "node scripts/setup-supabase.mjs",
     "dev:login-link": "node scripts/dev-login-link.mjs",
     "db:seed-demo": "node scripts/seed-demo.mjs",
+    "db:erase-society": "node scripts/delete-society.mjs",
     "i18n:scan": "node scripts/i18n-scan.mjs",
     "i18n:status": "node scripts/i18n-review.mjs status",
     "i18n:export": "node scripts/i18n-review.mjs export",

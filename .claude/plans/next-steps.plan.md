@@ -11,7 +11,8 @@ answers: **what happens next, in what order, by whom, and how we know each step 
 ## 0. The one-paragraph version
 
 The software for a first pilot is built and the database is live (migrations 0001–0035 on staging and production;
-0036 (export audit) and 0037 (balance corrections) go to staging, then production before that code is deployed).
+0036 (export audit), 0037 (balance corrections) and 0038 (society erasure) go to staging, then production before
+that code is deployed).
 **The only thing on the critical path now is a committee saying yes**, so the founder spends most of the week selling
 (§2), not setting up or testing. Setup is split into what to do now (a few minutes), what to do the day a committee
 says yes (about two hours, ending in **one** deploy), and what to do on setup day. Engineering's job is to make sure
@@ -26,7 +27,7 @@ way. Everything else waits for pilot evidence, each item with a named trigger.
 | Area | State | Evidence |
 |---|---|---|
 | Code for milestones 1–7 | Built and tested; PR #10 (hardening) merging | `npx turbo run lint typecheck test build` 14/14 green; CI green |
-| Database | 0001–0035 on staging and production; **0036 on staging; 0037 written** (both to production before deploying PR #11) | Migrate runs 27 and 30 (staging), 29 (production), after backup run 10 |
+| Database | 0001–0035 on staging and production; **0036–0038 on staging** (production before deploying PR #11) | Migrate runs 27 and 30 (staging), 29 (production), after backup run 10 |
 | Live site | Deployed by hand by the founder; automatic production deploys off. The PRD notes Netlify credits run out until about 19 Nov | PRD open question 2 |
 | Telugu | Every resident screen and most notifications in Telugu, **all draft** | `npm run i18n:status`: 0 of 1,094 reviewed |
 | AI | Photo, voice, screenshot, triage, notice drafts, Ask Aangan: built with fallbacks, quotas, parsers | No live check on real data yet |
@@ -261,13 +262,17 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 - **Done when:** PGlite tests prove the same person can't approve, a resident can't call it, another society can't
   see it, the ledger group balances and `money_invariants()` stays at zero problems; a journey covers record → approve.
 
-### E8. Society deletion function — *before any society's trial can end (day 30)*. Size S–M. Needs a migration.
+### E8. Society deletion function — **built 22 Oct** (migration 0038; `npm run db:erase-society`). Was: *before any society's trial can end (day 30)*.
 - **Why:** the pilot agreement and the DPA promise deletion within 30 days; `docs/runbooks/society-deletion.md` says
   not to delete by hand (27 foreign keys refuse, the ledger refuses deletes).
 - **What:** a service-role-only function that, in one transaction, removes a society and everything under it in the
   right order (lifting the ledger guard for that society only), lists the storage objects to delete, and writes a
   platform audit row (society id, who, when, row counts; no personal data).
-- **Done when:** a PGlite test deletes one society and leaves a second untouched, row for row; rehearsed on staging.
+- **Built:** `platform_erase_society(id, exact name, dry_run)` finds every table with `society_id` itself, deletes in
+  passes, lets the ledger and opening-balance guards through only for that society during the call, and records the
+  erasure without personal data. `scripts/delete-society.mjs` then removes stored files and orphaned logins. A PGlite
+  test erases the whole demo society and leaves two others unchanged row for row.
+- **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0038 to production.
 
 ### E6. Fix-forward
 - Keep half of each week free for what E0 and the first week turn up. One batched deploy a week; severity-1 (money
@@ -404,7 +409,7 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 - [ ] E5 join card printed; support number on it.
 - [ ] AI: E1 passed, **or** `AI_ENABLED=false` for residents.
 - [ ] Telugu reviewed for the core groups, **or** the committee told it's a draft and who to tell.
-- [ ] Production has every migration the deployed code needs (today 0037); backup + restore test green that morning.
+- [ ] Production has every migration the deployed code needs (today 0038); backup + restore test green that morning.
 
 ---
 
@@ -412,7 +417,7 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 
 ### v4 → v5 (fresh-eyes review against the code)
 - Promises checked against what exists. The "logged adjustment" had no tool (now **E7**, built the same day), and deletion had no safe
-  path (now **E8** and `docs/runbooks/society-deletion.md`, with backups ageing out within a further 30 days).
+  path (now **E8**, also built, and `docs/runbooks/society-deletion.md`, with backups ageing out within a further 30 days).
 - The export's members file now carries names and emails. The privacy page no longer says all data stays in India
   (the database does; some processors don't). The DPA ties "no AI training" to AI being off until the paid tier.
 - The drafts now use the app's real menu names (Collections, Monthly reports, Invite residents, "Not received"), the
