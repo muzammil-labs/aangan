@@ -189,6 +189,60 @@ await scene("3-photo-complaint", async () => {
   await sleep(3500);
 });
 
+// The same idea as the AI demo film (several different photos, each read by Gemini, then a results table), but in the real
+// complaint form. Nothing is sent: each photo is read, the form shows what the app filled in, and we move on.
+const GALLERY = [
+  { expected: "plumbing", label: "Leaking pipe", files: ["plumbing__burst-pipe__1.jpg", "plumbing__leaking-pipe__1.jpg"] },
+  { expected: "housekeeping", label: "Overflowing garbage bin", files: ["housekeeping__garbage__1.jpg", "housekeeping__garbage__2.jpg"] },
+  { expected: "civil", label: "Cracked wall", files: ["civil__cracked-wall__1.jpg", "civil__wall-damage__1.jpg"] },
+  { expected: "electrical", label: "Exposed wiring", files: ["electrical__exposed-wiring__1.jpg", "electrical__exposed-wiring__2.jpg"] },
+  { expected: "none", label: "A street, no problem", files: ["none__corridor__1.jpg", "none__hallway__1.jpg"] },
+];
+const ACCEPT = { plumbing: ["plumbing", "water_supply", "civil"], housekeeping: ["housekeeping", "garden", "pest_control"], electrical: ["electrical"], civil: ["civil", "plumbing"] };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+await scene("3b-ai-photo-gallery", async () => {
+  const rows = [];
+  for (const [i, g] of GALLERY.entries()) {
+    const file = g.files.map((f) => join(PHOTOS, f)).find((f) => existsSync(f));
+    if (!file) continue;
+    await go("/complaints/new", `Photo ${i + 1} of ${GALLERY.length}: ${g.label}. A resident adds it; Gemini reads it.`, 1800);
+    const started = Date.now();
+    await page.locator("#photo").setInputFiles(file);
+    await say(`Photo ${i + 1} of ${GALLERY.length}: Gemini is reading it…`);
+    const outcome = await Promise.race([
+      page.waitForFunction(() => { const d = document.getElementById("description"); return d && d.value.trim().length > 12; }, null, { timeout: 60_000 }).then(() => "filled"),
+      page.getByText(/couldn't spot a problem in this photo/i).waitFor({ timeout: 60_000 }).then(() => "no_issue"),
+    ]).catch(() => "no_answer");
+    const seconds = (Date.now() - started) / 1000;
+    let category = "", description = "";
+    if (outcome === "filled") {
+      await sleep(2600); // the description is typed in; let it finish
+      category = await page.locator("#category").evaluate((el) => el.options[el.selectedIndex]?.text ?? "");
+      const key = await page.locator("#category").inputValue();
+      description = await page.locator("#description").inputValue();
+      const ok = (ACCEPT[g.expected] ?? [g.expected]).includes(key);
+      rows.push({ photo: g.label, expected: g.expected, category, key, description, seconds, ok });
+      await say(`AI says: ${category} · answered in ${seconds.toFixed(1)} s · the resident checks it before sending`);
+    } else {
+      const ok = g.expected === "none" && outcome === "no_issue";
+      rows.push({ photo: g.label, expected: g.expected, category: outcome === "no_issue" ? "No problem seen" : "No answer", key: "", description: "", seconds, ok });
+      await say(outcome === "no_issue" ? `AI says: no problem in this photo, so nothing is filled in · ${seconds.toFixed(1)} s` : "No answer in time. The resident simply types it.");
+    }
+    if (i === 0) await shot("gallery-first");
+    await sleep(4200);
+  }
+  const right = rows.filter((r) => r.ok).length;
+  const pad = "padding:6px 18px";
+  const body = rows.map((r) => `<tr><td style="${pad}">${esc(r.photo)}</td><td style="${pad}">${esc(r.category)}</td><td style="${pad};text-align:right">${r.seconds.toFixed(1)} s</td><td style="${pad};text-align:center">${r.ok ? "✓" : "✗"}</td></tr>`).join("");
+  await card(
+    `${right} of ${rows.length} matched what a careful person would pick`,
+    `<table style="margin:0 auto;border-collapse:collapse;font:500 22px system-ui;text-align:left"><thead><tr style="opacity:.75"><th style="padding:6px 18px">Photo</th><th style="padding:6px 18px">The AI said</th><th style="padding:6px 18px">Time</th><th></th></tr></thead><tbody>${body}</tbody></table><div style="margin-top:18px;font:500 18px system-ui;opacity:.85">Real photos (Wikimedia Commons), read live by Gemini in the real app. A small sample, not an accuracy claim. Nothing was sent.</div>`,
+    9000,
+  );
+  writeFileSync(join(OUT, "gallery.json"), JSON.stringify(rows, null, 2));
+});
+
 await scene("4-pay-dues", async () => {
   await go("/dues", "Dues: every flat sees what it owes, with receipts", 2800);
   const pay = page.locator('a[href^="/dues/pay/"]').first();
