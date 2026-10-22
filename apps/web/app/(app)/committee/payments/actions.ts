@@ -89,6 +89,54 @@ export async function decideOfflinePayment(formData: FormData) {
   revalidatePath("/committee");
 }
 
+export type AdjustmentState = { ok?: string; message?: string };
+
+/** One member who manages billing records a correction to a flat's balance; another approves it before it posts. */
+export async function recordAdjustment(_prev: AdjustmentState, formData: FormData): Promise<AdjustmentState> {
+  const { supabase, user, society, can } = await requireCommittee();
+  if (!can("billing.manage")) return { message: "Only the treasurer or president can correct a balance." };
+
+  const unit = String(formData.get("unit") ?? "");
+  const direction = String(formData.get("direction") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
+  let amount: number | null = null;
+  try {
+    amount = parseRupeesToPaise(String(formData.get("amount") ?? ""));
+  } catch {
+    amount = null;
+  }
+
+  if (!unit) return { message: "Choose the flat." };
+  if (direction !== "charge" && direction !== "credit") return { message: "Choose whether the flat owes more or less." };
+  if (!amount || amount <= 0) return { message: "Enter the amount in rupees." };
+  if (reason.length < 3 || reason.length > 200) return { message: "Write the reason (3 to 200 characters). The flat's residents will see it." };
+
+  const { error } = await supabase.from("money_adjustments").insert({
+    society_id: society.id,
+    unit_id: unit,
+    direction,
+    amount_paise: amount,
+    reason,
+    recorded_by: user.id,
+  });
+  if (error) return { message: "Couldn't save that. Check the flat and try again." };
+  revalidatePath("/committee/payments");
+  return { ok: "Recorded. Another committee member must approve it before the balance changes." };
+}
+
+export async function decideAdjustment(formData: FormData) {
+  const { supabase, society } = await requireCommittee();
+  const { error } = await supabase.rpc("decide_adjustment", {
+    p_id: String(formData.get("id")),
+    p_approve: formData.get("decision") === "approve",
+    p_note: null,
+  });
+  if (error) console.error("[decideAdjustment]", error.message);
+  else after(() => deliverNotifications({ societyId: society.id }));
+  revalidatePath("/committee/payments");
+  revalidatePath("/committee/dues");
+}
+
 export type StatementRow = {
   id: string;
   flat: string;

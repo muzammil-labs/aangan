@@ -17,6 +17,7 @@ export const EXPORT_TABLES = [
   { table: "payment_allocations", file: "payment-allocations" },
   { table: "utr_submissions", file: "upi-submissions" },
   { table: "offline_payments", file: "cash-and-cheque-payments" },
+  { table: "money_adjustments", file: "balance-corrections" },
   { table: "ledger_entries", file: "ledger" },
   { table: "expenses", file: "expenses" },
   { table: "tickets", file: "complaints" },

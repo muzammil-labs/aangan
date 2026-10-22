@@ -27,8 +27,8 @@ that isn't theirs: drop everything else.*
 ## Money check failed (the "Money check" workflow is red, or its email arrived)
 1. Ask the treasurer to **pause confirmations** (not payments: residents can keep paying; confirming waits).
 2. As the service role, run `select * from public.money_invariants();` to see which society and rows.
-3. Find the cause (a bug, a manual change, an import). Correct it with a new dated entry with a reason (next-steps
-   plan E7), never by editing a row; the ledger refuses edits anyway.
+3. Find the cause (a bug, a manual change, an import). Correct it with a balance correction (Committee → Payments →
+   Correct a flat's balance, approved by a second member), never by editing a row; the ledger refuses edits anyway.
 4. Re-run the "Money check" workflow; when it's green, tell the treasurer to carry on.
 5. If a resident saw a wrong amount, the committee tells them what happened and that it's corrected.
 

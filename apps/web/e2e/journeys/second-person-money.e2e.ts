@@ -44,3 +44,32 @@ test("a second committee member decides expenses and cash payments, never the pe
   expect(errors).toEqual([]);
   expect(presidentErrors).toEqual([]);
 });
+
+// A balance correction (0037) follows the same rule. ₹1, rejected at the end, so the flat's balance never changes.
+test("a balance correction waits for a second committee member", async ({ browser }) => {
+  const treasurer = await browser.newPage();
+  const errors = trackErrors(treasurer);
+  await signIn(treasurer, "treasurer");
+  const reason = `Journey check ${Date.now()}`;
+  await treasurer.goto("/committee/payments");
+  await treasurer.locator("#adj-unit").selectOption({ index: 1 });
+  await treasurer.locator("#adj-direction").selectOption("credit");
+  await treasurer.getByLabel("By (₹)").fill("1");
+  await treasurer.getByLabel("Reason (the residents see this)").fill(reason);
+  await treasurer.getByRole("button", { name: "Record correction" }).click();
+  await expect(treasurer.getByText("Recorded. Another committee member must approve it before the balance changes.")).toBeVisible();
+  await treasurer.reload();
+  await expect(treasurer.getByRole("listitem").filter({ hasText: reason }).getByText("Needs another committee member")).toBeVisible();
+
+  const president = await browser.newPage();
+  const presidentErrors = trackErrors(president);
+  await signIn(president, "president");
+  await president.goto("/committee/payments");
+  const entry = president.getByRole("listitem").filter({ hasText: reason });
+  await expect(entry.getByRole("button", { name: "Approve" })).toBeVisible();
+  await entry.getByRole("button", { name: "Reject" }).click();
+  await expect(president.getByRole("listitem").filter({ hasText: reason })).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+  expect(presidentErrors).toEqual([]);
+});

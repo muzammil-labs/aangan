@@ -23,8 +23,9 @@ Telugu version after the reviewer reads it.*
 
 ## If something looks wrong
 - **A resident's balance is wrong:** don't try to edit it, and don't record a fake payment to cover it. Tell the
-  founder. Corrections are added as a new, dated entry with a reason, never by changing an old one. *(The adjustment
-  screen is being built before the first due date; until then the founder fixes it with you.)*
+  founder if you're unsure why. Then **Committee → Payments → Correct a flat's balance**: the flat, whether it should
+  owe more or less, the amount, and a reason the residents will see. Another committee member approves it under
+  **Balance corrections waiting for approval**; only then does the balance change. Nothing old is ever edited.
 - **Someone paid a personal UPI ID:** Aangan warns residents when the payee doesn't match the society. Ask them to
   pay the society's ID; settle the other payment outside the app.
 - **You're away:** another member with payment rights can confirm; the president can give the role

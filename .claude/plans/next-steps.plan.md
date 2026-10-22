@@ -11,7 +11,7 @@ answers: **what happens next, in what order, by whom, and how we know each step 
 ## 0. The one-paragraph version
 
 The software for a first pilot is built and the database is live (migrations 0001–0035 on staging and production;
-0036, which the export needs, is on staging and must reach production before that code is deployed).
+0036 (export audit) and 0037 (balance corrections) go to staging, then production before that code is deployed).
 **The only thing on the critical path now is a committee saying yes**, so the founder spends most of the week selling
 (§2), not setting up or testing. Setup is split into what to do now (a few minutes), what to do the day a committee
 says yes (about two hours, ending in **one** deploy), and what to do on setup day. Engineering's job is to make sure
@@ -26,12 +26,12 @@ way. Everything else waits for pilot evidence, each item with a named trigger.
 | Area | State | Evidence |
 |---|---|---|
 | Code for milestones 1–7 | Built and tested; PR #10 (hardening) merging | `npx turbo run lint typecheck test build` 14/14 green; CI green |
-| Database | 0001–0035 on staging and production; **0036 on staging only** (production before deploying PR #11) | Migrate runs 27 and 30 (staging), 29 (production), after backup run 10 |
+| Database | 0001–0035 on staging and production; **0036 on staging; 0037 written** (both to production before deploying PR #11) | Migrate runs 27 and 30 (staging), 29 (production), after backup run 10 |
 | Live site | Deployed by hand by the founder; automatic production deploys off. The PRD notes Netlify credits run out until about 19 Nov | PRD open question 2 |
 | Telugu | Every resident screen and most notifications in Telugu, **all draft** | `npm run i18n:status`: 0 of 1,094 reviewed |
 | AI | Photo, voice, screenshot, triage, notice drafts, Ask Aangan: built with fallbacks, quotas, parsers | No live check on real data yet |
 | Journeys | 13 written; **none run** (no staging keys in cloud sessions) | `apps/web/e2e/journeys/`; nightly `journeys.yml` waits on secrets |
-| Not covered by any journey | Amenity *booking* (the journey reads the clubhouse but books nothing), the whole-society export, the money adjustment (not built: E7) | Board review §12.3 listed five; three now have journeys |
+| Not covered by any journey | Amenity *booking* (the journey reads the clubhouse but books nothing), the whole-society export | Board review §12.3 listed five; three now have journeys |
 | Dark until a key | Web push, error monitoring, hourly email job, nightly money check, nightly journeys | §5 switch map |
 | Sales assets | Demo walkthrough, committee deck, discovery script, pipeline stages, change-course signals | `docs/sales/`, `docs/specs/operations.md` §1 |
 
@@ -112,7 +112,7 @@ discovery script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo soc
 - `docs/sales/pilot-agreement.md`: one page both sides sign: what each commits to, data ownership, export and exit.
 - `docs/sales/one-page-proposal.md`: for the president to table at a committee meeting.
 - `docs/sales/whatsapp-messages.md`: the president's join post, reminders, and the day-14 check-in.
-- `docs/runbooks/treasurer-guide.md`: confirm a UPI payment, record cash, approve; adjustments wait on E7; one page.
+- `docs/runbooks/treasurer-guide.md`: confirm a UPI payment, record cash, approve, correct a balance; one page.
 - `docs/runbooks/join-day.md`: the lobby help desk, the join card text, the block champion's brief.
 
 ### 3.5 Offer
@@ -247,15 +247,17 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   optional help number typed on the page (`/committee/poster/cards`, linked from the poster).
 - **Left:** the cards' Telugu reviewed, and a check of the join flow on a low-end Android phone set to Telugu.
 
-### E7. Money adjustment with a second person — *before the first due date*. Size M. Needs a migration.
+### E7. Money adjustment with a second person — **built 22 Oct** (migration 0037, staging first; Committee → Payments → "Correct a flat's balance"). Was: *before the first due date*.
 - **Why:** the treasurer guide, the incident runbook and §8.6 promise that a wrong balance is corrected "with a new,
   dated entry with a reason". The ledger allows `ref_type = 'adjustment'`, but nothing writes one: there is no
   function, screen or script. A disputed opening balance on day one would have no clean fix.
-- **What:** `record_adjustment(p_society, p_unit, p_amount_paise, p_direction, p_reason)` records a pending adjustment
-  (billing.manage); `decide_adjustment(p_id, p_approve)` by **another** member posts a balanced ledger group
-  (`ref_type 'adjustment'`) and moves the flat's balance. Maker-checker in the table (`check (decided_by <>
-  recorded_by)`), audit-logged, a reason required (≤ 200 characters). Committee → Collections → a flat → "Correct
-  balance". The resident's statement shows the line with its reason.
+- **What was built:** `money_adjustments` (insert under RLS by `billing.manage`) and `decide_adjustment(p_id,
+  p_approve, p_note)` by **another** member, which posts a balanced ledger group (`ref_type 'adjustment'`, against
+  `opening_equity`; a credit lowers arrears first, the rest becomes advance). Maker-checker in the table (`check
+  (decided_by <> recorded_by)`), audit-logged, reason 3–200 characters. The flat's residents get an inbox notice with
+  the reason (English and draft Telugu); the export carries `balance-corrections.csv`.
+- **Left:** a line on the resident's own statement listing past corrections (today they see the notice and the new
+  balance); apply 0037 to production before deploying.
 - **Done when:** PGlite tests prove the same person can't approve, a resident can't call it, another society can't
   see it, the ledger group balances and `money_invariants()` stays at zero problems; a journey covers record → approve.
 
@@ -330,7 +332,7 @@ asked this week → FAQ and next week's fixes; the weekly sales review (§2).
 | Incident | First 15 minutes | Then |
 |---|---|---|
 | Site down | Check Netlify and Supabase status; tell the committee group | Fix or roll back the last deploy; note in `docs/runbooks/incident.md` |
-| Money check red | Stop confirmations (tell the treasurer) | Find the row; correct it with an adjustment (E7; until built, the founder and treasurer agree the fix first), re-run the check |
+| Money check red | Stop confirmations (tell the treasurer) | Find the row; correct it with a balance correction (E7, second person approves), re-run the check |
 | Wrong data shown to someone | Severity-1: take the page down | Find the cause, notify the society, follow the breach runbook (E4) |
 | Login codes not arriving | Switch residents to Google sign-in | Check Resend and the Supabase email limit |
 
@@ -397,19 +399,19 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 - [ ] A committee has said yes, and §8.1's data is in hand (including who approves cash payments).
 - [ ] N1–N3 and Y1–Y10 done; the go-live matrix V1–V18 passed on the live site.
 - [ ] E0 complete (all 13 journeys green twice on staging; money rehearsal passed).
-- [ ] E7 adjustment built and rehearsed on staging (before the first due date at the latest).
+- [ ] E7 balance correction rehearsed on staging (record → approve → balance and money check right).
 - [ ] E3 export and E4 privacy page live; the privacy text reviewed by a lawyer **[owner]**.
 - [ ] E5 join card printed; support number on it.
 - [ ] AI: E1 passed, **or** `AI_ENABLED=false` for residents.
 - [ ] Telugu reviewed for the core groups, **or** the committee told it's a draft and who to tell.
-- [ ] Production has every migration the deployed code needs (today 0036); backup + restore test green that morning.
+- [ ] Production has every migration the deployed code needs (today 0037); backup + restore test green that morning.
 
 ---
 
 ## 13. What changed
 
 ### v4 → v5 (fresh-eyes review against the code)
-- Promises checked against what exists. The "logged adjustment" had no tool (now **E7**), and deletion had no safe
+- Promises checked against what exists. The "logged adjustment" had no tool (now **E7**, built the same day), and deletion had no safe
   path (now **E8** and `docs/runbooks/society-deletion.md`, with backups ageing out within a further 30 days).
 - The export's members file now carries names and emails. The privacy page no longer says all data stays in India
   (the database does; some processors don't). The DPA ties "no AI training" to AI being off until the paid tier.
