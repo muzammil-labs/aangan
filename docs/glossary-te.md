@@ -2,6 +2,8 @@
 
 Written 21 Oct 2026 by the build team from the wording already in `apps/web/messages/te.ts`. **Every Telugu string in the app is a draft until a native reviewer has signed it off** (`npm run i18n:status` says how many are). This page is what the drafts follow, so the reviewer can change a term once and have it changed everywhere, instead of correcting string by string. If you disagree with a choice below, change the row: that is the most useful review you can give.
 
+*What a reviewer should check, in order, and how to send the work back: `docs/runbooks/telugu-review.md`.*
+
 ## How the drafts are written
 - **Respectful, plain, neighbourly.** "మీరు", verbs ending "-ండి" ("చెల్లించండి", "సరిచూడండి"), short sentences, everyday words. Not bookish ("చేయుము"), not slangy.
 - **Say what happened and what to do next** (brand guide §4). No "Oops". No exclamation marks.

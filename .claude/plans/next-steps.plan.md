@@ -237,6 +237,7 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   on ≥8; photos re-run on the paid tier. Record scores and failure kinds only, in the feature plans.
 
 ### E2. Telugu review pipeline — *drafts can ship, labelled; the committee is told*. Needs a reviewer.
+- Brief the reviewer with `docs/runbooks/telugu-review.md` (what to check, in order; also the Telugu the AI writes).
 - `npm run i18n:export` → reviewer → `npm run i18n:import -- --reviewer "Name"`. Order: `nav`, `today`, `dues`, `pay`,
   `receipt`, `complaints`, `inboxMsg`, `push`. Done: those groups 100% reviewed.
 

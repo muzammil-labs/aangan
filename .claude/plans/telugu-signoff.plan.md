@@ -33,6 +33,8 @@ Home, dues and receipts, complaints (list, new, detail), notices, polls, documen
 Hindi and Urdu (after Telugu), right-to-left work, a large-text setting, translating committee screens, automatic translation of residents' own text (complaint descriptions, notices stay in the language they were written in).
 
 ## Needs the founder
+*The reviewer's checklist is `docs/runbooks/telugu-review.md`.*
+
 1. **Name the reviewer** (and agree how they work: the CSV from slice 1, or screenshots of the live screens).
 2. **About 10 short Telugu voice notes** of the kind a resident would leave ("the lift is stuck", "water is leaking in the second floor passage"), from the pilot society if possible, for the voice check.
 
