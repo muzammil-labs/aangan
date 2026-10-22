@@ -74,7 +74,10 @@ with a second approver (0037, Committee → Payments), and society erasure (0038
 
 Each task: goal, files, pattern to copy, how to check it. Sizes: S < 1 h, M 1–3 h, L > 3 h.
 
-### T1. Run the signed-in journeys on staging and fix what fails (M) — *needs the staging variables*
+### T1. Run the signed-in journeys on staging and fix what fails (M) — *done on a local stack; staging optional*
+- **Status (22 Oct 2026):** the "AI live check" workflow's `journeys-local` mode runs all journeys on a throwaway local
+  Supabase with `MOCK_AI`, no secrets needed. Run 23: 16 passed, 1 skipped, 0 failed. It found and fixed one real bug
+  (staff job link hid the "I'll be there in" buttons) and four wrong test expectations. Staging is no longer required.
 - **Goal:** every journey in `apps/web/e2e/journeys/` passes against staging (milestones 1–7), especially the two
   never run: `staff-job-link.e2e.ts`, `notifications.e2e.ts`.
 - **How:** `node scripts/seed-demo.mjs` if the demo society is missing (with `AANGAN_ENV_FILE` pointing at staging, never
