@@ -1,0 +1,48 @@
+# A throwaway local Supabase (real auth, Postgres and storage in Docker) for the investor demo video; see
+# .github/workflows/ai-live.yml (what = investor-demo) and scripts/investor-demo/. Nothing here is used in production.
+project_id = "aangan-investor-demo"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3100"
+additional_redirect_urls = ["http://localhost:3100/**"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+otp_length = 6
+otp_expiry = 3600
+max_frequency = "1s"
+
+# The real app sends 6-digit codes (scripts/setup-supabase.mjs); the local mail catcher shows the same.
+[auth.email.template.magic_link]
+subject = "Your Aangan login code"
+content_path = "./templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Your Aangan login code"
+content_path = "./templates/code.html"
+
+[auth.rate_limit]
+email_sent = 1000
+sign_in_sign_ups = 1000
+token_verifications = 1000
+
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"

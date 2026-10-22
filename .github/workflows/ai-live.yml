@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests)"
+        description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests); investor-demo = one film of the whole real app on a local database (about 3 requests, 25-40 minutes)"
         type: choice
-        options: [check, demo]
+        options: [check, demo, investor-demo]
         default: check
 
 permissions:
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   live:
-    if: ${{ inputs.what != 'demo' }}
+    if: ${{ inputs.what == 'check' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The key is given only to the two steps that need it (not to `npm ci` or the photo download).
@@ -150,3 +150,81 @@ jobs:
           name: ai-demo
           path: ${{ env.DEMO_OUT }}
           retention-days: 14
+
+  # One film of the whole real app for investors: a local Supabase (real auth, Postgres, storage in Docker) with the
+  # sample society, the production build of the app, real emailed login codes and real Gemini reading. See
+  # scripts/investor-demo/. Needs only the GEMINI_API_KEY secret.
+  investor:
+    if: ${{ inputs.what == 'investor-demo' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      LIVE_AI: "1"
+      APP_URL: http://localhost:3100
+      PLATFORM_ADMIN_EMAILS: founder@aangan.test
+    steps:
+      - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start a local Supabase
+        timeout-minutes: 15
+        run: |
+          supabase start --workdir scripts/investor-demo -x studio,imgproxy,vector,edge-runtime,logflare,postgres-meta,supavisor
+          supabase status --workdir scripts/investor-demo -o json > "$RUNNER_TEMP/stack.json"
+          node scripts/investor-demo/stack-env.mjs "$RUNNER_TEMP/stack.json" >> "$GITHUB_ENV"
+      - name: Where things go
+        run: |
+          echo "DEMO_OUT=$RUNNER_TEMP/investor-demo" >> "$GITHUB_ENV"
+          echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/investor-demo"
+      - name: Apply the migrations and seed the sample society
+        run: |
+          npm run db:migrate
+          node scripts/investor-demo/seed.mjs
+      - name: Fetch a real photo of a problem (Wikimedia Commons)
+        run: node scripts/fetch-sample-photos.mjs "$AI_SAMPLE_PHOTOS"
+      - name: Build the app
+        timeout-minutes: 12
+        run: npm run build -w @aangan/web
+      - name: Start the app
+        working-directory: apps/web
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AI_ENABLED: "true"
+        run: |
+          nohup npx next start -p 3100 > "$DEMO_OUT/server.log" 2>&1 &
+          curl --retry 40 --retry-connrefused --retry-delay 3 -fsS -o /dev/null http://localhost:3100/login
+      - name: Install the browser
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Film it
+        timeout-minutes: 20
+        run: node scripts/investor-demo/record.mjs
+      - name: What happened, scene by scene
+        if: always()
+        run: |
+          if [ -f "$DEMO_OUT/report.json" ]; then
+            node scripts/investor-demo/summary.mjs "$DEMO_OUT/report.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep everything
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: investor-demo
+          path: ${{ env.DEMO_OUT }}
+          retention-days: 14
+          if-no-files-found: ignore
