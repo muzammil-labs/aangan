@@ -54,7 +54,7 @@ for push; **staging variables in the cloud environment** (`NEXT_PUBLIC_SUPABASE_
 (`npm run i18n:export` → sheet → `npm run i18n:import -- --reviewer "Name"`); ~10 real Telugu voice notes and ~20 real
 UPI screenshots for the live AI checks; a signed committee.
 
-## Status after the 22 Oct hardening pass (branch claude/t5-hardening)
+## Status after the 22 Oct hardening pass (branch claude/wizardly-archimedes-9biauj)
 
 Done in code and tests, waiting on you or on staging to be *verified*: **T2** error monitoring (no SDK: Sentry's HTTP
 endpoint, off without `SENTRY_DSN`), **T3** rate limits (0032), **T4** nightly money check (0033, workflow
@@ -62,7 +62,11 @@ endpoint, off without `SENTRY_DSN`), **T3** rate limits (0032), **T4** nightly m
 **T9** pilot review page (0035, `/admin/review/<society>`). **T10**: the committee expenses page is part of a wholly
 English committee area; translating the committee screens is its own piece of work (see "Later"). Still open:
 **T1** (needs staging variables), **T7** (needs real recordings and screenshots), **T8** (built: `.github/workflows/journeys.yml`,
-nightly and by hand, skips without the `STAGING_*` secrets; first run waits on T1), plus every owner item. Next free migration number: **0036**.
+nightly and by hand, skips without the `STAGING_*` secrets; first run waits on T1), plus every owner item.
+
+**Added the same day (PR #11, next-steps plan E3, E7, E8):** the whole-society export (0036), balance corrections
+with a second approver (0037, Committee → Payments), and society erasure (0038, `npm run db:erase-society`). All three
+are on staging; production needs them before PR #11's code deploys. Next free migration number: **0039**.
 
 ## Tasks, in order
 

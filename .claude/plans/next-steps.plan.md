@@ -27,7 +27,7 @@ way. Everything else waits for pilot evidence, each item with a named trigger.
 | Area | State | Evidence |
 |---|---|---|
 | Code for milestones 1–7 | Built and tested; PR #10 (hardening) merging | `npx turbo run lint typecheck test build` 14/14 green; CI green |
-| Database | 0001–0035 on staging and production; **0036–0038 on staging** (production before deploying PR #11) | Migrate runs 27 and 30 (staging), 29 (production), after backup run 10 |
+| Database | 0001–0035 on staging and production; **0036–0038 on staging** (production before deploying PR #11) | Migrate runs 27, 30 and 32 (staging), 29 (production), after backup run 10 |
 | Live site | Deployed by hand by the founder; automatic production deploys off. The PRD notes Netlify credits run out until about 19 Nov | PRD open question 2 |
 | Telugu | Every resident screen and most notifications in Telugu, **all draft** | `npm run i18n:status`: 0 of 1,094 reviewed |
 | AI | Photo, voice, screenshot, triage, notice drafts, Ask Aangan: built with fallbacks, quotas, parsers | No live check on real data yet |
