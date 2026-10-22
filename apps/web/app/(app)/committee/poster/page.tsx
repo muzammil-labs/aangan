@@ -28,6 +28,9 @@ export default async function PosterPage() {
       </ol>
       <p className="break-all text-xs text-stone-500">{url}</p>
       <PrintButton />
+      <p className="text-sm print:hidden">
+        <a href="/committee/poster/cards" className="font-medium text-brand underline underline-offset-2">Print join cards for the help desk</a>
+      </p>
     </div>
   );
 }

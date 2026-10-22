@@ -239,8 +239,9 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 ### E5. Join-day help — *protects the 60% join metric*. Size S.
 - **Drafted:** the help-desk script, block-champion brief and join-card text (`docs/runbooks/join-day.md`; Google
   sign-in first, since every Android phone already has a Google account).
-- **Left:** the card's Telugu (reviewer), a printable A6 layout (a page like `committee/poster`, generated per society
-  with its join link), and a check of the join flow on a low-end Android phone set to Telugu.
+- **Built 22 Oct:** printable join cards, four to an A4 sheet, with the society's QR, steps in English and Telugu and an
+  optional help number (`/committee/poster/cards?help=…`, linked from the poster).
+- **Left:** the cards' Telugu reviewed, and a check of the join flow on a low-end Android phone set to Telugu.
 
 ### E6. Fix-forward
 - Keep half of each week free for what E0 and the first week turn up. One batched deploy a week; severity-1 (money
