@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { absoluteUrl } from "@aangan/config";
 import { afterLoginPath } from "@/lib/join-redirect";
+import { allow, clientAddress, limitKey } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const EMAIL_COOKIE = "aangan_login_email";
@@ -23,6 +24,10 @@ export async function sendEmailCode(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 254) redirect("/login?error=email");
 
+  // Email codes cost money and can be used to spam a stranger: a few per address, and a few more per network.
+  const ip = await clientAddress();
+  if (!(await allow("login_code_email", limitKey(email), 5, 600)) || !(await allow("login_code_ip", limitKey(ip), 15, 600))) redirect("/login?error=rate");
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -41,6 +46,9 @@ export async function verifyEmailCode(formData: FormData) {
   const token = String(formData.get("code") ?? "").replace(/\s/g, "");
   if (!email) redirect("/login?error=expired");
   if (!/^\d{6,10}$/.test(token)) redirect("/login/verify?error=code");
+  // Stops code guessing: a handful of tries per address and per network in ten minutes.
+  const ip = await clientAddress();
+  if (!(await allow("login_verify_email", limitKey(email), 8, 600)) || !(await allow("login_verify_ip", limitKey(ip), 30, 600))) redirect("/login?error=rate");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });

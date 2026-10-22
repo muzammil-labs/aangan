@@ -197,3 +197,8 @@ Competitors (for example ADDA) advertise DPDP compliance and ISO 27001. Aangan's
 - A person can save and remove only their own devices (`save_push_subscription`, row-level security); a device moves to whoever signs in on it next. At most 10 devices a person.
 - Notifications open only paths on our own site. The service worker caches nothing.
 - The private VAPID key lives only in the site's environment, never in the repo.
+
+### Rate limits (migration 0032)
+- A fixed-window counter per (bucket, hashed key), service role only (`take_rate_limit`). Limits: email codes 5 per address and 15 per network in 10 minutes; code attempts 8 per address and 30 per network in 10 minutes; a staff job link 40 actions per link and 120 per network in 10 minutes; a resident 15 complaints an hour. AI features keep their own daily allowances (`take_ai_quota`).
+- The limiter fails open: if the check can't run, the request goes ahead and the failure is logged, because locking everyone out of login is worse than skipping a limit briefly. Keys are hashed, so no address, email or token is stored in clear.
+

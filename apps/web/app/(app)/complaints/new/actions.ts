@@ -7,6 +7,7 @@ import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled, takeAiQuota } from
 import { after } from "next/server";
 import { deliverNotifications } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
+import { allow, limitKey } from "@/lib/rate-limit";
 import { requireSociety } from "@/lib/society";
 import { getT } from "@/lib/i18n-server";
 
@@ -22,6 +23,9 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
   const category = String(formData.get("category") ?? "other");
   const unitId = String(formData.get("unit") ?? "");
   const area = unitId ? "unit" : "common";
+
+  // A resident raises a handful of complaints a day, not dozens a minute.
+  if (!(await allow("ticket_create", limitKey(user.id), 15, 3600))) return { ok: false, message: t("ticket.err.slowDown") };
 
   if (description.length < 3) return { ok: false, message: t("ticket.err.describe") };
   if (description.length > 2000) return { ok: false, message: t("ticket.err.tooLong") };

@@ -6,6 +6,7 @@ import { createT, effectiveLocale, type MessageKey } from "@/lib/i18n";
 import { hashJobToken, isJobToken } from "@/lib/job-links";
 import { deliverNotifications } from "@/lib/outbox";
 import { PhotoError, removeTicketPhoto, uploadTicketPhoto } from "@/lib/photos";
+import { allow, clientAddress, limitKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Staff act on a job link without logging in. The token in the form is the only credential: it's hashed here and
@@ -56,6 +57,10 @@ async function open(formData: FormData) {
 async function act(formData: FormData, action: string, extra: Record<string, unknown> = {}): Promise<JobState> {
   const ctx = await open(formData);
   if (!ctx) return { message: createT("en")("job.invalid") };
+  // A job link is a bearer token: cap how fast one link (and one network) can act on it.
+  if (!(await allow("job_link", ctx.hash, 40, 600)) || !(await allow("job_link_ip", limitKey(await clientAddress()), 120, 600))) {
+    return { message: ctx.t("job.errTooMany") };
+  }
   const { error } = await ctx.admin.rpc("job_act", { p_hash: ctx.hash, p_action: action, ...extra });
   revalidatePath(`/j/${ctx.token}`);
   if (error) {
