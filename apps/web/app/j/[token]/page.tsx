@@ -81,7 +81,6 @@ export default async function JobPage({ params }: { params: Promise<{ token: str
         ) : (
           <JobActions
             token={token}
-            status={view.status}
             hasAfter={view.after.length > 0}
             labels={{
               onMyWay: t("job.onMyWay"),

@@ -17,7 +17,9 @@ test("a resident sees the society's open poll and can open the clubhouse to book
   await expect(page.getByText(/flats voted|Your flat has voted/).first()).toBeVisible();
 
   await page.goto("/amenities");
-  const clubhouse = page.getByRole("link", { name: /Clubhouse/ }).first();
+  // The card is a heading with a "See availability" link (the link's own name doesn't carry the amenity's name).
+  await expect(page.getByRole("heading", { name: /Clubhouse/ })).toBeVisible();
+  const clubhouse = page.getByRole("link", { name: /See availability/ }).first();
   await expect(clubhouse).toBeVisible();
   await clubhouse.click();
   await expect(page.getByRole("heading", { name: /Clubhouse/ })).toBeVisible();
