@@ -4,6 +4,7 @@ import { communityTe } from "./parts/community.te";
 import { facilitiesTe } from "./parts/facilities.te";
 import { everydayTe } from "./parts/everyday.te";
 import { entryTe } from "./parts/entry.te";
+import { committeeTe } from "./parts/committee.te";
 
 
 // Telugu. Draft by the build team: a native reviewer signs it off before pilots (docs/board-review.md §13, 1.9).
@@ -597,4 +598,4 @@ const core: Catalog = {
 };
 
 /** The Telugu catalog: the core groups above plus one part file per area. */
-export const te: Catalog = { ...core, ...complaintsTe, ...communityTe, ...facilitiesTe, ...everydayTe, ...entryTe };
+export const te: Catalog = { ...core, ...complaintsTe, ...communityTe, ...facilitiesTe, ...everydayTe, ...entryTe, ...committeeTe };

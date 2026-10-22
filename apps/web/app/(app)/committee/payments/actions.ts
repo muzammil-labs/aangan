@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { flatLabel, matchSubmissions, parseRupeesToPaise, parseStatement } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
+import { getT } from "@/lib/i18n-server";
 import { after } from "next/server";
 import { deliverNotifications } from "@/lib/outbox";
 
@@ -49,7 +50,8 @@ export async function rejectPayment(formData: FormData) {
   const { supabase, society, can } = await requireCommittee();
   if (!can("payments.confirm")) return;
   const id = String(formData.get("submission"));
-  const reason = String(formData.get("reason") ?? "").trim() || "Not found in the society's bank statement";
+  // Stored as the rejection note the resident is shown, so it stays English data, not a screen string.
+  const reason = String(formData.get("reason") ?? "").trim() || "Not found in the society's bank statement"; // i18n-ok
   const { error } = await supabase.rpc("reject_utr", { p_submission: id, p_note: reason });
   if (error) failure(error, "rejectPayment");
   deliverLater(society.id);
@@ -63,7 +65,8 @@ const OFFLINE_METHODS = ["cash", "cheque", "bank_transfer"];
 /** One committee member records a cash, cheque or bank-transfer receipt; another confirms it before it posts. */
 export async function recordOfflinePayment(_prev: OfflineState, formData: FormData): Promise<OfflineState> {
   const { supabase, user, society, can } = await requireCommittee();
-  if (!can("payments.confirm") && !can("billing.manage")) return { message: "Only the treasurer or president can record payments." };
+  const t = await getT();
+  if (!can("payments.confirm") && !can("billing.manage")) return { message: t("cm.payments.errOnlyRecord") };
 
   const unit = String(formData.get("unit") ?? "");
   const method = String(formData.get("method") ?? "");
@@ -77,12 +80,12 @@ export async function recordOfflinePayment(_prev: OfflineState, formData: FormDa
     amount = null;
   }
 
-  if (!unit) return { message: "Choose the flat." };
-  if (!OFFLINE_METHODS.includes(method)) return { message: "Choose how it was paid." };
-  if (!amount || amount <= 0) return { message: "Enter the amount in rupees." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn) || new Date(receivedOn) > new Date(Date.now() + 86_400_000)) return { message: "Pick the date it was received (not in the future)." };
-  if (method === "cheque" && reference.length < 3) return { message: "Enter the cheque number." };
-  if (reference.length > 60 || note.length > 300) return { message: "Keep the reference under 60 and the note under 300 characters." };
+  if (!unit) return { message: t("cm.payments.errFlat") };
+  if (!OFFLINE_METHODS.includes(method)) return { message: t("cm.payments.errMethod") };
+  if (!amount || amount <= 0) return { message: t("cm.payments.errAmountIn") };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn) || new Date(receivedOn) > new Date(Date.now() + 86_400_000)) return { message: t("cm.payments.errReceivedDate") };
+  if (method === "cheque" && reference.length < 3) return { message: t("cm.payments.errCheque") };
+  if (reference.length > 60 || note.length > 300) return { message: t("cm.payments.errRefLong") };
 
   const { error } = await supabase.from("offline_payments").insert({
     society_id: society.id,
@@ -96,10 +99,10 @@ export async function recordOfflinePayment(_prev: OfflineState, formData: FormDa
   });
   if (error) {
     console.error("[recordOfflinePayment]", error.code, error.message);
-    return { message: "Couldn't save that. Check the flat and try again." };
+    return { message: t("cm.payments.errSaveFlat") };
   }
   revalidatePath("/committee/payments");
-  return { ok: "Recorded. Another committee member must confirm it before it counts." };
+  return { ok: t("cm.payments.recordedOffline") };
 }
 
 export async function decideOfflinePayment(formData: FormData) {
@@ -120,7 +123,8 @@ export type AdjustmentState = { ok?: string; message?: string };
 /** One member who manages billing records a correction to a flat's balance; another approves it before it posts. */
 export async function recordAdjustment(_prev: AdjustmentState, formData: FormData): Promise<AdjustmentState> {
   const { supabase, user, society, can } = await requireCommittee();
-  if (!can("billing.manage")) return { message: "Only the treasurer or president can correct a balance." };
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("cm.payments.errOnlyCorrect") };
 
   const unit = String(formData.get("unit") ?? "");
   const direction = String(formData.get("direction") ?? "");
@@ -132,10 +136,10 @@ export async function recordAdjustment(_prev: AdjustmentState, formData: FormDat
     amount = null;
   }
 
-  if (!unit) return { message: "Choose the flat." };
-  if (direction !== "charge" && direction !== "credit") return { message: "Choose whether the flat owes more or less." };
-  if (!amount || amount <= 0) return { message: "Enter the amount in rupees." };
-  if (reason.length < 3 || reason.length > 200) return { message: "Write the reason (3 to 200 characters). The flat's residents will see it." };
+  if (!unit) return { message: t("cm.payments.errFlat") };
+  if (direction !== "charge" && direction !== "credit") return { message: t("cm.payments.errDirection") };
+  if (!amount || amount <= 0) return { message: t("cm.payments.errAmountIn") };
+  if (reason.length < 3 || reason.length > 200) return { message: t("cm.payments.errReasonLen") };
 
   const { error } = await supabase.from("money_adjustments").insert({
     society_id: society.id,
@@ -147,10 +151,10 @@ export async function recordAdjustment(_prev: AdjustmentState, formData: FormDat
   });
   if (error) {
     console.error("[recordAdjustment]", error.code, error.message);
-    return { message: "Couldn't save that. Check the flat and try again." };
+    return { message: t("cm.payments.errSaveFlat") };
   }
   revalidatePath("/committee/payments");
-  return { ok: "Recorded. Another committee member must approve it before the balance changes." };
+  return { ok: t("cm.payments.recordedAdj") };
 }
 
 export async function decideAdjustment(formData: FormData) {
@@ -182,11 +186,12 @@ const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
 /** Reads the bank statement a treasurer uploads and matches it to the pending UPI payments. Nothing is confirmed here. */
 export async function matchStatement(_prev: StatementState, formData: FormData): Promise<StatementState> {
   const { supabase, society, can } = await requireCommittee();
-  if (!can("payments.confirm")) return { message: "Only the treasurer can confirm payments." };
+  const t = await getT();
+  if (!can("payments.confirm")) return { message: t("cm.payments.errOnlyConfirm") };
 
   const file = formData.get("statement");
-  if (!(file instanceof File) || file.size === 0) return { message: "Choose your bank statement (a CSV file)." };
-  if (file.size > MAX_STATEMENT_BYTES) return { message: "That file is over 2 MB. Download a shorter date range from your bank and try again." };
+  if (!(file instanceof File) || file.size === 0) return { message: t("cm.payments.errChooseStatement") };
+  if (file.size > MAX_STATEMENT_BYTES) return { message: t("cm.payments.errBigStatement") };
 
   const parsed = parseStatement(await file.text());
   if (!parsed.ok) return { message: parsed.error };
@@ -199,7 +204,7 @@ export async function matchStatement(_prev: StatementState, formData: FormData):
     .order("created_at")
     .limit(300);
   const pending = (data ?? []) as unknown as { id: string; utr: string; amount_paise: number; unit: { number: string; block: { name: string } | null } | null; person: { full_name: string } | null }[];
-  if (pending.length === 0) return { message: "No UPI payments are waiting to be confirmed.", credits: parsed.entries.length };
+  if (pending.length === 0) return { message: t("cm.payments.errNoneWaiting"), credits: parsed.entries.length };
 
   const matches = matchSubmissions(parsed.entries, pending.map((p) => ({ id: p.id, utr: p.utr, amountPaise: Number(p.amount_paise) })));
   const byId = new Map(pending.map((p) => [p.id, p]));
@@ -208,7 +213,7 @@ export async function matchStatement(_prev: StatementState, formData: FormData):
     return {
       id: p.id,
       flat: p.unit ? flatLabel(p.unit) : "—",
-      person: p.person?.full_name ?? "Resident",
+      person: p.person?.full_name ?? t("cm.payments.residentFallback"),
       utr: p.utr,
       amountPaise: Number(p.amount_paise),
       status: m.status,
@@ -225,7 +230,7 @@ export async function confirmMatched(formData: FormData) {
   const ids = formData.getAll("id").map(String).filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200);
   let confirmed = 0;
   for (const id of ids) {
-    const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: null, p_note: "Matched with the bank statement" });
+    const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: null, p_note: "Matched with the bank statement" }); // i18n-ok: stored note
     if (error) console.error("[confirmMatched]", id, error.code, error.message);
     else confirmed++;
   }

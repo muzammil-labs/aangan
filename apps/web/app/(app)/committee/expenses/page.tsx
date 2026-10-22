@@ -7,12 +7,15 @@ import { PageHeader } from "@/components/app/page-header";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
 import { aiPhotoEnabled } from "@/lib/complaints";
-import { expenseLabel } from "@/lib/expenses";
-import { dateLabel } from "@/lib/money";
+import { dateFormats } from "@/lib/dues";
+import { expenseLabelT } from "@/lib/expenses";
+import { getLocale, getT } from "@/lib/i18n-server";
 import { decideExpense } from "./actions";
 import { ExpenseForm } from "./expense-form";
 
-export const metadata: Metadata = { title: "Expenses" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("cm.expenses.title") };
+}
 
 type Row = {
   id: string;
@@ -30,6 +33,8 @@ type Row = {
 
 export default async function ExpensesPage() {
   const { supabase, user, society, can } = await requireCommittee();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const fmt = dateFormats(locale);
   const canDecide = can("billing.manage") || can("payments.approve");
   const { data } = await supabase
     .from("expenses")
@@ -44,16 +49,17 @@ export default async function ExpensesPage() {
   const pending = rows.filter((r) => r.status === "pending");
   const decided = rows.filter((r) => r.status !== "pending").slice(0, 20);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const member = t("cm.common.memberFallback");
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Expenses" description={`${society.name} · every spend needs a second committee member's approval`} />
+      <PageHeader title={t("cm.expenses.title")} description={t("cm.expenses.description", { society: society.name })} />
       <CommitteeTabs />
       {can("billing.manage") && <ExpenseForm today={today} aiEnabled={aiPhotoEnabled()} />}
 
-      <SectionCard title={`Waiting for approval (${pending.length})`}>
+      <SectionCard title={t("cm.expenses.waitingTitle", { count: pending.length })}>
         {pending.length === 0 ? (
-          <EmptyRow>Nothing waiting. Expenses you record appear here until someone else approves them.</EmptyRow>
+          <EmptyRow>{t("cm.expenses.waitingEmpty")}</EmptyRow>
         ) : (
           <ul className="divide-y">
             {pending.map((e) => (
@@ -61,8 +67,8 @@ export default async function ExpensesPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{e.description}</p>
                   <p className="text-xs text-muted-foreground">
-                    {expenseLabel(e.category)} · {dateLabel(e.spent_on)}
-                    {e.vendor ? ` · ${e.vendor}` : ""} · recorded by {e.recorder?.full_name ?? "a committee member"}
+                    {expenseLabelT(t, e.category)} · {fmt.date(e.spent_on)}
+                    {e.vendor ? ` · ${e.vendor}` : ""} · {t("cm.expenses.recordedBy", { name: e.recorder?.full_name ?? member })}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -70,11 +76,11 @@ export default async function ExpensesPage() {
                   {canDecide && e.recorded_by !== user.id ? (
                     <form action={decideExpense} className="flex gap-2">
                       <input type="hidden" name="id" value={e.id} />
-                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">Reject</SubmitButton>
-                      <SubmitButton name="decision" value="approve" size="sm">Approve</SubmitButton>
+                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">{t("cm.common.reject")}</SubmitButton>
+                      <SubmitButton name="decision" value="approve" size="sm">{t("cm.common.approve")}</SubmitButton>
                     </form>
                   ) : (
-                    <span className="text-xs text-muted-foreground">{e.recorded_by === user.id ? "Needs another approver" : "View only"}</span>
+                    <span className="text-xs text-muted-foreground">{e.recorded_by === user.id ? t("cm.expenses.needsApprover") : t("cm.common.viewOnly")}</span>
                   )}
                 </div>
               </li>
@@ -83,23 +89,24 @@ export default async function ExpensesPage() {
         )}
       </SectionCard>
 
-      <SectionCard title="Recent decisions">
+      <SectionCard title={t("cm.expenses.decidedTitle")}>
         {decided.length === 0 ? (
-          <EmptyRow>Approved and rejected expenses will be listed here.</EmptyRow>
+          <EmptyRow>{t("cm.expenses.decidedEmpty")}</EmptyRow>
         ) : (
           <ul className="divide-y">
             {decided.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                 <div className="flex min-w-0 items-start gap-3">
                   {e.status === "approved" ? (
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand" aria-label="Approved" />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand" aria-label={t("cm.expenses.approvedLabel")} />
                   ) : (
-                    <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="Rejected" />
+                    <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-label={t("cm.expenses.rejectedLabel")} />
                   )}
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{e.description}</p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {expenseLabel(e.category)} · {dateLabel(e.spent_on)} · {e.status === "approved" ? "approved" : "rejected"} by {e.decider?.full_name ?? "a committee member"}
+                      {expenseLabelT(t, e.category)} · {fmt.date(e.spent_on)} ·{" "}
+                      {t(e.status === "approved" ? "cm.expenses.approvedBy" : "cm.expenses.rejectedBy", { name: e.decider?.full_name ?? member })}
                     </p>
                   </div>
                 </div>

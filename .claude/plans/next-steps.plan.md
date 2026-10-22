@@ -247,6 +247,15 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   billing on for the key's Google Cloud project before real residents use AI** (AI Studio → API keys → the key's project →
   "Usage tier"). Until then most residents' photo and voice requests would fall back to the keyword rules at busy times
   (join day), and the free tier may use data to improve Google's products, which the privacy page says never happens.
+- **Photo check, 22 Oct (run 24, after the "blank result" report): 22 real photos, 6 got no answer.** Every
+  unanswered photo came back in under 0.5 s with Google's `429 You exceeded your current quota`; the same run's burst test
+  got 30 of 60 requests answered and 28 refused. That is the free tier running out, not a bad photo. Of the 16 answered,
+  15 were scored: 12 right, 3 wrong (two "electricity meter and fuse box" photos and one garbage pile called "no
+  problem"; the labels came from search terms, so these are arguable). Answer times were 2.9 to 18.3 s (median about
+  7 s); 4 of the 15 took longer than the app's 8 s limit, so under that limit roughly 10 of 22 photos (about 45%) would
+  have shown no suggestion in this run. Caveat: several of today's other AI runs used the same key, so quota was
+  partly spent beforehand and the 429 share is likely higher than a quiet day's. Fixes: the form now says it couldn't
+  read the photo and offers Try again (shipped); Gemini billing is the real fix.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
   on ≥8; photos re-run on the paid tier. Record scores and failure kinds only, in the feature plans.
 

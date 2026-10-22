@@ -6,6 +6,7 @@ import { communityEn } from "./parts/community.en";
 import { facilitiesEn } from "./parts/facilities.en";
 import { everydayEn } from "./parts/everyday.en";
 import { entryEn } from "./parts/entry.en";
+import { committeeEn } from "./parts/committee.en";
 
 const core = {
   language: {
@@ -595,6 +596,6 @@ const core = {
 };
 
 /** The English catalog: the core groups above plus one part file per area. */
-export const en = { ...core, ...complaintsEn, ...communityEn, ...facilitiesEn, ...everydayEn, ...entryEn };
+export const en = { ...core, ...complaintsEn, ...communityEn, ...facilitiesEn, ...everydayEn, ...entryEn, ...committeeEn };
 
 export type Messages = typeof en;
