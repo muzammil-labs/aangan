@@ -11,8 +11,8 @@ answers: **what happens next, in what order, by whom, and how we know each step 
 ## 0. The one-paragraph version
 
 The software for a first pilot is built and the database is live (migrations 0001–0035 on staging and production;
-0036 (export audit), 0037 (balance corrections) and 0038 (society erasure) go to staging, then production before
-that code is deployed).
+0036 (export audit), 0037 (balance corrections), 0038 (society erasure) and 0039 (review fixes) go to staging, then
+production before that code is deployed).
 **The only thing on the critical path now is a committee saying yes**, so the founder spends most of the week selling
 (§2), not setting up or testing. Setup is split into what to do now (a few minutes), what to do the day a committee
 says yes (about two hours, ending in **one** deploy), and what to do on setup day. Engineering's job is to make sure
@@ -27,7 +27,7 @@ way. Everything else waits for pilot evidence, each item with a named trigger.
 | Area | State | Evidence |
 |---|---|---|
 | Code for milestones 1–7 | Built and tested; PR #10 (hardening) merging | `npx turbo run lint typecheck test build` 14/14 green; CI green |
-| Database | 0001–0035 on staging and production; **0036–0038 on staging** (production before deploying PR #11) | Migrate runs 27, 30 and 32 (staging), 29 (production), after backup run 10 |
+| Database | 0001–0035 on staging and production; **0036–0039 on staging** (0036–0039 to production before deploying) | Migrate runs 27, 30 and 32 (staging), 29 (production), after backup run 10 |
 | Live site | Deployed by hand by the founder; automatic production deploys off. The PRD notes Netlify credits run out until about 19 Nov | PRD open question 2 |
 | Telugu | Every resident screen and most notifications in Telugu, **all draft** | `npm run i18n:status`: 0 of 1,094 reviewed |
 | AI | Photo, voice, screenshot, triage, notice drafts, Ask Aangan: built with fallbacks, quotas, parsers | No live check on real data yet |
@@ -231,8 +231,20 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   in English and Telugu script. The two models features use (`gemini-3.5-flash-lite`, `gemini-flash-lite-latest`)
   answered in about 0.7 s each time. `gemini-flash-latest` and `gemini-3.1-flash-lite` returned 503 "high demand" in all
   three runs, but **no feature calls them** (`DEFAULT_MODEL` and `FALLBACK_MODELS` are unused), so they are info only.
-  **Still open:** accuracy on real complaint photos (needs the owner's samples, run locally with `AI_SAMPLE_PHOTOS`),
-  billing status of the key (can't be seen from the logs), and a Telugu reviewer for the notice wording.
+  **Still open:** accuracy on the society's own photos (run locally with `AI_SAMPLE_PHOTOS`), and a Telugu reviewer
+  for the notice wording (`docs/runbooks/telugu-review.md`).
+- **Real photos, 22 Oct (run 5, 24 photos of real problems from Wikimedia Commons, all 12 real categories offered):**
+  17 of 24 matched what a careful person would pick (plumbing and flooding 4/4, garbage 3/4, cracked and damaged walls
+  4/6, exposed wiring 2/2, and **4 of 4 photos with no problem correctly left alone**, so no false alarms). All 7 misses
+  were "no problem" answers on photos titled things like "Electricity meter and fuse box" or "Street scene"; the labels
+  came from search terms, not from looking, and the workflow now saves the photos (artifact "sample-photos") so they
+  can be looked at. Typical answer 1 to 2 s.
+- **Billing: the key's project is on the free tier (very likely).** Google answered `429 You exceeded your current quota,
+  please check your plan and billing details` once a run passed about 16 requests in a minute (run 5: exactly 16 ok, 44
+  rejected), and the earlier run hit it on every call after ~45. A billing-enabled project would not. **Owner: turn
+  billing on for the key's Google Cloud project before real residents use AI** (AI Studio → API keys → the key's project →
+  "Usage tier"). Until then most residents' photo and voice requests would fall back to the keyword rules at busy times
+  (join day), and the free tier may use data to improve Google's products, which the privacy page says never happens.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
   on ≥8; photos re-run on the paid tier. Record scores and failure kinds only, in the feature plans.
 
@@ -249,6 +261,11 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   (never the service role), `@aangan/core` CSV helpers, money in rupees with paise columns kept. Audit-log the export.
 - **Done when:** a PGlite or unit test proves a member of another society gets nothing and a resident gets 403; the
   zip opens in Excel and Google Sheets; the privacy page mentions it.
+- **Hardened after review (22 Oct):** every table is read in primary-key order (a test checks the keys), the first page
+  asks for the exact row count and a mismatch fails the export instead of handing over a file that only looks complete,
+  and a society over 150,000 rows gets a clear "ask Aangan" message instead of a failed download. A negative amount
+  stays a number in the CSV. **Left:** a streamed export for very large societies, and the Netlify response-size limit
+  (about 6 MB) for a society with years of ledger rows: the pilot-sized society is far below both.
 
 ### E4. Privacy and DPDP basics — **drafted 22 Oct**: processors, rights and a grievance contact on `/privacy` (set `PRIVACY_EMAIL`), `docs/legal/dpa-draft.md`, `docs/runbooks/incident.md`. The page now says the database is in India (Mumbai) and some processors work outside India. **Left: lawyer review (owner), including whether that is enough under DPDP.**
 - `/privacy`: list every processor (Supabase, Netlify, Resend, Google Gemini, Sentry when on, Google sign-in) and what
@@ -272,6 +289,10 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   `opening_equity`; a credit lowers arrears first, the rest becomes advance). Maker-checker in the table (`check
   (decided_by <> recorded_by)`), audit-logged, reason 3–200 characters. The flat's residents get an inbox notice with
   the reason (English and draft Telugu); the export carries `balance-corrections.csv`.
+- **Hardened after review (migration 0039):** two corrections on one flat approved at the same moment could both read the
+  old balance (the flat and its open invoices are now locked first); a `NULL` approve flag no longer approves; failed
+  approvals and confirmations on Committee → Payments now say so (already decided, no permission, bad amount) instead of
+  looking like success, and a mistyped override amount is no longer silently ignored.
 - **Left:** a line on the resident's own statement listing past corrections (today they see the notice and the new
   balance); apply 0037 to production before deploying.
 - **Done when:** PGlite tests prove the same person can't approve, a resident can't call it, another society can't
@@ -287,7 +308,10 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   passes, lets the ledger and opening-balance guards through only for that society during the call, and records the
   erasure without personal data. `scripts/delete-society.mjs` then removes stored files and orphaned logins. A PGlite
   test erases the whole demo society and leaves two others unchanged row for row.
-- **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0038 to production.
+- **Hardened after review:** migration 0039 makes the bypass setting useless to signed-in users and removes the leftover
+  audit rows; the script always dry-runs first and saves the file and login list to disk before erasing, survives network
+  errors, has `--resume`, and never removes a platform admin's login.
+- **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0036 to 0039 to production.
 
 ### E6. Fix-forward
 - Keep half of each week free for what E0 and the first week turn up. One batched deploy a week; severity-1 (money
@@ -424,11 +448,19 @@ ask what notices don't answer), Mumbai hosting with a before/after measurement (
 - [ ] E5 join card printed; support number on it.
 - [ ] AI: E1 passed, **or** `AI_ENABLED=false` for residents.
 - [ ] Telugu reviewed for the core groups, **or** the committee told it's a draft and who to tell.
-- [ ] Production has every migration the deployed code needs (today 0038); backup + restore test green that morning.
+- [ ] Production has every migration the deployed code needs (today 0039); backup + restore test green that morning.
 
 ---
 
 ## 13. What changed
+
+### v5.1 (22 Oct, ECC reviews of the new code)
+- Three independent reviews (database, security, silent failures) of 0036–0038, the export, balance corrections and the
+  erase script found no blocker and no authorization bypass, and these real issues, all fixed: unstable export paging,
+  a concurrency hole in balance corrections, a bypass setting any role could set, an erase script that could lose its
+  file list, approvals that failed silently, a mistyped amount silently ignored. Migration 0039; tests prove each fix fails
+  without it. The first live AI runs: every feature correct, real-photo accuracy 17/24 with no false alarms, and the key
+  is on Google's free tier (billing is the owner's next step).
 
 ### v4 → v5 (fresh-eyes review against the code)
 - Promises checked against what exists. The "logged adjustment" had no tool (now **E7**, built the same day), and deletion had no safe

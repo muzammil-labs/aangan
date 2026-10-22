@@ -6,9 +6,7 @@ import {
   answerResidentQuestion,
   classifyComplaintPhoto,
   draftCommitteeNotice,
-  FALLBACK_MODELS,
   getGemini,
-  DEFAULT_MODEL,
   PHOTO_MODELS,
   readExpenseBill,
   readPaymentScreenshot,
@@ -19,9 +17,10 @@ import {
 // LIVE checks of the real Gemini services (next-steps plan E1). Skipped unless LIVE_AI=1 and GEMINI_API_KEY is set, so
 // `npm test` and CI never call the API. Run it from GitHub: Actions → "AI live check" (uses the GEMINI_API_KEY secret),
 // or locally: LIVE_AI=1 GEMINI_API_KEY=… npx vitest run tests/live.test.ts (in packages/ai).
-// It answers "is each AI service up right now?": every model in the ladder answers a one-word prompt, and each feature
-// returns a valid, parsed answer for a small made-up input. It does NOT measure accuracy on real photos; for that put
-// anonymised complaint photos (.jpg) in a folder and set AI_SAMPLE_PHOTOS=<folder>: each is classified and printed.
+// It answers "is each AI service up right now?": the two models the features use answer a one-word prompt, each feature
+// returns a valid, parsed answer for a small made-up input, and (when AI_SAMPLE_PHOTOS=<folder> is set, as the workflow
+// does with real photos from Wikimedia Commons) each photo is classified and scored. For a precise measurement put your
+// own anonymised complaint photos (.jpg) in a folder; name them <category>__<topic>__<n>.jpg to have them scored.
 // Nothing here is sent anywhere but Gemini, and no resident data is used.
 
 const live = process.env.LIVE_AI === "1" && !!process.env.GEMINI_API_KEY;
@@ -53,7 +52,7 @@ const categories = [
 
 // Google sometimes answers 503 ("high demand") or 429 (quota) for one model for a while; the app copes by trying the next
 // model, so one busy model is a warning here. Each model gets one retry. The check fails only when no model in a group
-// answers: nothing in the text ladder, or neither photo model.
+// answers: neither of the two models the features use.
 describe.skipIf(!live)("Gemini is reachable, model by model", () => {
   const ask = async (model: string): Promise<{ ok: boolean; note: string }> => {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -75,6 +74,8 @@ describe.skipIf(!live)("Gemini is reachable, model by model", () => {
       [...new Set(models)].map(async (m) => {
         const r = await ask(m);
         console.log(`${r.ok ? "OK  " : "WARN"} ${label} ${m}: ${r.note}`);
+        // A visible annotation on the run page when a model features rely on didn't answer: half an outage stays green.
+        if (!r.ok && label === "used by features") console.log(`::warning title=AI model not answering::${m}: ${r.note}`);
         return [m, r] as const;
       }),
     );
@@ -82,14 +83,9 @@ describe.skipIf(!live)("Gemini is reachable, model by model", () => {
   };
 
   // Every feature reads through the hedged pair in PHOTO_MODELS (hedge.ts), so those are the models that matter: at least
-  // one must answer, and a WARN on the other means the safety net is thinner today. The older ladder (DEFAULT_MODEL and
-  // FALLBACK_MODELS) isn't called by any feature; it is listed for information only and never fails the run.
+  // one must answer, and a WARN on the other means the safety net is thinner today.
   it("at least one of the models the features use answers", async () => {
     expect(await group("used by features", PHOTO_MODELS)).toBe(true);
-  }, 120_000);
-
-  it("the unused ladder models, for information only", async () => {
-    await group("unused ladder (info)", [DEFAULT_MODEL, ...FALLBACK_MODELS].filter((m) => !(PHOTO_MODELS as readonly string[]).includes(m)));
   }, 120_000);
 });
 
@@ -133,9 +129,9 @@ describe.skipIf(!live)("each AI feature returns a valid answer", () => {
   };
   const MIN_MATCH_RATE = 0.5;
 
-  it("classifies real photos of problems, when a folder is given", async () => {
-    const dir = process.env.AI_SAMPLE_PHOTOS;
-    if (!dir) return;
+  // Shown as skipped (not as a pass) when there is no folder, so a run without photos can't look like one that scored them.
+  it.skipIf(!process.env.AI_SAMPLE_PHOTOS)("classifies real photos of problems, when a folder is given", async () => {
+    const dir = process.env.AI_SAMPLE_PHOTOS!;
     const files = readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f));
     expect(files.length).toBeGreaterThan(0);
     const rows: string[] = [];

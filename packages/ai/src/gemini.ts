@@ -15,17 +15,14 @@ export function getGemini(): GoogleGenAI {
   return client;
 }
 
-// Google's "-latest" aliases follow the current model, so a retired version (gemini-2.5-flash stopped
-// working for new keys) can't break the app. Names checked against the live model list on 2026-10-20.
-export const DEFAULT_MODEL = "gemini-flash-latest";
-
-/** Tried in order when DEFAULT_MODEL fails or times out. */
-export const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-3.1-flash-lite"] as const;
-
 /**
- * Complaint photo reading. Measured on 2026-10-20 with 14 society photos (including 4 that show no problem): both scored
- * 14/14 with a median of 1.4-1.9 s, while the full flash model took from 4 s to over 2 minutes. They are separate models,
- * so each has its own daily free quota and an outage of one doesn't take out the other.
+ * The models every AI feature calls (photo, bill, payment screenshot, voice, triage, helpdesk, notices), through the
+ * hedged reader in hedge.ts: the first is asked right away and the second takes over if it fails or is slow. Names checked
+ * against the live model list on 2026-10-20; "-latest" aliases follow the current model, so a retired version
+ * (gemini-2.5-flash stopped working for new keys) can't break the app.
+ * Measured on 2026-10-20 with 14 society photos (including 4 that show no problem): both scored 14/14 with a median of
+ * 1.4-1.9 s, while the full flash model took from 4 s to over 2 minutes. They are separate models, so each has its own
+ * quota and an outage of one doesn't take out the other. The AI live check (Actions → "AI live check") re-tests them.
  */
 export const PHOTO_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest"] as const;
 

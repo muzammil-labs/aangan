@@ -7,19 +7,41 @@ import { requireCommittee } from "@/lib/committee";
 import { after } from "next/server";
 import { deliverNotifications } from "@/lib/outbox";
 
+/** After the response: email and push what the database just wrote. A failure here is logged, never thrown into the page. */
+function deliverLater(societyId: string) {
+  after(() => deliverNotifications({ societyId }).catch((e) => console.error("[deliverNotifications]", societyId, e instanceof Error ? e.message : e)));
+}
+
+/**
+ * An approval or confirmation that didn't go through: log what the database said, then send the person back to the page
+ * with a plain message (the page maps `err`). Without this a lost click looked exactly like a successful one.
+ */
+function failure(error: { code?: string; message?: string }, where: string): never {
+  console.error(`[${where}]`, error.code, error.message);
+  const m = error.message ?? "";
+  const code = m.includes("already_decided") ? "decided" : m.includes("own_entry") ? "own" : error.code === "42501" || m.includes("not_allowed") ? "denied" : "failed";
+  redirect(`/committee/payments?err=${code}`);
+}
+
 export async function confirmPayment(formData: FormData) {
   const { supabase, society, can } = await requireCommittee();
   if (!can("payments.confirm")) return;
   const id = String(formData.get("submission"));
+  // An empty box means "the amount the resident submitted"; a box that is filled in but isn't an amount must not be
+  // silently ignored (a mistyped "4,5oo" would otherwise confirm the original amount without a word).
+  const raw = String(formData.get("amount") ?? "").trim();
   let amount: number | null = null;
-  try {
-    amount = parseRupeesToPaise(String(formData.get("amount") ?? ""));
-  } catch {
-    amount = null;
+  if (raw !== "") {
+    try {
+      amount = parseRupeesToPaise(raw);
+    } catch {
+      redirect("/committee/payments?err=amount");
+    }
   }
   // The resident's receipt notice (payment_confirmed) is written by the database; email it after the response.
   const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: amount, p_note: null });
-  if (!error) after(() => deliverNotifications({ societyId: society.id }));
+  if (error) failure(error, "confirmPayment");
+  deliverLater(society.id);
   revalidatePath("/committee/payments");
 }
 
@@ -29,7 +51,8 @@ export async function rejectPayment(formData: FormData) {
   const id = String(formData.get("submission"));
   const reason = String(formData.get("reason") ?? "").trim() || "Not found in the society's bank statement";
   const { error } = await supabase.rpc("reject_utr", { p_submission: id, p_note: reason });
-  if (!error) after(() => deliverNotifications({ societyId: society.id }));
+  if (error) failure(error, "rejectPayment");
+  deliverLater(society.id);
   revalidatePath("/committee/payments");
 }
 
@@ -71,7 +94,10 @@ export async function recordOfflinePayment(_prev: OfflineState, formData: FormDa
     note: note || null,
     recorded_by: user.id,
   });
-  if (error) return { message: "Couldn't save that. Check the flat and try again." };
+  if (error) {
+    console.error("[recordOfflinePayment]", error.code, error.message);
+    return { message: "Couldn't save that. Check the flat and try again." };
+  }
   revalidatePath("/committee/payments");
   return { ok: "Recorded. Another committee member must confirm it before it counts." };
 }
@@ -84,7 +110,7 @@ export async function decideOfflinePayment(formData: FormData) {
     p_approve: approve,
     p_note: String(formData.get("note") ?? "") || null,
   });
-  if (error) console.error("[decideOfflinePayment]", error.message);
+  if (error) failure(error, "decideOfflinePayment");
   revalidatePath("/committee/payments");
   revalidatePath("/committee");
 }
@@ -119,7 +145,10 @@ export async function recordAdjustment(_prev: AdjustmentState, formData: FormDat
     reason,
     recorded_by: user.id,
   });
-  if (error) return { message: "Couldn't save that. Check the flat and try again." };
+  if (error) {
+    console.error("[recordAdjustment]", error.code, error.message);
+    return { message: "Couldn't save that. Check the flat and try again." };
+  }
   revalidatePath("/committee/payments");
   return { ok: "Recorded. Another committee member must approve it before the balance changes." };
 }
@@ -131,8 +160,8 @@ export async function decideAdjustment(formData: FormData) {
     p_approve: formData.get("decision") === "approve",
     p_note: null,
   });
-  if (error) console.error("[decideAdjustment]", error.message);
-  else after(() => deliverNotifications({ societyId: society.id }));
+  if (error) failure(error, "decideAdjustment");
+  deliverLater(society.id);
   revalidatePath("/committee/payments");
   revalidatePath("/committee/dues");
 }
@@ -197,10 +226,11 @@ export async function confirmMatched(formData: FormData) {
   let confirmed = 0;
   for (const id of ids) {
     const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: null, p_note: "Matched with the bank statement" });
-    if (!error) confirmed++;
+    if (error) console.error("[confirmMatched]", id, error.code, error.message);
+    else confirmed++;
   }
   // One delivery run after the whole batch: each resident gets one email, however many receipts.
-  if (confirmed > 0) after(() => deliverNotifications({ societyId: society.id }));
+  if (confirmed > 0) deliverLater(society.id);
   revalidatePath("/committee/payments");
   revalidatePath("/committee");
   redirect(`/committee/payments?confirmed=${confirmed}&of=${ids.length}`);

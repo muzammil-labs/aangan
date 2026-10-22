@@ -1,4 +1,4 @@
-# "Is the AI up right now?" (next-steps plan E1). Calls the real Gemini API once per model in the ladder and once per
+# "Is the AI up right now?" (next-steps plan E1). Calls the real Gemini API once per model the features use and once per
 # feature (payment screenshot, bill, complaint photo, triage, helpdesk, notice in English and Telugu), with small
 # made-up inputs, plus real photos of problems downloaded from Wikimedia Commons and scored against the category a person
 # would pick, and a burst test that hints at whether the key's project is on the free tier.
@@ -22,11 +22,13 @@ jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The key is given only to the two steps that need it (not to `npm ci` or the photo download).
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       LIVE_AI: "1"
     steps:
       - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::The repo secret GEMINI_API_KEY isn't set. Add it under Settings → Secrets and variables → Actions."
@@ -44,4 +46,15 @@ jobs:
           node scripts/fetch-sample-photos.mjs "$RUNNER_TEMP/photos" && echo "AI_SAMPLE_PHOTOS=$RUNNER_TEMP/photos" >> "$GITHUB_ENV"
       - name: Live AI checks
         working-directory: packages/ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx vitest run tests/live.test.ts --reporter=verbose --testTimeout=90000
+      # The photos the check used (freely licensed, from Wikimedia Commons), so a wrong answer can be looked at.
+      - name: Keep the photos for a week
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sample-photos
+          path: ${{ runner.temp }}/photos
+          retention-days: 7
+          if-no-files-found: ignore
