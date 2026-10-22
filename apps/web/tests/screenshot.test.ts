@@ -11,7 +11,7 @@ const societyRow = { name: "Lakeview Residency", upi_id: "lakeview@okaxis", upi_
 const requireSociety = vi.fn();
 
 vi.mock("@aangan/ai", () => ({ readPaymentScreenshot: (...a: unknown[]) => readPaymentScreenshot(...a) }));
-vi.mock("@/lib/complaints", () => ({ aiPhotoEnabled: () => aiPhotoEnabled(), takeAiQuota: (...a: unknown[]) => takeAiQuota(...a) }));
+vi.mock("@/lib/complaints", () => ({ aiBudgetMs: () => undefined, aiPhotoEnabled: () => aiPhotoEnabled(), takeAiQuota: (...a: unknown[]) => takeAiQuota(...a) }));
 vi.mock("@/lib/society", () => ({ requireSociety: () => requireSociety() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("sharp", () => ({

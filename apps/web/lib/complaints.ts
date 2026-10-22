@@ -59,7 +59,17 @@ export function aiPhotoEnabled(): boolean {
   return !!process.env.GEMINI_API_KEY && process.env.AI_ENABLED !== "false";
 }
 
-export type AiKind = "helpdesk" | "complaint_photo" | "bill_photo" | "notice_draft" | "complaint_triage" | "payment_screenshot" | "complaint_voice";
+/**
+ * How long the AI may take to read a photo or screenshot before the form carries on without it. Unset means the
+ * package default (8 s, which fits a serverless function). AI_BUDGET_MS (3000 to 60000) lets a host with longer
+ * limits, or a film made on a free Gemini key, wait longer. Server-only.
+ */
+export function aiBudgetMs(): number | undefined {
+  const n = Number(process.env.AI_BUDGET_MS);
+  return Number.isFinite(n) && n >= 3000 && n <= 60_000 ? n : undefined;
+}
+
+export type AiKind ="helpdesk" | "complaint_photo" | "bill_photo" | "notice_draft" | "complaint_triage" | "payment_screenshot" | "complaint_voice";
 
 /**
  * Takes one unit of the person's daily AI allowance (migration 0016) before a model is called. False when today's

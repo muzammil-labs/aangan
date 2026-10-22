@@ -3,7 +3,7 @@
 import sharp from "sharp";
 import { classifyComplaintPhoto, readVoiceComplaint, VOICE_MIME_TYPES } from "@aangan/ai";
 import { findSimilar, suggestTitle } from "@aangan/core";
-import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
+import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiBudgetMs, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { after } from "next/server";
 import { deliverNotifications } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
@@ -94,7 +94,7 @@ export async function classifyPhoto(formData: FormData): Promise<PhotoSuggestion
     return { ok: false };
   }
 
-  const result = await classifyComplaintPhoto({ jpegBase64: jpeg.toString("base64"), categories: COMPLAINT_CATEGORIES });
+  const result = await classifyComplaintPhoto({ jpegBase64: jpeg.toString("base64"), categories: COMPLAINT_CATEGORIES, budgetMs: aiBudgetMs() });
   return result ? { ok: true, ...result } : { ok: false };
 }
 

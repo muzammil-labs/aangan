@@ -205,6 +205,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_ENABLED: "true"
+          # On a free Gemini key a photo can take 6-20 s; the app's own 8 s limit would hide the AI from the film.
+          AI_BUDGET_MS: "40000"
         run: |
           nohup npx next start -p 3100 > "$DEMO_OUT/server.log" 2>&1 &
           curl --retry 40 --retry-connrefused --retry-delay 3 -fsS -o /dev/null http://localhost:3100/login
@@ -214,6 +216,9 @@ jobs:
       - name: Film it
         timeout-minutes: 20
         run: node scripts/investor-demo/record.mjs
+      - name: App log (errors only, no personal data)
+        if: always()
+        run: grep -iE "error|failed|timed out|429|503" "$DEMO_OUT/server.log" | cut -c1-300 | tail -40 || true
       - name: What happened, scene by scene
         if: always()
         run: |
