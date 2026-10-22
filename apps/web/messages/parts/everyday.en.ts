@@ -95,6 +95,23 @@ export const everydayEn = {
   },
   // Inbox items the database writes as a key plus values (inbox_items.msg, migration 0026).
   inboxMsg: {
+    ticket: {
+      assignedTitle: "Complaint #{number}: assigned to {staff}",
+      startedTitle: "Complaint #{number}: work started",
+      onTheWayTitle: "Complaint #{number}: {staff} is on the way",
+      onTheWayBody: "Arriving by {time}.",
+      fixedTitle: "Complaint #{number}: marked fixed. Please confirm",
+      fixedByStaffTitle: "Complaint #{number}: marked fixed. Please confirm",
+      fixedByStaffBody: "{staff} says it's done.",
+      replyTitle: "New reply on complaint #{number}",
+    },
+    payment: {
+      confirmedTitle: "Payment received · receipt {receipt}",
+      confirmedBody: "Thank you. Your payment has been confirmed.",
+      recordedTitle: "Payment received · receipt {receipt}",
+      recordedBody: "Your payment has been recorded. Thank you.",
+      rejectedTitle: "Payment not found: UTR {utr}",
+    },
     dues: {
       dueSoonTitle: "{amount} maintenance due on {date}",
       overdueTitle: "{amount} maintenance overdue since {date}",

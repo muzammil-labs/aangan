@@ -94,6 +94,23 @@ export const everydayTe = {
     exportNote: "రూపాయలు అని రాసినవి తప్ప మిగిలిన మొత్తాలు పైసల్లో ఉంటాయి (1 రూపాయి = 100 పైసలు). రసీదులు, సొసైటీ లెక్కల వంటి సొసైటీ ఉంచాల్సిన రికార్డులు సొసైటీ దగ్గరే ఉంటాయి.",
   },
   inboxMsg: {
+    ticket: {
+      assignedTitle: "ఫిర్యాదు #{number}: {staff}కు అప్పగించారు",
+      startedTitle: "ఫిర్యాదు #{number}: పని మొదలైంది",
+      onTheWayTitle: "ఫిర్యాదు #{number}: {staff} వస్తున్నారు",
+      onTheWayBody: "{time} లోపు చేరుకుంటారు.",
+      fixedTitle: "ఫిర్యాదు #{number}: సరిచేశారు. దయచేసి నిర్ధారించండి",
+      fixedByStaffTitle: "ఫిర్యాదు #{number}: సరిచేశారు. దయచేసి నిర్ధారించండి",
+      fixedByStaffBody: "పని పూర్తయిందని {staff} చెప్పారు.",
+      replyTitle: "ఫిర్యాదు #{number}పై కొత్త జవాబు",
+    },
+    payment: {
+      confirmedTitle: "చెల్లింపు అందింది · రసీదు {receipt}",
+      confirmedBody: "ధన్యవాదాలు. మీ చెల్లింపు నిర్ధారించబడింది.",
+      recordedTitle: "చెల్లింపు అందింది · రసీదు {receipt}",
+      recordedBody: "మీ చెల్లింపు నమోదు చేయబడింది. ధన్యవాదాలు.",
+      rejectedTitle: "చెల్లింపు కనబడలేదు: UTR {utr}",
+    },
     dues: {
       dueSoonTitle: "{amount} మెయింటెనెన్స్ {date}న చెల్లించాలి",
       overdueTitle: "{amount} మెయింటెనెన్స్ {date} నుండి బకాయి ఉంది",

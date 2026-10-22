@@ -34,10 +34,15 @@ export function inboxText(item: InboxLike, t: Translate, locale: Locale): { titl
   const values = format(msg.vars ?? {}, locale);
   if (!values) return fallback;
   const titleKey = `${msg.key}Title` as MessageKey;
-  const bodyKey = msg.key.replace(/\w+$/, "body") as MessageKey;
   const title = t(titleKey, values);
-  // t() returns the key itself when nothing matches; treat that as "can't word it".
-  if (title === titleKey) return fallback;
-  const body = t(bodyKey, values);
-  return { title, body: body === bodyKey ? item.body : body };
+  // t() returns the key itself when nothing matches, and leaves {name} in place when a value is missing: either way
+  // this item can't be worded here.
+  const unworded = (text: string, key: string) => text === key || /\{\w+\}/.test(text);
+  if (unworded(title, titleKey)) return fallback;
+  // The body is the message's own (dueSoonBody), else its group's (dues.body), else the words stored with the item.
+  for (const key of [`${msg.key}Body`, msg.key.replace(/\w+$/, "body")] as MessageKey[]) {
+    const body = t(key, values);
+    if (!unworded(body, key)) return { title, body };
+  }
+  return { title, body: item.body };
 }

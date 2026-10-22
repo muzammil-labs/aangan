@@ -27,6 +27,33 @@ describe("inboxText", () => {
   });
 });
 
+describe("complaint and payment notifications (0029)", () => {
+  const te = createT("te");
+  it("words a staff visit in Telugu, with the arrival time as its body", () => {
+    const r = inboxText({ title: "Complaint #12: Ramesh is on the way", body: "Arriving by 04:30 PM.", msg: { key: "inboxMsg.ticket.onTheWay", vars: { number: "12", staff: "Ramesh", time: "04:30 PM" } } }, te, "te");
+    expect(r.title).toBe("ఫిర్యాదు #12: Ramesh వస్తున్నారు");
+    expect(r.body).toContain("04:30 PM");
+  });
+
+  it("keeps the committee's own words as the body when the message has none of its own", () => {
+    const r = inboxText({ title: "Payment not found: UTR 432112345678", body: "No such credit on 19 Oct", msg: { key: "inboxMsg.payment.rejected", vars: { utr: "432112345678" } } }, te, "te");
+    expect(r.title).toContain("432112345678");
+    expect(r.title).not.toContain("Payment");
+    expect(r.body).toBe("No such credit on 19 Oct");
+  });
+
+  it("falls back to the stored English when a value the wording needs is missing", () => {
+    const item = { title: "Complaint #12: assigned to Ramesh", body: null, msg: { key: "inboxMsg.ticket.assigned", vars: { number: "12" } } };
+    expect(inboxText(item, te, "te")).toEqual({ title: "Complaint #12: assigned to Ramesh", body: null });
+  });
+
+  it("drops a body whose value is missing, rather than show a placeholder", () => {
+    const r = inboxText({ title: "Complaint #3: Ramesh is on the way", body: null, msg: { key: "inboxMsg.ticket.onTheWay", vars: { number: "3", staff: "Ramesh" } } }, te, "te");
+    expect(r.title).toContain("Ramesh");
+    expect(r.body).toBeNull();
+  });
+});
+
 describe("email digest language", () => {
   const item = (lang: string | null) => ({
     id: "1", profile_id: "p", email: "a@b.in", full_name: null, preferred_lang: lang, society_name: "Aangan Heights",
