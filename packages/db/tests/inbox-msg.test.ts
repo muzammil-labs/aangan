@@ -51,3 +51,27 @@ describe("deriving message keys", () => {
     expect(r.rows[0]!.msg.key).toBe("inboxMsg.ticket.started");
   });
 });
+
+describe("more kinds (0031)", () => {
+  it("recognises what the committee gets", async () => {
+    expect(await msgFor("ticket_new", "New complaint #7: Lift stuck", "Stuck at floor 3")).toEqual({ key: "inboxMsg.ticket.new", vars: { number: "7", title: "Lift stuck" } });
+    expect(await msgFor("ticket_overdue", "Overdue: complaint #7 Lift stuck", "It was due 21 Oct, 05:30 PM. Assign someone or update the resident.")).toEqual({ key: "inboxMsg.ticket.overdue", vars: { number: "7", title: "Lift stuck", due: "21 Oct, 05:30 PM" } });
+    expect(await msgFor("payment_submitted", "Payment to confirm: INV-2026-10-0042", "UTR 432112345678 · ₹2,750.00")).toEqual({ key: "inboxMsg.payment.toConfirm", vars: { ref: "INV-2026-10-0042", utr: "432112345678", amount_text: "₹2,750.00" } });
+    expect(await msgFor("ticket_update", "Complaint #7 marked fixed by Suresh", "No after photo.")).toEqual({ key: "inboxMsg.ticket.markedFixedNoPhoto", vars: { number: "7", staff: "Suresh" } });
+    expect(await msgFor("ticket_update", "Complaint #7 marked fixed by Suresh")).toEqual({ key: "inboxMsg.ticket.markedFixed", vars: { number: "7", staff: "Suresh" } });
+  });
+
+  it("recognises what reporters and supporters get", async () => {
+    expect(await msgFor("ticket_escalated", "Complaint #7 was escalated", "It passed its fix-by time, so the committee has been alerted.")).toEqual({ key: "inboxMsg.ticket.escalated", vars: { number: "7" } });
+    expect(await msgFor("ticket_supported", "Complaint #7: 1 more resident is affected")).toEqual({ key: "inboxMsg.ticket.supported", vars: { number: "7", count: 1 } });
+    expect(await msgFor("ticket_supported", "Complaint #7: 4 more residents are affected")).toEqual({ key: "inboxMsg.ticket.supported", vars: { number: "7", count: 4 } });
+    expect(await msgFor("ticket_supported_update", "Complaint #7 you joined: assigned to Suresh", "Coming tonight")).toEqual({ key: "inboxMsg.ticket.joinedAssigned", vars: { number: "7", staff: "Suresh" } });
+    expect(await msgFor("ticket_supported_update", "Complaint #7 you joined: confirmed fixed")).toEqual({ key: "inboxMsg.ticket.joinedConfirmed", vars: { number: "7" } });
+    expect(await msgFor("ticket_supported_update", "Complaint #7 you joined: escalated to the committee")).toEqual({ key: "inboxMsg.ticket.joinedEscalated", vars: { number: "7" } });
+  });
+
+  it("still leaves unknown wording alone", async () => {
+    expect(await msgFor("ticket_new", "A new complaint arrived")).toBeNull();
+    expect(await msgFor("ticket_supported_update", "Complaint #7 you joined: something odd")).toBeNull();
+  });
+});
