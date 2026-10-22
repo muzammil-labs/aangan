@@ -50,6 +50,18 @@ real resident's screenshot or voice note.
 **Weekly sales review (Fridays, 15 minutes):** calls done, demos done, yeses, and the top objection of the week. If two
 weeks pass with 10+ calls and no yes, change the offer or segment (§3.6) before building anything.
 
+### 2a. The next two weeks, by date
+| When | Founder | Engineering (a Claude session) |
+|---|---|---|
+| **Thu 22 – Fri 23 Oct** | N1 rotate keys; N2 staging keys; list 25 societies to call (family, friends, neighbours first) | Merge PR #10; E3 whole-society export; E4 privacy page draft |
+| **Sat 24 – Sun 25 Oct** | First 5 discovery calls (weekends reach committee members); N5 start collecting samples | E0.1 journeys on staging (once N2 lands) |
+| **Mon 26 – Wed 28 Oct** | 5 more calls; 2 demos with the demo society; review the pilot agreement and proposal drafts; N3 hosting decision | E0.2 money rehearsal; E0.3 five new journeys; E5 join card |
+| **Thu 29 – Fri 30 Oct** | Friday sales review (§2): calls, demos, yeses, top objection; N4 start Meta verification | Fix what E0 found; one batched deploy if N3 allows |
+| **Sat 31 Oct – Wed 4 Nov** | Push for the first verbal yes; on a yes: the Y wave (§4.2) and the data request (§8.1) | E1 live AI checks if N5 samples are in; on a yes: stand by for setup day |
+| **Thu 5 Nov →** | Setup day ≈ S+3 after the yes; join days follow (§8) | Fix-forward (E6) |
+
+If there is no yes by Fri 6 Nov after 15+ conversations, apply §3.6 before anything else.
+
 ---
 
 ## 3. Sales lane (the critical path)
@@ -141,7 +153,7 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 |---|---|---|---|
 | Y1 | **Supabase off the free plan** | No idle pause | Paid plan shown |
 | Y2 | **Gemini billing on**, or set `AI_ENABLED=false` until E1 passes | Residents' data never on the free tier | Billing shown, or AI off |
-| Y3 | **Domain + Resend** (`docs/runbooks/domain-setup.md`): `RESEND_API_KEY`, `EMAIL_FROM`; **Resend on a paid plan** (free is ~100 emails/day **[VERIFY]**); **raise Supabase Auth's email rate limit** (the setup script doesn't) | Login codes at join-day volume | ~150 login codes in an hour arrive |
+| Y3 | **Domain + Resend** (`docs/runbooks/domain-setup.md`): `RESEND_API_KEY`, `EMAIL_FROM`; **Resend Pro for at least the join month** (the free plan pauses sending after 100 emails a day); **raise the email limit in Supabase → Authentication → Rate Limits** (Supabase's own sender allows 2 an hour; with custom SMTP the hourly limit is yours to set, and the setup script doesn't touch it) | Login codes at join-day volume | ~150 login codes in an hour arrive |
 | Y4 | **New `APP_URL` everywhere:** site env, repo secret `APP_URL`, the migrate command in `CLAUDE.md` and the runbooks; re-run `scripts/setup-supabase.mjs` so Supabase's site URL and redirect URLs use the domain; add the domain to Google OAuth's authorised redirects | Links, login redirects, QR posters | Login and an email link both land on the new domain |
 | Y5 | **Publish the Google consent screen** | Google sign-in for anyone (the fallback for residents without email access) | A non-test account signs in |
 | Y6 | **`JOBS_SECRET`** on the site and as a repo secret | Hourly email/push, nightly money check | Both workflows green |
@@ -149,6 +161,20 @@ domain change needs a redeploy, so a deploy before these are set is wasted credi
 | Y8 | **`SENTRY_DSN`** | Error reports | A test error appears in Sentry |
 | Y9 | `SALES_WHATSAPP` / `SALES_EMAIL`; the society's real UPI ID ready for setup day | Trial button; ₹1 tests | Button opens WhatsApp |
 | Y10 | **Deploy `main` once**; then walk the go-live matrix (§7) | Everything above | Matrix passed |
+
+### 4.2a What going live costs each month (checked 22 Oct 2026; confirm on each pricing page before paying)
+| Service | Plan | Price | Why this plan |
+|---|---|---|---|
+| Netlify | Pro, 3,000 credits | $20/month ([changelog, Jul 2026](https://www.netlify.com/changelog/2026-07-14-pro-plan-credit-tiers.md)) | ~200 deploys at 15 credits; free is 300 credits (~20 deploys) |
+| Supabase | Pro | $25/month + compute beyond the included $10 credit; small apps typically $35–60 ([guide](https://makerkit.dev/blog/md/saas/supabase-pricing), third-party) | No idle pause; backups |
+| Resend | Pro (50,000 emails) | $20/month ([review](https://automationatlas.io/answers/resend-pricing-explained-2026/), third-party) | Free pauses after 100 emails/day: one join day breaks it |
+| Gemini | Paid tier, pay per use | A few hundred rupees a month at pilot volume (board review §10.4 **[VERIFY on the first bill]**) | Residents' data off the free tier |
+| Sentry | Free (Developer) | $0 | Enough for one to three societies |
+| Domain | `.in` or `.com` | ~₹800–1,200 a year | Email sender and a trustworthy address |
+| **Total** | | **≈ $65–100 a month (≈ ₹5,500–8,500 at ~₹85/$)** | Against Starter at ₹799/building or ₹15/flat: one 100-flat society (₹1,500) doesn't cover it; ~5 do |
+
+Cheaper path if cash is tight: keep Netlify free and batch to one deploy a week (≈20 a month), and drop Resend to free
+outside join weeks. Never skip Supabase Pro once residents are on it.
 
 ### 4.3 Setup-day morning
 - Run the **Nightly backup** workflow by hand and check its restore test is green.
