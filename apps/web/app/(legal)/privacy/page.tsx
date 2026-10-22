@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 
+/** Where questions and complaints about personal data go (set PRIVACY_EMAIL on the site; read at build time). */
+const GRIEVANCE_EMAIL = (process.env.PRIVACY_EMAIL ?? "").trim();
+
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-12 text-sm leading-relaxed sm:px-6">
@@ -59,6 +62,35 @@ export default function PrivacyPage() {
         </li>
         <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
+      </ul>
+
+      <h2 className="mt-10 text-lg font-semibold">Who handles your data for us</h2>
+      <p className="mt-2 text-muted-foreground">Each service gets only what it needs to do its job.</p>
+      <ul className="mt-4 list-disc space-y-2 pl-5">
+        <li><strong>Supabase:</strong> the database, sign-in and stored photos and documents.</li>
+        <li><strong>Netlify:</strong> runs the website.</li>
+        <li><strong>Resend:</strong> sends login codes and notification emails (your email address and the message).</li>
+        <li><strong>Google:</strong> sign-in with Google, if you choose it; Gemini AI for the features described above.</li>
+        <li><strong>Your browser&apos;s push service</strong> (Google, Mozilla, Apple or Microsoft): delivers notifications, if you turn them on.</li>
+        <li><strong>Sentry:</strong> error reports without personal details, if error monitoring is switched on.</li>
+        <li><strong>GitHub:</strong> keeps the nightly backups, encrypted before they leave our database.</li>
+      </ul>
+
+      <h2 className="mt-10 text-lg font-semibold">Your choices and rights</h2>
+      <ul className="mt-4 list-disc space-y-2 pl-5">
+        <li>See and download what Aangan holds about you: Account, then Download my data.</li>
+        <li>Correct your name and language: Account. Your society&apos;s committee corrects flat details.</li>
+        <li>Delete your account: Account, then Delete your account. Records your society must keep, such as receipts, stay without your name.</li>
+        <li>Choose which emails and notifications you get: Account.</li>
+        <li>
+          Questions or complaints about your data:{" "}
+          {GRIEVANCE_EMAIL ? (
+            <a href={`mailto:${GRIEVANCE_EMAIL}`} className="font-medium text-primary underline">{GRIEVANCE_EMAIL}</a>
+          ) : (
+            "ask your society's committee, who will pass it to us"
+          )}
+          . We reply within 7 days.
+        </li>
       </ul>
     </main>
   );

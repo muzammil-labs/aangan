@@ -221,7 +221,7 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 - `npm run i18n:export` → reviewer → `npm run i18n:import -- --reviewer "Name"`. Order: `nav`, `today`, `dues`, `pay`,
   `receipt`, `complaints`, `inboxMsg`, `push`. Done: those groups 100% reviewed.
 
-### E3. Whole-society export — *sales blocker ("what if you disappear?")*. Size S–M. No owner input needed.
+### E3. Whole-society export — **built 22 Oct** (migration 0036; Committee → "Download everything"). Was: *sales blocker ("what if you disappear?")*.
 - **What:** Committee → a "Download everything" button (billing or society managers only) returning a zip of CSVs:
   flats, members (names and contact only as the society holds them), invoices, payments and allocations, receipts,
   offline payments, expenses, opening balances, complaints with their timelines, notices, polls and results, vendors.
@@ -230,7 +230,7 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 - **Done when:** a PGlite or unit test proves a member of another society gets nothing and a resident gets 403; the
   zip opens in Excel and Google Sheets; the privacy page mentions it.
 
-### E4. Privacy and DPDP basics — *trust blocker*. Size S (text) + owner/lawyer review.
+### E4. Privacy and DPDP basics — **drafted 22 Oct**: processors, rights and a grievance contact on `/privacy` (set `PRIVACY_EMAIL`), `docs/legal/dpa-draft.md`, `docs/runbooks/incident.md`. **Left: lawyer review (owner), and confirm the database region before keeping the "stored in India" line [VERIFY].**
 - `/privacy`: list every processor (Supabase, Netlify, Resend, Google Gemini, Sentry when on, Google sign-in) and what
   each receives; a grievance contact (name, email, response time); what the committee is responsible for when it
   imports residents' details. Draft a short data-processing agreement for societies (`docs/legal/dpa-draft.md`) and a
