@@ -50,4 +50,11 @@ describe("securityHeaders", () => {
     expect(keys(true)).not.toContain("Strict-Transport-Security");
     expect(keys(false)).toEqual(expect.arrayContaining(["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy"]));
   });
+
+  it("lets our own pages use the camera and microphone (photo and voice complaints), never location", () => {
+    const policy = securityHeaders({ dev: false }).find((h) => h.key === "Permissions-Policy")!.value;
+    expect(policy).toContain("camera=(self)");
+    expect(policy).toContain("microphone=(self)");
+    expect(policy).toContain("geolocation=()");
+  });
 });

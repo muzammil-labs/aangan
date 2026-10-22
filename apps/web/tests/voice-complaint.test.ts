@@ -21,7 +21,7 @@ vi.mock("@/lib/complaints", () => ({
 }));
 vi.mock("@/lib/society", () => ({ requireSociety: () => requireSociety() }));
 vi.mock("@/lib/i18n-server", () => ({ getT: async () => (k: string) => k }));
-vi.mock("@/lib/outbox", () => ({ deliverEmails: vi.fn() }));
+vi.mock("@/lib/outbox", () => ({ deliverNotifications: vi.fn() }));
 vi.mock("@/lib/photos", () => ({ PhotoError: class extends Error {}, storeTicketPhoto: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("sharp", () => ({ default: vi.fn() }));

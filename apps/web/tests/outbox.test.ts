@@ -159,7 +159,7 @@ describe("POST /api/jobs/notify", () => {
     sendEmail.mockResolvedValue(true);
     const res = await call({ authorization: `Bearer ${secret}` });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ sent: 1, failed: 0 });
+    expect(await res.json()).toEqual({ email: { sent: 1, failed: 0 }, push: { sent: 0, failed: 0 } });
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(rpc).toHaveBeenCalledWith("claim_email_batch", { p_limit: 400, p_society: null });
   });

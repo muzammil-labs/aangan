@@ -69,7 +69,7 @@ export const everydayEn = {
   account: {
     details: "Your details",
     name: "Your name",
-    langTe: "తెలుగు (coming soon)",
+    langTe: "తెలుగు",
     langHi: "हिन्दी (coming soon)",
     langUr: "اردو (coming soon)",
     saving: "Saving…",
@@ -95,11 +95,52 @@ export const everydayEn = {
   },
   // Inbox items the database writes as a key plus values (inbox_items.msg, migration 0026).
   inboxMsg: {
+    contract: {
+      endingTitle: "{vendor}'s contract ends in {days} days",
+      endingBody: "It ends on {date}. Renew it, or ask other vendors for quotes, before then.",
+    },
+    report: {
+      readyTitle: "Your {month} report is ready",
+      readyBody: "Check it, then share it with residents in your WhatsApp group.",
+    },
+    ticket: {
+      assignedTitle: "Complaint #{number}: assigned to {staff}",
+      startedTitle: "Complaint #{number}: work started",
+      onTheWayTitle: "Complaint #{number}: {staff} is on the way",
+      onTheWayBody: "Arriving by {time}.",
+      fixedTitle: "Complaint #{number}: marked fixed. Please confirm",
+      fixedByStaffTitle: "Complaint #{number}: marked fixed. Please confirm",
+      fixedByStaffBody: "{staff} says it's done.",
+      replyTitle: "New reply on complaint #{number}",
+    },
+    payment: {
+      confirmedTitle: "Payment received · receipt {receipt}",
+      confirmedBody: "Thank you. Your payment has been confirmed.",
+      recordedTitle: "Payment received · receipt {receipt}",
+      recordedBody: "Your payment has been recorded. Thank you.",
+      rejectedTitle: "Payment not found: UTR {utr}",
+    },
     dues: {
       dueSoonTitle: "{amount} maintenance due on {date}",
       overdueTitle: "{amount} maintenance overdue since {date}",
       body: "Pay by UPI from Dues in Aangan. If you have already paid, add the UTR so the treasurer can confirm it.",
     },
+  },
+  // Web push (migration 0028): notifications on this phone or computer.
+  push: {
+    title: "Notifications on this device",
+    intro: "Get dues reminders, complaint updates and important notices as notifications on this phone or computer. Nothing arrives between 10 pm and 7 am unless it's urgent.",
+    turnOn: "Turn on notifications",
+    turnOff: "Turn off on this device",
+    on: "Notifications are on for this device.",
+    off: "Notifications are off for this device.",
+    working: "One moment…",
+    denied: "Notifications are blocked for Aangan in your browser settings. Allow them there, then try again.",
+    unsupported: "This browser can't show notifications from Aangan.",
+    iphone: "On an iPhone, first add Aangan to your Home Screen (Share, then Add to Home Screen), then open it from there.",
+    failed: "Couldn't turn on notifications. Try again.",
+    manyTitle: "{count} new updates in Aangan",
+    manyBody: "Open your inbox to see them.",
   },
   receiptPicture: {
     receivedFrom: "Received from flat {flat} by {method}",

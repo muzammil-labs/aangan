@@ -1,6 +1,7 @@
 import { absoluteUrl } from "@aangan/config";
 import { buildEmails, type OutboxItem } from "@/lib/digest";
 import { sendEmail } from "@/lib/notify";
+import { deliverPush } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -35,4 +36,10 @@ export async function deliverEmails(opts: { societyId?: string; limit?: number }
     console.error("[deliverEmails]", e instanceof Error ? e.message : e);
     return { sent: 0, failed: 0 };
   }
+}
+
+/** Email and web push together, for after an action and the hourly job. Never throws. */
+export async function deliverNotifications(opts: { societyId?: string; limit?: number } = {}) {
+  const [email, push] = await Promise.all([deliverEmails(opts), deliverPush(opts)]);
+  return { email, push };
 }

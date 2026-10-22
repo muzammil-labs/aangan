@@ -151,6 +151,8 @@ Release:       "Promote" workflow (manual) → migrations on production → depl
 | Webhook failures | `payment_events` / WhatsApp webhook logs | 3 failures in a row | WhatsApp |
 | Backup job | GitHub Actions | Failed, or older than 26 hours | Email |
 | Email delivery | "Deliver notifications" workflow (hourly) and the `emails still waiting` count in `inbox_items` (`email_state` pending or sending) | Workflow failed twice in a row, or items stuck in `sending`/`pending` for more than 3 hours on a weekday | Email |
+| Web push | Same hourly run and the same moments as email (`deliverNotifications`) | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (and optionally `VAPID_SUBJECT`) on the site, from `node scripts/vapid-keys.mjs` | Off until the keys exist (the account switch is hidden). Only people who turned it on for a device get pushes; items older than 12 hours are skipped; devices the push service reports gone are removed |
+| Committee reminders | pg_cron daily at 09:05 IST (`app.queue_contract_reminders()`, `app.queue_report_ready()`, migration 0030) | None | Contracts ending in 30 and 7 days; on the 1st, last month's report is ready. Each queued once per person; delivered by email and push like everything else in the inbox |
 | Dues reminders | pg_cron job `aangan-dues-reminders` (09:00 IST); `dues_reminders_sent` | No new rows for 2 days while invoices are overdue | Email |
 | AI and WhatsApp spend | `ai_usage`, `notifications.cost_paise` | A society at 2× its expected spend; daily total above budget | Email |
 | Database | Supabase | CPU > 80% for 10 minutes; storage > 80% | Email |

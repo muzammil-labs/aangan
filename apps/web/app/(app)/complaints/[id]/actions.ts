@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { deliverEmails } from "@/lib/outbox";
+import { deliverNotifications } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
 import { absoluteUrl } from "@aangan/config";
@@ -36,7 +36,7 @@ export async function updateTicket(formData: FormData) {
         if (!(e instanceof PhotoError)) throw e;
       }
     }
-    after(() => deliverEmails({ societyId: ticket.society_id }));
+    after(() => deliverNotifications({ societyId: ticket.society_id }));
   }
   revalidatePath(`/complaints/${id}`);
 }
@@ -48,7 +48,7 @@ export async function commentTicket(formData: FormData) {
   const { supabase, ticket } = await ticketFor(id);
   if (!ticket) return;
   const { error } = await supabase.rpc("comment_ticket", { p_ticket: id, p_note: note });
-  if (!error) after(() => deliverEmails({ societyId: ticket.society_id }));
+  if (!error) after(() => deliverNotifications({ societyId: ticket.society_id }));
   revalidatePath(`/complaints/${id}`);
 }
 
@@ -60,7 +60,7 @@ export async function closeTicket(formData: FormData) {
   const { supabase, ticket } = await ticketFor(id);
   if (!ticket) return;
   const { error } = await supabase.rpc("close_ticket", { p_ticket: id, p_reopen: reopen, p_rating: reopen ? null : rating, p_note: note });
-  if (!error) after(() => deliverEmails({ societyId: ticket.society_id }));
+  if (!error) after(() => deliverNotifications({ societyId: ticket.society_id }));
   revalidatePath(`/complaints/${id}`);
 }
 

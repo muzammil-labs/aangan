@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { flatLabel, matchSubmissions, parseRupeesToPaise, parseStatement } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
 import { after } from "next/server";
-import { deliverEmails } from "@/lib/outbox";
+import { deliverNotifications } from "@/lib/outbox";
 
 export async function confirmPayment(formData: FormData) {
   const { supabase, society, can } = await requireCommittee();
@@ -19,7 +19,7 @@ export async function confirmPayment(formData: FormData) {
   }
   // The resident's receipt notice (payment_confirmed) is written by the database; email it after the response.
   const { error } = await supabase.rpc("confirm_utr", { p_submission: id, p_amount_paise: amount, p_note: null });
-  if (!error) after(() => deliverEmails({ societyId: society.id }));
+  if (!error) after(() => deliverNotifications({ societyId: society.id }));
   revalidatePath("/committee/payments");
 }
 
@@ -29,7 +29,7 @@ export async function rejectPayment(formData: FormData) {
   const id = String(formData.get("submission"));
   const reason = String(formData.get("reason") ?? "").trim() || "Not found in the society's bank statement";
   const { error } = await supabase.rpc("reject_utr", { p_submission: id, p_note: reason });
-  if (!error) after(() => deliverEmails({ societyId: society.id }));
+  if (!error) after(() => deliverNotifications({ societyId: society.id }));
   revalidatePath("/committee/payments");
 }
 
@@ -152,7 +152,7 @@ export async function confirmMatched(formData: FormData) {
     if (!error) confirmed++;
   }
   // One delivery run after the whole batch: each resident gets one email, however many receipts.
-  if (confirmed > 0) after(() => deliverEmails({ societyId: society.id }));
+  if (confirmed > 0) after(() => deliverNotifications({ societyId: society.id }));
   revalidatePath("/committee/payments");
   revalidatePath("/committee");
   redirect(`/committee/payments?confirmed=${confirmed}&of=${ids.length}`);
