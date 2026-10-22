@@ -46,6 +46,8 @@ Written 2026-10-20 after the build session that added polls, expenses, transpare
 
 ## D. Known limits to keep in mind
 
+- **The monthly report's "Society fund" only counts money Aangan has seen** (payments and approved expenses since the society joined). A society's earlier bank balance isn't in it, so the first reports can show a fund that is too low or negative. Plan item E9 (an opening fund, signed off by a second person) fixes it; decide whether committees want the balance on a shared report at all.
+
 - Uploads are capped at 5 MB (the host's request limit); larger files must be compressed.
 - Amenity slots are fixed-length per amenity; multi-hour events book several slots, up to 3 upcoming per flat.
 - A society with a single committee member cannot approve its own spending: the second approver rule is deliberate and is enforced by the database. The president and treasurer should both have accounts.

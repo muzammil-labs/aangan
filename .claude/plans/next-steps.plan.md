@@ -313,6 +313,21 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   errors, has `--resume`, and never removes a platform admin's login.
 - **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0036 to 0039 to production.
 
+### E9. Opening fund for the monthly report — *before the first month-end of the first pilot*. Size S–M. Needs a migration and an owner decision.
+- **Found 22 Oct** by rendering the report picture from the demo society: the tile "Society fund" showed ₹8,750 with
+  "-₹1,24,000 at the start of the month". The fund is all payments minus all approved expenses **since Aangan began**
+  (`monthly_report`, `docs/specs/database.md`); there is no concept of the money a society already had in its bank when
+  it joined. A real society's first report would show a fund that is too low, or negative if the first month's spending
+  exceeds its collections, beside a "Checked: every figure matches the ledger" line. For the report that is meant to be
+  forwarded to the whole WhatsApp group, that is a credibility risk.
+- **Proposal:** record "money in the society's bank account on the go-live date" during setup, entered by one member and
+  signed off by a second (like opening balances), and make fund = that + payments − approved expenses. Until it is
+  recorded, show the tile as "Collected minus spent since joining" and drop the start-of-month line (the honest label).
+- **Owner decision:** does the committee want its bank balance on a report that residents forward? Some will not; the
+  fund tile could be a setting, off by default.
+- **Done when:** a PGlite test shows the fund with and without an opening fund, the picture and page agree, English and
+  Telugu wording exist (draft), the spec and the setup runbook are updated, and the demo society records an opening fund.
+
 ### E6. Fix-forward
 - Keep half of each week free for what E0 and the first week turn up. One batched deploy a week; severity-1 (money
   wrong, can't log in, someone sees another's data) deploys the same day.
