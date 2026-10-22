@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { draftCommitteeNotice } from "@aangan/ai";
 import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { after } from "next/server";
-import { deliverEmails } from "@/lib/outbox";
+import { deliverNotifications } from "@/lib/outbox";
 import { getT } from "@/lib/i18n-server";
 import { requireSociety } from "@/lib/society";
 
@@ -31,7 +31,7 @@ export async function postNotice(_prev: NoticeState, formData: FormData): Promis
   if (error) return { message: t("notices.errPost") };
 
   // Important notices are queued for email by the database (0021); send the first batch right after the response.
-  if (important) after(() => deliverEmails({ societyId: society.id }));
+  if (important) after(() => deliverNotifications({ societyId: society.id }));
   revalidatePath("/notices");
   return { ok: true };
 }

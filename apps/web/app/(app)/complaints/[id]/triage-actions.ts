@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { looksHazardous, SEVERITIES, triageComplaint, type Severity } from "@aangan/ai";
 import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { getT } from "@/lib/i18n-server";
-import { deliverEmails } from "@/lib/outbox";
+import { deliverNotifications } from "@/lib/outbox";
 import { requireSociety } from "@/lib/society";
 
 export type TriageState = {
@@ -124,6 +124,6 @@ export async function decideTriage(_prev: TriageState, formData: FormData): Prom
     : await supabase.rpc("comment_ticket", { p_ticket: ticketId, p_note: reply });
   revalidatePath(`/complaints/${ticketId}`);
   if (sendError) return { message: t("triage.errGeneric") };
-  after(() => deliverEmails({ societyId: society.id }));
+  after(() => deliverNotifications({ societyId: society.id }));
   return { ok: true, done: "used" };
 }

@@ -5,7 +5,7 @@ import { classifyComplaintPhoto, readVoiceComplaint, VOICE_MIME_TYPES } from "@a
 import { findSimilar, suggestTitle } from "@aangan/core";
 import { CATEGORY_KEYS, COMPLAINT_CATEGORIES, aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { after } from "next/server";
-import { deliverEmails } from "@/lib/outbox";
+import { deliverNotifications } from "@/lib/outbox";
 import { PhotoError, storeTicketPhoto } from "@/lib/photos";
 import { requireSociety } from "@/lib/society";
 import { getT } from "@/lib/i18n-server";
@@ -46,7 +46,7 @@ export async function createTicket(formData: FormData): Promise<CreateTicketResu
   }
 
   // The committee's inbox item (ticket_new) is written by the database; email it right after the response.
-  after(() => deliverEmails({ societyId: society.id }));
+  after(() => deliverNotifications({ societyId: society.id }));
   return { ok: true, id: data.id, photoError };
 }
 

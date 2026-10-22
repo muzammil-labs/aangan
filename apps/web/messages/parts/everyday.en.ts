@@ -69,7 +69,7 @@ export const everydayEn = {
   account: {
     details: "Your details",
     name: "Your name",
-    langTe: "తెలుగు (coming soon)",
+    langTe: "తెలుగు",
     langHi: "हिन्दी (coming soon)",
     langUr: "اردو (coming soon)",
     saving: "Saving…",
@@ -100,6 +100,22 @@ export const everydayEn = {
       overdueTitle: "{amount} maintenance overdue since {date}",
       body: "Pay by UPI from Dues in Aangan. If you have already paid, add the UTR so the treasurer can confirm it.",
     },
+  },
+  // Web push (migration 0028): notifications on this phone or computer.
+  push: {
+    title: "Notifications on this device",
+    intro: "Get dues reminders, complaint updates and important notices as notifications on this phone or computer. Nothing arrives between 10 pm and 7 am unless it's urgent.",
+    turnOn: "Turn on notifications",
+    turnOff: "Turn off on this device",
+    on: "Notifications are on for this device.",
+    off: "Notifications are off for this device.",
+    working: "One moment…",
+    denied: "Notifications are blocked for Aangan in your browser settings. Allow them there, then try again.",
+    unsupported: "This browser can't show notifications from Aangan.",
+    iphone: "On an iPhone, first add Aangan to your Home Screen (Share, then Add to Home Screen), then open it from there.",
+    failed: "Couldn't turn on notifications. Try again.",
+    manyTitle: "{count} new updates in Aangan",
+    manyBody: "Open your inbox to see them.",
   },
   receiptPicture: {
     receivedFrom: "Received from flat {flat} by {method}",

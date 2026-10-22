@@ -42,6 +42,11 @@ export default function PrivacyPage() {
           When the committee sends a staff member a link to fix your complaint, that person can see the complaint&apos;s title,
           description, flat and photos, but not your name, phone number or email.
         </li>
+        <li>
+          If you turn on notifications for a phone or computer, we keep the address your browser&apos;s push service gives us
+          (Google, Mozilla, Apple or Microsoft) so we can send them. A notification carries only its title, a short line and
+          a link into Aangan. Turning notifications off, or deleting your account, removes the address.
+        </li>
         <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>
         <li>You can ask to see, correct, download or delete your data at any time.</li>
       </ul>

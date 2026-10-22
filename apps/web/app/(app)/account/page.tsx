@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { getMemberships, getProfile, requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n-server";
 import { DeleteForm, EmailForm, ProfileForm } from "./forms";
+import { PushSwitch } from "./push-switch";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("shell.yourAccount") };
@@ -43,6 +44,17 @@ export default async function AccountPage() {
           </div>
         </SectionCard>
       </section>
+
+      {process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && (
+        <section id="push" className="scroll-mt-20">
+          <SectionCard title={t("push.title")}>
+            <div className="space-y-4 p-5">
+              <p className="max-w-xl text-sm text-muted-foreground">{t("push.intro")}</p>
+              <PushSwitch publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
+            </div>
+          </SectionCard>
+        </section>
+      )}
 
       <SectionCard title={t("account.dataTitle")}>
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">

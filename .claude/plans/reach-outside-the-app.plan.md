@@ -99,7 +99,7 @@ npx turbo run lint typecheck test build
 ## Acceptance
 *Checked 21 Oct 2026 against the code and tests.*
 - [x] Slices 1–2 complete (0021; `lib/digest.ts`, `lib/outbox.ts`, the job route and hourly workflow, the account preferences, the badge)
-- [ ] Slice 3 (web push): **not built**. Waits for the VAPID keys and a real Android phone; see `docs/improvement-ideas.md` §D
+- [x] Slice 3 (web push): **built 22 Oct** (migration 0028, `lib/push.ts`, `public/sw.js`, account switch; tests in `packages/db/tests/push.test.ts`, `apps/web/tests/push*.test.ts`). Off until the owner adds the VAPID keys (`node scripts/vapid-keys.mjs`); the check on a real Android phone and an iPhone Home Screen app is still to do
 - [x] `npx turbo run lint typecheck test build` green
 - [x] An inbox item reaches email once (claim is atomic: `outbox.test.ts` in `@aangan/db`); several become one email (`digest.test.ts`); nothing is sent 10 pm–7 am unless urgent
 - [x] Dues reminders are queued once per stage per invoice

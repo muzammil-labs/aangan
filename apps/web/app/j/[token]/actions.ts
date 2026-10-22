@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createT, effectiveLocale, type MessageKey } from "@/lib/i18n";
 import { hashJobToken, isJobToken } from "@/lib/job-links";
-import { deliverEmails } from "@/lib/outbox";
+import { deliverNotifications } from "@/lib/outbox";
 import { PhotoError, removeTicketPhoto, uploadTicketPhoto } from "@/lib/photos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -65,7 +65,7 @@ async function act(formData: FormData, action: string, extra: Record<string, unk
   // "On my way" and "Done" put a note in the resident's inbox; email it now rather than at the hourly run.
   if (ctx.view.state === "ok") {
     const societyId = ctx.view.society_id;
-    after(() => deliverEmails({ societyId }));
+    after(() => deliverNotifications({ societyId }));
   }
   return { ok: true };
 }

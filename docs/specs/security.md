@@ -191,3 +191,9 @@ Competitors (for example ADDA) advertise DPDP compliance and ISO 27001. Aangan's
 | Month 6 | **DPDP readiness review** by an external privacy consultant; fix findings |
 | ~20 societies / first funding | External penetration test (VAPT report, which large societies and builders ask for) |
 | When large customers ask | ISO 27001 certification |
+
+### Web push (migration 0028)
+- The server POSTs to each device's push address, so only the browsers' own push services are accepted (Google, Mozilla, Apple, Microsoft), checked in the server action and again by a database check. No request can be aimed at another host.
+- A person can save and remove only their own devices (`save_push_subscription`, row-level security); a device moves to whoever signs in on it next. At most 10 devices a person.
+- Notifications open only paths on our own site. The service worker caches nothing.
+- The private VAPID key lives only in the site's environment, never in the repo.
