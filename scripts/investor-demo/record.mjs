@@ -218,8 +218,10 @@ await scene("3b-ai-photo-gallery", async () => {
     let category = "", description = "";
     if (outcome === "filled") {
       await sleep(2600); // the description is typed in; let it finish
-      category = await page.locator("#category").evaluate((el) => el.options[el.selectedIndex]?.text ?? "");
-      const key = await page.locator("#category").inputValue();
+      // The category is a row of chips; the chosen one has aria-checked="true" (older builds had a dropdown).
+      const chip = page.locator('[role="radio"][aria-checked="true"]').first();
+      const key = (await chip.getAttribute("data-key").catch(() => null)) ?? (await page.locator("#category").inputValue().catch(() => ""));
+      category = ((await chip.innerText().catch(() => "")) || key).replace(/\s*\(suggested\)\s*$/i, "").trim();
       description = await page.locator("#description").inputValue();
       const ok = (ACCEPT[g.expected] ?? [g.expected]).includes(key);
       rows.push({ photo: g.label, expected: g.expected, category, key, description, seconds, ok });
