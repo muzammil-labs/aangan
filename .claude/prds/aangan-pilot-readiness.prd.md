@@ -55,6 +55,7 @@ Targets from board-review §5.4. Baselines come from each society's last three m
 - New committee modules (billing-run wizard, Tally export) — after a treasurer has run one real month.
 
 ## Delivery Milestones
+*What's left after PR #9, as ordered tasks for the next session: [remaining-work.plan.md](../plans/remaining-work.plan.md).*
 <!-- Business outcomes, not engineering tasks. /plan turns each into a plan. -->
 <!-- Status: pending | in-progress | complete -->
 *Order set by the council of 21 Oct 2026 (see [the plan](../plans/pilot-go-live.plan.md#council-verdict)).*
