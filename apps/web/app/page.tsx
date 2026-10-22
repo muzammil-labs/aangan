@@ -375,7 +375,7 @@ export default function Home() {
         <section className="bg-brand-surface px-4 py-20 text-on-brand-surface sm:px-6 sm:py-24" aria-labelledby="trust-heading">
           <div className="mx-auto max-w-6xl">
             <div className="reveal max-w-2xl">
-              <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-marigold uppercase">
+              <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-on-brand-surface uppercase">
                 <span className="size-1.5 rounded-full bg-marigold" aria-hidden="true" />
                 Why committees trust it
               </p>
@@ -389,7 +389,7 @@ export default function Home() {
                   <CircleCheck className="mt-0.5 size-5 shrink-0 text-marigold" aria-hidden="true" />
                   <div>
                     <h3 className="font-semibold">{title}</h3>
-                    <p className="mt-1 text-sm opacity-85">{body}</p>
+                    <p className="mt-1 text-sm opacity-90">{body}</p>
                   </div>
                 </li>
               ))}

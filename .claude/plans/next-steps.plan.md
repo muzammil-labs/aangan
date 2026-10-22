@@ -219,6 +219,12 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
    green on staging twice.
 
 ### E1. Live AI checks — *gate: AI stays off for residents (`AI_ENABLED=false`) until it passes*. Needs Y2, N5.
+- **Built 22 Oct:** "is it up right now?" is one click: Actions → **AI live check** (`.github/workflows/ai-live.yml`,
+  `packages/ai/tests/live.test.ts`). It needs the repo secret `GEMINI_API_KEY` (Settings → Secrets and variables →
+  Actions; never paste it in chat). It asks every model in the ladder for one word, then runs each feature on a small
+  made-up input: payment screenshot (UTR and amount must come back exactly), bill, complaint photo, triage (a sparks
+  complaint must be flagged as safety and high), helpdesk (answers a known fact, says "not found" for an unknown one),
+  and a notice in English and Telugu. For accuracy on real photos, run it locally with `AI_SAMPLE_PHOTOS=<folder>`.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
   on ≥8; photos re-run on the paid tier. Record scores and failure kinds only, in the feature plans.
 
