@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Button, buttonVariants, cn } from "@aangan/ui";
 import { Logo } from "@/components/app/logo";
 import { createT } from "@/lib/i18n";
+import { reportBrowserError } from "@/lib/report-client";
 
 // Shown to anyone, signed in or not, and when anything may be broken: both languages, no session or provider.
 const en = createT("en");
@@ -14,6 +15,7 @@ const te = createT("te");
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportBrowserError(error);
   }, [error]);
 
   return (

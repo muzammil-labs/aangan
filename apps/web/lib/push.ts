@@ -109,3 +109,34 @@ export async function deliverPush(opts: { societyId?: string; limit?: number } =
     return { sent: 0, failed: 0 };
   }
 }
+
+/**
+ * Sends one test notification to the person's own devices ("Send a test" on the account page). Returns how many
+ * devices accepted it. Same keys and rules as real pushes; gone devices are removed. Never throws.
+ */
+export async function sendTestPush(profileId: string, lang: string | null): Promise<number> {
+  if (!pushConfigured()) return 0;
+  try {
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || appUrl(), process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+    const t = createT(effectiveLocale(lang));
+    const payload = JSON.stringify({ title: t("push.testTitle"), body: t("push.testBody"), url: "/account", tag: "aangan-test" });
+    const admin = createAdminClient();
+    const { data } = await admin.from("push_subscriptions").select("id, profile_id, endpoint, p256dh, auth").eq("profile_id", profileId);
+    let ok = 0;
+    const gone: string[] = [];
+    for (const d of (data ?? []) as Device[]) {
+      try {
+        await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: 300 });
+        ok += 1;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) gone.push(d.id);
+      }
+    }
+    if (gone.length) await admin.from("push_subscriptions").delete().in("id", gone);
+    return ok;
+  } catch (e) {
+    console.error("[sendTestPush]", e instanceof Error ? e.message : e);
+    return 0;
+  }
+}

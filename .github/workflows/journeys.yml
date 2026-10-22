@@ -1,0 +1,74 @@
+# Signed-in journeys against the STAGING database (apps/web/e2e/journeys, skill: aangan-journey-test): real sign-in
+# with one-time links for the demo president, treasurer and resident, MOCK_AI on. Run by hand or nightly; not on every
+# PR, because the journeys share one demo society and need the staging service key.
+# Does nothing until the repo secrets below exist (Settings → Secrets and variables → Actions). Use the aangan-staging
+# project's values only, never production's: the service key bypasses row-level security. The demo society must
+# already exist on staging (run `node scripts/seed-demo.mjs` once from your machine; it needs an access token that
+# does not belong in CI); journeys skip cleanly if it isn't there.
+#   STAGING_SUPABASE_URL, STAGING_SUPABASE_ANON_KEY, STAGING_SUPABASE_SERVICE_ROLE_KEY, STAGING_PLATFORM_ADMIN_EMAILS
+name: Journeys on staging
+
+on:
+  schedule:
+    - cron: "30 21 * * *" # 03:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journeys
+  cancel-in-progress: false
+
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MOCK_AI: "true"
+      TURBO_TELEMETRY_DISABLED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+      PLATFORM_ADMIN_EMAILS: ${{ secrets.STAGING_PLATFORM_ADMIN_EMAILS }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$PLATFORM_ADMIN_EMAILS" ]; then
+            echo "::notice::The STAGING_* secrets aren't all set; nothing to do."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            case "$NEXT_PUBLIC_SUPABASE_URL" in
+              https://*.supabase.co) echo "ready=true" >> "$GITHUB_OUTPUT" ;;
+              *) echo "::error::STAGING_SUPABASE_URL doesn't look like a Supabase project URL."; exit 1 ;;
+            esac
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - if: steps.config.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Install Playwright's Chromium
+        if: steps.config.outputs.ready == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the journeys
+        if: steps.config.outputs.ready == 'true'
+        run: npm run test:journeys -w @aangan/web
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: journey-traces
+          path: apps/web/test-results
+          retention-days: 7

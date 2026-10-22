@@ -161,6 +161,7 @@ export const complaintsEn = {
     },
     err: {
       join: "Join your society before reporting problems.",
+      slowDown: "You're sending complaints very quickly. Please wait a little and try again.",
       describe: "Describe the problem in a few words.",
       tooLong: "Keep the description under 2,000 characters.",
       titleShort: "Add a short title.",

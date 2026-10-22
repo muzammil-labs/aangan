@@ -54,6 +54,16 @@ for push; **staging variables in the cloud environment** (`NEXT_PUBLIC_SUPABASE_
 (`npm run i18n:export` → sheet → `npm run i18n:import -- --reviewer "Name"`); ~10 real Telugu voice notes and ~20 real
 UPI screenshots for the live AI checks; a signed committee.
 
+## Status after the 22 Oct hardening pass (branch claude/t5-hardening)
+
+Done in code and tests, waiting on you or on staging to be *verified*: **T2** error monitoring (no SDK: Sentry's HTTP
+endpoint, off without `SENTRY_DSN`), **T3** rate limits (0032), **T4** nightly money check (0033, workflow
+`money-check.yml`), **T5** remaining notification kinds (0031), **T6** push test button and stale-device cleanup (0034),
+**T9** pilot review page (0035, `/admin/review/<society>`). **T10**: the committee expenses page is part of a wholly
+English committee area; translating the committee screens is its own piece of work (see "Later"). Still open:
+**T1** (needs staging variables), **T7** (needs real recordings and screenshots), **T8** (built: `.github/workflows/journeys.yml`,
+nightly and by hand, skips without the `STAGING_*` secrets; first run waits on T1), plus every owner item. Next free migration number: **0036**.
+
 ## Tasks, in order
 
 Each task: goal, files, pattern to copy, how to check it. Sizes: S < 1 h, M 1–3 h, L > 3 h.

@@ -54,6 +54,34 @@ describe("complaint and payment notifications (0029)", () => {
   });
 });
 
+describe("the other complaint and payment notifications (0031)", () => {
+  const te = createT("te");
+  const kinds: [string, Record<string, unknown>][] = [
+    ["inboxMsg.ticket.new", { number: "7", title: "Lift stuck" }],
+    ["inboxMsg.ticket.overdue", { number: "7", title: "Lift stuck", due: "21 Oct, 05:30 PM" }],
+    ["inboxMsg.ticket.escalated", { number: "7" }],
+    ["inboxMsg.ticket.supported", { number: "7", count: 4 }],
+    ["inboxMsg.ticket.joinedAssigned", { number: "7", staff: "Suresh" }],
+    ["inboxMsg.ticket.joinedStarted", { number: "7" }],
+    ["inboxMsg.ticket.joinedFixed", { number: "7" }],
+    ["inboxMsg.ticket.joinedConfirmed", { number: "7" }],
+    ["inboxMsg.ticket.joinedReopened", { number: "7" }],
+    ["inboxMsg.ticket.joinedEscalated", { number: "7" }],
+    ["inboxMsg.ticket.joinedUpdated", { number: "7" }],
+    ["inboxMsg.ticket.markedFixed", { number: "7", staff: "Suresh" }],
+    ["inboxMsg.ticket.markedFixedNoPhoto", { number: "7", staff: "Suresh" }],
+    ["inboxMsg.payment.toConfirm", { ref: "INV-1", utr: "432112345678", amount_text: "₹2,750.00" }],
+  ];
+  it.each(kinds)("words %s in English and Telugu with no placeholder left", (key, vars) => {
+    for (const [locale, t] of [["en", createT("en")], ["te", te]] as const) {
+      const r = inboxText({ title: "stored", body: null, msg: { key, vars } }, t, locale);
+      expect(r.title).not.toBe("stored");
+      expect(r.title).not.toMatch(/\{\w+\}/);
+    }
+    expect(inboxText({ title: "stored", body: null, msg: { key, vars } }, te, "te").title).toMatch(/[\u0C00-\u0C7F]/);
+  });
+});
+
 describe("committee reminders (0030)", () => {
   it("words a contract ending and a report month for the reader", () => {
     const te = createT("te");

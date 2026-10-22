@@ -1,13 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
 import { createT } from "@/lib/i18n";
+import { reportBrowserError } from "@/lib/report-client";
 
 const en = createT("en");
 const te = createT("te");
 
 // Last resort: replaces the whole page (including the root layout) if that layout itself fails. It can't rely on the
 // app's stylesheet, so it carries its own minimal inline styles.
-export default function GlobalError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  useEffect(() => {
+    reportBrowserError(error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", background: "#FAFAF7", color: "#1C1917" }}>

@@ -36,3 +36,27 @@ describe("savePushDevice", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+describe("sendTestNotification", () => {
+  it("sends a test to the caller's own devices and says how many took it", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth", () => ({ requireUser: async () => ({ user: { id: "u1" }, supabase: {} }), getProfile: async () => ({ preferred_lang: "te" }) }));
+    vi.doMock("@/lib/rate-limit", () => ({ allow: async () => true, limitKey: (...p: string[]) => p.join("|") }));
+    const sendTestPush = vi.fn(async () => 2);
+    vi.doMock("@/lib/push", () => ({ sendTestPush }));
+    const { sendTestNotification } = await import("../app/(app)/account/push-actions");
+    expect(await sendTestNotification()).toEqual({ ok: true, sent: 2 });
+    expect(sendTestPush).toHaveBeenCalledWith("u1", "te");
+  });
+
+  it("stops after a few tests in ten minutes", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth", () => ({ requireUser: async () => ({ user: { id: "u1" }, supabase: {} }), getProfile: async () => null }));
+    vi.doMock("@/lib/rate-limit", () => ({ allow: async () => false, limitKey: (...p: string[]) => p.join("|") }));
+    const sendTestPush = vi.fn();
+    vi.doMock("@/lib/push", () => ({ sendTestPush }));
+    const { sendTestNotification } = await import("../app/(app)/account/push-actions");
+    expect(await sendTestNotification()).toEqual({ ok: false, sent: 0, tooMany: true });
+    expect(sendTestPush).not.toHaveBeenCalled();
+  });
+});
