@@ -15,7 +15,10 @@ export default function PrivacyPage() {
       <ul className="mt-6 list-disc space-y-2 pl-5">
         <li>Your society decides why your data is used; Aangan processes it on the society&apos;s behalf.</li>
         <li>We collect your name, contact details, flat, and what you do in the app (complaints, payments, notices).</li>
-        <li>Your data is stored in India, never sold, and never used for ads.</li>
+        <li>
+          Your data is kept in a database in India (Mumbai). Some of the services listed below process it outside India. It is
+          never sold, and never used for ads.
+        </li>
         <li>
           When you attach a photo to a complaint, a smaller copy without location data may be sent to Google&apos;s Gemini AI to
           suggest the category and description. Nothing else about you is sent, and you can change what it suggests.
@@ -57,7 +60,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           Your society&apos;s committee (those who manage the society or its billing) can download everything the society
-          holds in Aangan, including flats, members and their contact details, dues and payments, as spreadsheets. Each
+          holds in Aangan, including flats, members with their names and emails, dues and payments, as spreadsheets. Each
           download is recorded.
         </li>
         <li>Only the cookies needed to keep you logged in are used, and no tracking or advertising ones; they are listed under <a href="/cookies" className="font-medium text-primary underline">Cookies</a>.</li>

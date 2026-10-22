@@ -20,8 +20,10 @@ A committee member (or champion) with a phone, this card and a list of flats.
 5. Anyone who can't (no smartphone, no Google account): note the flat. The treasurer records their cash payments,
    and the committee raises complaints for them. They still get receipts on paper if asked.
 
-## The join card (A6, both sides)
-**Front, English:**
+## The join card
+Print them from **Committee → Invite residents → Lobby poster → Print join cards for the help desk**: four cards to an
+A4 sheet, each with the society's QR and the steps in English and Telugu on the same side. Type the help desk's
+WhatsApp number into the box on that page before printing. The English reads:
 > **Aangan for ______**
 > 1. Scan the QR (or open ______).
 > 2. Sign in with Google (or your email).
@@ -29,7 +31,10 @@ A committee member (or champion) with a phone, this card and a list of flats.
 > Pay maintenance by UPI and get a receipt. Report problems with a photo.
 > Help: ______ (WhatsApp)
 
-**Back:** the same in Telugu (after review).
+The Telugu on the cards is a draft until the reviewer reads it.
+
+**Login code limit:** the app sends at most 15 email codes per network every 10 minutes (about 90 an hour), so a
+help desk on one Wi-Fi network should lead with Google sign-in, and let people use their own mobile data for codes.
 
 ## After
 - The founder watches joined flats on `/admin/review/<society>` twice a day and tells the president the number.

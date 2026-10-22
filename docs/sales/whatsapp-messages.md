@@ -2,7 +2,7 @@
 
 *For the president to post in the residents' group, and for the founder to send the committee. Short, in the brand
 voice (clear, fair, neighbourly, calm). Each has a Telugu version once the reviewer has read it; post both, English
-first. Replace the blanks; the join link is on Committee → Poster.*
+first. Replace the blanks; the join link is under **Invite residents** on the Committee overview.*
 
 ## 1. Join day (president → residents' group)
 > Dear neighbours, from this month our society uses **Aangan** for maintenance and complaints.

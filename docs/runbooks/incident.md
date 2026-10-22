@@ -27,12 +27,13 @@ that isn't theirs: drop everything else.*
 ## Money check failed (the "Money check" workflow is red, or its email arrived)
 1. Ask the treasurer to **pause confirmations** (not payments: residents can keep paying; confirming waits).
 2. As the service role, run `select * from public.money_invariants();` to see which society and rows.
-3. Find the cause (a bug, a manual change, an import). Correct it with a logged adjustment, never an edit.
+3. Find the cause (a bug, a manual change, an import). Correct it with a new dated entry with a reason (next-steps
+   plan E7), never by editing a row; the ledger refuses edits anyway.
 4. Re-run the "Money check" workflow; when it's green, tell the treasurer to carry on.
 5. If a resident saw a wrong amount, the committee tells them what happened and that it's corrected.
 
 ## Someone saw data that isn't theirs (severity 1)
-1. **Stop it:** take the page or feature down (revert the deploy, or set the feature's switch off).
+1. **Stop it:** take the page or feature down (publish the last good deploy; for AI features, `AI_ENABLED=false`).
 2. Work out **what** was seen, **by whom**, and **for how long** (the audit log, Supabase logs).
 3. Tell the affected society's committee the same day, in writing.
 4. Under India's DPDP Act a personal-data breach must be reported to the Data Protection Board and to the people

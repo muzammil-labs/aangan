@@ -14,7 +14,7 @@ reviewer reads it. Prices are the current plan (`docs/product-plan.md`); check t
 - **Dues:** every flat sees one amount to pay and pays by UPI **straight to the society's account**. The treasurer
   confirms against the bank app; the resident gets a receipt. Cash and cheques are recorded and approved by a second
   committee member. Nobody can quietly edit the books.
-- **Complaints:** residents report with a photo (or by speaking, in Telugu). The committee assigns staff, who update
+- **Complaints:** residents report with a photo (speaking in Telugu comes once it is switched on for your society). The committee assigns staff, who update
   it from a WhatsApp link with no app. Residents see who is fixing it and when.
 - **A monthly report** your WhatsApp group can read: collected, spent, owed, complaints fixed. Checked against the
   books before it says "Checked".
@@ -22,8 +22,9 @@ reviewer reads it. Prices are the current plan (`docs/product-plan.md`); check t
 
 **What it costs**
 - 30 days free. No card.
-- Then ₹15 a flat a month (₹ ______ for your ____ flats), or ₹799 a month for buildings up to 50 flats. Plus GST.
-- Founding societies: 25% less for 24 months. **[confirm before printing]**
+- Then, for up to 50 flats: ₹799 a month for the whole building. For 51 flats or more: ₹15 a flat a month
+  (₹ ______ for your ____ flats; minimum ₹1,999). Plus GST.
+- Founding societies (the first 10 paying): 25% less for 24 months, for a case study. **[confirm before printing]**
 - Payment can start from the next quarter, once the committee approves.
 
 **What we promise**

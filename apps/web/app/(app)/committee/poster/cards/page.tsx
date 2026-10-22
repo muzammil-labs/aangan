@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Join cards" };
 /**
  * Four join cards on one A4 sheet, to hand out at the lobby help desk on join days (docs/runbooks/join-day.md).
  * Each card has the society's join QR, three steps in English and Telugu, and an optional help number
- * (?help=98480…). Printed black on white like the poster. The Telugu is a draft until the reviewer signs it off.
+ * (a field on the page; kept in ?help=). Printed black on white like the poster. The Telugu is a draft until the reviewer signs it off.
  */
 export default async function JoinCardsPage({ searchParams }: { searchParams: Promise<{ help?: string }> }) {
   const { supabase, society } = await requireCommittee();
@@ -43,10 +43,16 @@ export default async function JoinCardsPage({ searchParams }: { searchParams: Pr
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="space-y-2 print:hidden">
         <h1 className="text-2xl font-semibold tracking-tight">Join cards</h1>
-        <p className="text-sm text-muted-foreground">
-          Four cards to an A4 sheet, for the lobby help desk. To print a help number on them, add <code>?help=</code> and the
-          number to this page&apos;s address.
-        </p>
+        <p className="text-sm text-muted-foreground">Four cards to an A4 sheet, for the lobby help desk.</p>
+        <form method="get" className="flex flex-wrap items-end gap-2">
+          <label className="grid gap-1 text-sm">
+            <span className="font-medium">Help number on the cards (WhatsApp)</span>
+            <input name="help" type="tel" inputMode="tel" defaultValue={helpNumber} maxLength={16} className="h-10 rounded-lg border bg-background px-3" />
+          </label>
+          <button type="submit" className="inline-flex h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent">
+            Add to cards
+          </button>
+        </form>
         <PrintButton label="Print cards" />
       </div>
       <div className="grid grid-cols-2 gap-0 bg-white">{[0, 1, 2, 3].map(card)}</div>

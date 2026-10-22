@@ -4,7 +4,7 @@
 neighbours, not a contract dense enough to need a lawyer to read. **Draft: have it reviewed by a lawyer before the
 first society signs** (it touches personal data under India's DPDP Act). A Telugu version follows once the reviewer
 has read it. Promise 6 (deletion on exit) has no button in the app yet: until it does, the founder carries it out by
-hand with the runbook.*
+hand with `docs/runbooks/society-deletion.md`.*
 
 ---
 
@@ -18,10 +18,11 @@ hand with the runbook.*
    treasurer confirms.
 4. Keeps the society's data walled off from every other society, backed up every night, and handled only by the
    services listed on the privacy page.
-5. Lets the committee **download everything at any time** (flats, members, dues, payments, receipts, complaints,
-   expenses) as spreadsheets, during the trial and after it.
-6. If the society stops: hands over that download, then **deletes the society's data within 30 days** of the request,
-   except what the law requires us to keep, and says what that is.
+5. Lets the committee **download everything at any time** (flats, members with their names and emails, dues,
+   payments, receipts, complaints, expenses) as spreadsheets, during the trial and after it. Photos and uploaded
+   documents are listed there and sent as files on request.
+6. If the society stops: hands over that download, then **deletes the society's data within 30 days** of the request
+   (encrypted backups age out within a further 30 days), except what the law requires us to keep, and says what that is.
 7. Charges nothing during the trial. No card, no automatic payment.
 
 ## What the committee does
@@ -30,7 +31,8 @@ hand with the runbook.*
 2. **Checks every flat's opening balance before residents see it**, and has a second committee member sign it off.
 3. Names who approves cash and cheque payments (a second person, not the one who records them).
 4. Shares where the society starts from: the last three months of dues raised and paid by the due date, and how long
-   complaints took to fix. These stay private to the committee and Aangan, and are only used to show what changed.
+   complaints took to fix. These stay private to the committee and Aangan, and are only used to show what changed (unless the committee agrees
+   to the case study below).
 5. Puts up the lobby posters and posts the join message in the residents' WhatsApp group.
 6. Has a 15-minute call with Aangan once a week during the trial.
 7. Tells residents that the society decides how their details are used for society business, and that each resident
@@ -42,7 +44,7 @@ hand with the runbook.*
 - The committee chooses to continue (payment can start from the next quarter once the committee approves), extend, or
   stop. Stopping costs nothing.
 
-**Founding societies:** the first 10 societies pay 25% less for 24 months, in exchange for letting Aangan share the
+**Founding societies:** the first 10 paying societies pay 25% less for 24 months, in exchange for letting Aangan share the
 before-and-after numbers as a case study (anonymised if the committee prefers). **[founder to confirm before use]**
 
 ---
