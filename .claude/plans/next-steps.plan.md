@@ -210,8 +210,10 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 1. **E0.1** Run all 11 journeys on staging; fix code for real bugs, tests for wrong text. Done: green twice in a row.
 2. **E0.2** Money rehearsal on staging: invoices issued; ₹1 by UPI + UTR; treasurer confirms; receipt; a cash payment
    recorded by the treasurer and approved by a second person; monthly report "Checked"; money check 0 problems.
-3. **E0.3** Add journeys for the five uncovered flows (polls, amenity booking, expense approval, offline payment
-   approval, opening-balance sign-off), mirroring `committee-setup.e2e.ts`. Done: 16 journeys green on staging.
+3. **E0.3** Journeys for the uncovered flows. **Written 22 Oct:** `second-person-money.e2e.ts` (expense and cash-payment
+   maker-checker; the ₹1 cash entry is rejected at the end, so no money moves). Opening balances are covered by
+   `committee-setup.e2e.ts`. **Left:** polls and amenity booking need seeded data first (add a poll and an amenity to
+   `packages/db/seed/demo-society.sql`, then read-mostly journeys). Done: all journeys green on staging twice.
 
 ### E1. Live AI checks — *gate: AI stays off for residents (`AI_ENABLED=false`) until it passes*. Needs Y2, N5.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
