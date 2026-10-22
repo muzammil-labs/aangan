@@ -16,7 +16,7 @@ on:
       what:
         description: "check = is each AI service up (about 100 tiny requests); demo = real photos, screenshots and a video (about 6 requests); investor-demo = one film of the whole real app on a local database (about 3 requests, 25-40 minutes); journeys-local = the signed-in Playwright journeys on a local Supabase, no staging secrets and no Gemini (about 15 minutes)"
         type: choice
-        options: [check, demo, investor-demo, journeys-local]
+        options: [check, demo, investor-demo, journeys-local, ai-speed]
         default: check
 
 permissions:
@@ -234,6 +234,39 @@ jobs:
           path: ${{ env.DEMO_OUT }}
           retention-days: 14
           if-no-files-found: ignore
+
+  # Photo-reading speed by image size and Gemini's low media resolution, on real photos (packages/ai/tests/speed.test.ts).
+  # Information only; about 24 requests and 5-8 minutes. Results are printed in the "Time the variants" step.
+  speed:
+    if: ${{ inputs.what == 'ai-speed' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIVE_AI: "1"
+      AI_SPEED: "1"
+    steps:
+      - name: Key present?
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::The repo secret GEMINI_API_KEY isn't set."
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch real photos of problems (Wikimedia Commons)
+        run: node scripts/fetch-sample-photos.mjs "$RUNNER_TEMP/photos"
+      - name: Time the variants
+        working-directory: packages/ai
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AI_SAMPLE_PHOTOS: ${{ runner.temp }}/photos
+        run: npx vitest run tests/speed.test.ts --reporter=verbose --testTimeout=600000
 
   # The signed-in journeys (apps/web/e2e/journeys, skill: aangan-journey-test) against a throwaway local Supabase, with the
   # sample society seeded as "+" aliases of one admin email. Replaces the need for staging secrets (next-steps T1). No Gemini:
