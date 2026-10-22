@@ -2,6 +2,8 @@
 
 Written 2026-10-20 after the build session that added polls, expenses, transparency, offline payments, documents, amenity booking, the activity log and the new shell. Nothing here blocks the product today.
 
+Market and pricing check (22 Oct 2026, from public web pages): [market-check-2026-10.md](market-check-2026-10.md).
+
 ## A. Needs you (do these before real residents; none is urgent for a demo)
 
 - **Telugu sign-off (milestone 7):** name one native Telugu reviewer (ideally from the pilot society). They run `npm run i18n:export`, correct the sheet, and you run `npm run i18n:import -- --reviewer "Name"`. Also collect about 10 short Telugu voice notes ("the lift is stuck") for the live voice-complaint check. Until then every Telugu string is a draft.
