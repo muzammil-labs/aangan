@@ -54,6 +54,18 @@ weeks pass with 10+ calls and no yes, change the offer or segment (§3.6) before
 
 ## 3. Sales lane (the critical path)
 
+### 3.0 Who buys, who uses, and each one's first win
+| Person | Role in the decision | What they fear | First win (week 1) |
+|---|---|---|---|
+| Committee (meeting or AGM) | **Pays**; software spend often needs a meeting | Wasted money, a resident backlash, an app that dies | The monthly report picture they can show residents |
+| President | **Champion**; brings it to the committee | Looking foolish if residents don't join | Join requests arriving the day the poster goes up |
+| Treasurer | **Daily user and real veto**; owns collections | More work; mistakes in the books; losing control | The first ₹1 receipt on setup day; 10 confirmations without chasing anyone |
+| Residents | **Adoption** (the 60% metric) | Another app, another login, being chased | Pay in under a minute with a receipt; see who's fixing their complaint |
+| Staff | **Close the loop** | Being blamed | A job link with no app or login; "Done" with a photo |
+
+**Time to first value:** the treasurer sees a real receipt for a real ₹1 on setup day, within the hour. Plan every
+setup day around that moment.
+
 ### 3.1 Who to call first (ideal first pilot)
 - **20–150 flats**: big enough to matter, small enough to set up in an hour.
 - **No society app today, or one nobody uses.** A second app beside a working MyGate or NoBrokerHood is the most
@@ -80,15 +92,27 @@ every demo.
 | "Our treasurer uses Excel / Tally." | Dues and complaints export to CSV today; Tally format is the first post-pilot item | Partly ready |
 | "Residents pay cash." | The treasurer records it; a second person approves; the resident still gets a receipt | Ready |
 
-### 3.4 Assets (exist; review before the first call)
-Demo walkthrough (`docs/sales/demo-walkthrough.md`), committee deck (`docs/sales/committee-pitch.html`), discovery
-script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo society (`docs/runbooks/demo-society.md`). **To make:**
-a one-page proposal (English and Telugu) and a WhatsApp join message for the president (both ~1 h; a Claude session can
-draft them from the deck).
+### 3.4 Assets
+**Exist:** demo walkthrough (`docs/sales/demo-walkthrough.md`), committee deck (`docs/sales/committee-pitch.html`),
+discovery script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo society (`docs/runbooks/demo-society.md`).
+**Drafted 22 Oct (founder to review; Telugu versions go through the reviewer):**
+- `docs/sales/pilot-agreement.md`: one page both sides sign: what each commits to, data ownership, export and exit.
+- `docs/sales/one-page-proposal.md`: for the president to table at a committee meeting.
+- `docs/sales/whatsapp-messages.md`: the president's join post, reminders, and the day-14 check-in.
+- `docs/runbooks/treasurer-guide.md`: confirm a UPI payment, record cash, approve, adjust; one page.
+- `docs/runbooks/join-day.md`: the lobby help desk, the join card text, the block champion's brief.
 
 ### 3.5 Offer
 30-day free trial; Founding-10 terms (25% off for 24 months in exchange for a case study) **[founder to confirm before
-the first pitch]**. Ask for the commitment at **day 14**, while things go well, not only at day 25.
+the first pitch]**. Because software spend often needs a committee meeting or the AGM, offer **"start free now, pay
+from the next quarter once your committee approves"** (already in `docs/specs/operations.md` §1.3). Ask for the
+commitment at **day 14**, while things go well, not only at day 25.
+
+### 3.5a Discovery answers are the baseline
+Ask the discovery questions with numbers ("what share paid by the due date last month?", "how many hours a month does
+the treasurer spend chasing?", "how long did the last lift complaint take?") and write them in the pipeline sheet. On
+setup day they become the recorded baseline (Committee → Get your society ready), and on day 30 they are the "before"
+of the case study.
 
 ### 3.6 When to change course (from `docs/specs/operations.md` §1.4, applied now)
 - 10+ conversations, no yes → change the offer (free setup, Founding-10) or the segment (an FM company that runs
