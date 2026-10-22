@@ -266,7 +266,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_SAMPLE_PHOTOS: ${{ runner.temp }}/photos
-        run: npx vitest run tests/speed.test.ts --reporter=verbose --testTimeout=600000
+        run: npx vitest run tests/speed.test.ts --reporter=verbose --testTimeout=1200000
 
   # The signed-in journeys (apps/web/e2e/journeys, skill: aangan-journey-test) against a throwaway local Supabase, with the
   # sample society seeded as "+" aliases of one admin email. Replaces the need for staging secrets (next-steps T1). No Gemini:

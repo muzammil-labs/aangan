@@ -8,7 +8,7 @@ import { complaintPhotoPrompt, getGemini, parsePhotoClassification, PHOTO_MODELS
 // to the first photo model, timed. Variants: the app's current 768 px, a smaller 512 px, Gemini's low media resolution
 // (fewer image tokens), and both. Prints median times and the category each variant chose, so a faster variant that
 // changes the answers is visible. Information only: it never fails on speed. Skipped unless LIVE_AI=1, GEMINI_API_KEY and
-// AI_SAMPLE_PHOTOS are set and AI_SPEED=1 (the "ai-speed" mode of the AI live check sets them). About 24 requests.
+// AI_SAMPLE_PHOTOS are set and AI_SPEED=1 (the "ai-speed" mode of the AI live check sets them). About 12 requests.
 
 const run = process.env.LIVE_AI === "1" && !!process.env.GEMINI_API_KEY && !!process.env.AI_SAMPLE_PHOTOS && process.env.AI_SPEED === "1";
 
@@ -48,7 +48,7 @@ describe.skipIf(!run)("photo reading speed, by image size and resolution", () =>
       const file = join(dir, `${photo}.jpg`);
       if (!existsSync(file)) continue;
       const source = readFileSync(file);
-      for (let rep = 0; rep < 2; rep++) {
+      for (let rep = 0; rep < 1; rep++) {
         for (const v of VARIANTS) {
           const jpeg = await sharp(source).rotate().resize(v.px, v.px, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer();
           await sleep(3000); // stay under a free-tier per-minute limit
@@ -65,13 +65,14 @@ describe.skipIf(!run)("photo reading speed, by image size and resolution", () =>
                   ...(v.low ? { mediaResolution: "MEDIA_RESOLUTION_LOW" as never } : {}),
                 },
               }),
-              40_000,
+              30_000,
               `speed ${v.name}`,
             );
             const ms = Date.now() - started;
             const parsed = parsePhotoClassification(res.text ?? "", keys);
             results[v.name]!.ms.push(ms);
             results[v.name]!.said.push(`${photo.split("__")[0]}→${parsed ? parsed.category : "unparsed"}`);
+            console.log(`SPEED ${v.name} ${photo.split("__")[0]}: ${(ms / 1000).toFixed(1)} s → ${parsed ? parsed.category : "unparsed"}`);
           } catch (e) {
             console.log(`${v.name} ${photo}: ${e instanceof Error ? e.message.slice(0, 120) : e}`);
             results[v.name]!.said.push(`${photo.split("__")[0]}→error`);
@@ -85,5 +86,5 @@ describe.skipIf(!run)("photo reading speed, by image size and resolution", () =>
       console.log(`${name.padEnd(26)} median ${(median(r.ms) / 1000).toFixed(1)} s · min ${(Math.min(...r.ms) / 1000).toFixed(1)} s · max ${(Math.max(...r.ms) / 1000).toFixed(1)} s · n=${r.ms.length} · ${r.said.join(", ")}`);
     }
     expect(Object.values(results).some((r) => r.ms.length > 0)).toBe(true);
-  }, 600_000);
+  }, 1_200_000);
 });
