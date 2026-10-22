@@ -61,8 +61,8 @@ endpoint, off without `SENTRY_DSN`), **T3** rate limits (0032), **T4** nightly m
 `money-check.yml`), **T5** remaining notification kinds (0031), **T6** push test button and stale-device cleanup (0034),
 **T9** pilot review page (0035, `/admin/review/<society>`). **T10**: the committee expenses page is part of a wholly
 English committee area; translating the committee screens is its own piece of work (see "Later"). Still open:
-**T1** (needs staging variables), **T7** (needs real recordings and screenshots), **T8** (in this pass: a CI job for
-the journeys that skips without secrets), plus every owner item. Next free migration number: **0036**.
+**T1** (needs staging variables), **T7** (needs real recordings and screenshots), **T8** (built: `.github/workflows/journeys.yml`,
+nightly and by hand, skips without the `STAGING_*` secrets; first run waits on T1), plus every owner item. Next free migration number: **0036**.
 
 ## Tasks, in order
 
