@@ -1,4 +1,1135 @@
 {
   "about": "Which Telugu strings a native reviewer has signed off, by whom and when. A string counts as reviewed only while its text is unchanged since then (the hash). Written by scripts/i18n-review.mjs import; do not edit by hand.",
-  "keys": {}
+  "keys": {
+    "language.label": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "177c4d481cea"
+    },
+    "language.names.en": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "649df08a448e"
+    },
+    "language.names.te": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ccb6f84bf544"
+    },
+    "language.names.hi": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "e554e1a23a08"
+    },
+    "language.names.ur": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "482f6e6684ec"
+    },
+    "shell.skip": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8c7f6a6033ae"
+    },
+    "shell.home": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6b889da03a61"
+    },
+    "shell.reportProblem": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1a134d58cb2b"
+    },
+    "shell.inbox": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "56f201c3fbd9"
+    },
+    "shell.inboxUnread": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "0380eab0f566"
+    },
+    "shell.flat": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1ac822ce176d"
+    },
+    "shell.moneyNote": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "259ed26bfe21"
+    },
+    "shell.waiting": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "afe909526bb1"
+    },
+    "shell.accountMenu": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "38821ed5d9d2"
+    },
+    "shell.yourAccount": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "26ea20edfdeb"
+    },
+    "shell.darkMode": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ea3c14235cf7"
+    },
+    "shell.logOut": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "fb9ba9b788fb"
+    },
+    "shell.emergency": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a9cd0437037b"
+    },
+    "nav.main": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f301b0387451"
+    },
+    "nav.home": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "e7f7359696bd"
+    },
+    "nav.complaints": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "59e77fe9be30"
+    },
+    "nav.dues": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1a1e2eb7c6ab"
+    },
+    "nav.duesReceipts": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ac419e66f753"
+    },
+    "nav.transparency": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4f406d1b947a"
+    },
+    "nav.notices": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "68d3706c31f1"
+    },
+    "nav.polls": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1d22422c8c3d"
+    },
+    "nav.documents": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9f383b99754f"
+    },
+    "nav.amenities": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8d9cb3c1e59b"
+    },
+    "nav.inbox": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "56f201c3fbd9"
+    },
+    "nav.committee": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5f4c17f1df95"
+    },
+    "nav.overview": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6057388d53f0"
+    },
+    "nav.payments": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2851834aad98"
+    },
+    "nav.collections": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "60e46910baf1"
+    },
+    "nav.expenses": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "7fc555cce277"
+    },
+    "nav.billing": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8991bc798243"
+    },
+    "nav.members": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ee68f17ee40b"
+    },
+    "nav.flats": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "335af4ec926c"
+    },
+    "nav.staff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "41bd37e63545"
+    },
+    "nav.activity": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "3aa1ba8499f1"
+    },
+    "nav.vendors": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "53fdc7676a9b"
+    },
+    "nav.emergency": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a5b203685d6f"
+    },
+    "nav.admin": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2bda0433e046"
+    },
+    "nav.groupMyFlat": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2ac33f7f4598"
+    },
+    "nav.groupCommittee": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5f4c17f1df95"
+    },
+    "nav.groupPlatform": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "62807e1b20c6"
+    },
+    "dues.title": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ac419e66f753"
+    },
+    "dues.subtitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "926398437a9c"
+    },
+    "dues.joinFirstTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "254a1154bb3d"
+    },
+    "dues.joinFirstBody": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "aef794ce714b"
+    },
+    "dues.noFlatTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "19592000471c"
+    },
+    "dues.noFlatBody": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "025171f8ebe6"
+    },
+    "dues.statementFor": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5f6838656eb5"
+    },
+    "dues.arrears": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4168e3bf8de2"
+    },
+    "dues.arrearsAsOf": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8f15290e73f8"
+    },
+    "dues.maintenanceFor": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c549e545f61f"
+    },
+    "dues.oneOff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9d5834ec093d"
+    },
+    "dues.billMeta": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1ec5d79da41d"
+    },
+    "dues.partPaid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d109a1e305ad"
+    },
+    "dues.advance": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "564691104f67"
+    },
+    "dues.advanceNote": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "69c568fd2121"
+    },
+    "dues.toPay": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8ce727265537"
+    },
+    "dues.overdueSince": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1f5a1f2c8807"
+    },
+    "dues.dayLate": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "aded31d4461a"
+    },
+    "dues.daysLate": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ed6d44cd2b71"
+    },
+    "dues.dueOn": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4b5ed86642a6"
+    },
+    "dues.dueToday": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "690948962ef9"
+    },
+    "dues.nothingToPay": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a1650f9bd157"
+    },
+    "dues.allPaid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9aca44028772"
+    },
+    "dues.creditHeld": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "b3b61aba3bc1"
+    },
+    "dues.payAll": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "28d3ad4e91d1"
+    },
+    "dues.payOnly": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "94f7fa4a637b"
+    },
+    "dues.waiting": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d1ae3e1e9c19"
+    },
+    "dues.mismatch": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a4fb163c8de4"
+    },
+    "dues.howWorkedOut": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "805612851600"
+    },
+    "dues.ruleFlat": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8000ebe834d2"
+    },
+    "dues.rulePerSqft": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a4b5f7b73743"
+    },
+    "dues.rulePerSqftNoArea": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d9587032e5b5"
+    },
+    "dues.ruleDueDay": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "aa642bfd3d2d"
+    },
+    "dues.receipts": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "31a47001913a"
+    },
+    "dues.noReceipts": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c9b707a6fd57"
+    },
+    "dues.paidBills": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "347a2ecbb373"
+    },
+    "dues.corrections": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "281bd75df777"
+    },
+    "dues.correctionUp": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "904962fb8faa"
+    },
+    "dues.correctionDown": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2ace327157c0"
+    },
+    "dues.correctionDetail": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a2929a518cfc"
+    },
+    "dues.back": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1a1e2eb7c6ab"
+    },
+    "dues.status.overdue": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "04f0c708831a"
+    },
+    "dues.status.dueToday": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "690948962ef9"
+    },
+    "dues.status.due": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "01ac3c4b3543"
+    },
+    "dues.status.partPaid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "862eb0d42e0e"
+    },
+    "dues.status.paid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ec122d05b478"
+    },
+    "dues.status.cancelled": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "fadba627eff0"
+    },
+    "pay.statementTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ba4d9287e85e"
+    },
+    "pay.statementFor": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "dbc121015027"
+    },
+    "pay.payTo": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a6748b750067"
+    },
+    "pay.straight": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "222495c835be"
+    },
+    "pay.upiApp": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "21a1f0ccc5e8"
+    },
+    "pay.scan": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c3cfea25a0b1"
+    },
+    "pay.qrLabel": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "b5b30a37d9bc"
+    },
+    "pay.copyUpi": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "72db6203404d"
+    },
+    "pay.copied": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c079eb3f0ed9"
+    },
+    "pay.noteHint": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d1c98b668cce"
+    },
+    "pay.noUpi": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d80852fded42"
+    },
+    "pay.after": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c9fed9fe8e0f"
+    },
+    "pay.waiting": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "94118927289c"
+    },
+    "pay.submitted": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2d4ed5b64542"
+    },
+    "pay.nothing": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9b57e9c57795"
+    },
+    "pay.total": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "cae7a3fabf8e"
+    },
+    "pay.paid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ec122d05b478"
+    },
+    "pay.lines": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9be8307fab01"
+    },
+    "utr.label": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6eeee9c72ff2"
+    },
+    "utr.placeholder": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "b15ef58c5aaa"
+    },
+    "utr.help": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "208f6f99c281"
+    },
+    "utr.amount": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "012aae09b0b1"
+    },
+    "utr.paidOn": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ba611fc3f1bc"
+    },
+    "utr.submit": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "aa3b252b77cd"
+    },
+    "utr.sending": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c56078bce7e6"
+    },
+    "utr.thanks": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4d206b7bf77c"
+    },
+    "utr.errors.duplicate_utr": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4f9445c53c85"
+    },
+    "utr.errors.invalid_utr": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ae27b543ae16"
+    },
+    "utr.errors.invalid_date": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "bd49bace38e5"
+    },
+    "utr.errors.invalid_amount": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "eb241f5ea46d"
+    },
+    "utr.errors.not_allowed": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9925c4b9ef47"
+    },
+    "utr.errors.failed": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6e00a5996284"
+    },
+    "utr.screenshot.button": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2b69f7d917cd"
+    },
+    "utr.screenshot.hint": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6e8b0f2ab3fc"
+    },
+    "utr.screenshot.reading": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1e8357db49da"
+    },
+    "utr.screenshot.filled": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "0b8a73d82cf1"
+    },
+    "utr.screenshot.partial": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "918d2bf5fd1a"
+    },
+    "utr.screenshot.unreadable": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "b59017dda598"
+    },
+    "utr.screenshot.notPayment": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a0af79a3aa97"
+    },
+    "utr.screenshot.limit": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a3a9c1dd6bae"
+    },
+    "utr.screenshot.payeeMatch": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "836b0d39018c"
+    },
+    "utr.screenshot.payeeMismatch": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d08eec7b985e"
+    },
+    "utr.screenshot.payeeUnclear": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f114e2d1c96c"
+    },
+    "utr.screenshot.failed": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c49ad8adb79b"
+    },
+    "utr.screenshot.pending": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "24eba73f1471"
+    },
+    "utr.screenshot.notProof": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f79d287d189f"
+    },
+    "utr.status.submitted": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "7d559c8c6831"
+    },
+    "utr.status.confirmed": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ead834dd1194"
+    },
+    "utr.status.rejected": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c62881c62670"
+    },
+    "receipt.title": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "88828324425f"
+    },
+    "receipt.receivedFrom": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5c8f2bd34b84"
+    },
+    "receipt.utr": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6103319e8ad3"
+    },
+    "receipt.arrears": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4168e3bf8de2"
+    },
+    "receipt.advance": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1a6a33450c9b"
+    },
+    "receipt.total": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "64c59dae69bb"
+    },
+    "receipt.footer": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "53f4ff053930"
+    },
+    "receipt.print": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4ea1633707db"
+    },
+    "receipt.share": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "e0beab015ec3"
+    },
+    "receipt.methods.upi": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f295b2cdffa2"
+    },
+    "receipt.methods.cash": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "910477320516"
+    },
+    "receipt.methods.cheque": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5e25de0a75fd"
+    },
+    "receipt.methods.bank_transfer": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "fb12eb33045d"
+    },
+    "setup.stepBalancesTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "58ac41470dd1"
+    },
+    "setup.stepBalancesBody": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "bb7d68351b2f"
+    },
+    "setup.stepBaselineTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d4b9413c7c14"
+    },
+    "setup.stepBaselineBody": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "489271810002"
+    },
+    "setup.bannerTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "353e25af4881"
+    },
+    "setup.bannerOwe": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "e0cadcafc419"
+    },
+    "setup.bannerAdvance": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "3cd2beb17074"
+    },
+    "setup.bannerCheck": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "1c0ab41c7e3c"
+    },
+    "setup.bannerImporter": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "62c177e3135a"
+    },
+    "setup.signOff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f300c1b328c7"
+    },
+    "setup.signingOff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9b961aab0898"
+    },
+    "setup.errSamePerson": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "103ed9d4e8bf"
+    },
+    "setup.errNotAllowed": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "399adc9a0849"
+    },
+    "setup.errSignOff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d08f48f6d65d"
+    },
+    "setup.balancesTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "46c283e441f5"
+    },
+    "setup.balancesIntro": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "935113be91ad"
+    },
+    "setup.balancesNone": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5aaddf99be5c"
+    },
+    "setup.colFlat": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "988472424ef5"
+    },
+    "setup.colOwner": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "92ab8e11167b"
+    },
+    "setup.colBalance": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "3135caa438b6"
+    },
+    "setup.colAsOf": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "5ee420d5cbd9"
+    },
+    "setup.colStatus": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "b19839bc3169"
+    },
+    "setup.due": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "e5a85b6d3d4e"
+    },
+    "setup.advance": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "da6aac36d440"
+    },
+    "setup.netDue": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4a4bf7265287"
+    },
+    "setup.netAdvance": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "b33f82303e9e"
+    },
+    "setup.signedOn": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6ea0aefa1b20"
+    },
+    "setup.waiting": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ebdc33a8edde"
+    },
+    "setup.download": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "40acacda9301"
+    },
+    "setup.baselineTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "0f74ecb86f73"
+    },
+    "setup.baselineIntro": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "18128eb80f64"
+    },
+    "setup.periodStart": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "637d74d08767"
+    },
+    "setup.periodEnd": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "96738060db25"
+    },
+    "setup.invoices": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c5ea2d1d9a1e"
+    },
+    "setup.paid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8ac0b49d615a"
+    },
+    "setup.complaints": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "21fd0d49c9ec"
+    },
+    "setup.medianDays": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a4a49b179ece"
+    },
+    "setup.source": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2c3d537d37e7"
+    },
+    "setup.sourceHint": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "e493fd123b3f"
+    },
+    "setup.save": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "91e31d348ce1"
+    },
+    "setup.saving": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "cbf84dc74901"
+    },
+    "setup.saved": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "087262d7019c"
+    },
+    "setup.lastSaved": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c53ffff626f5"
+    },
+    "setup.onlyBilling": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "bc43afbf3dc5"
+    },
+    "setup.errWhole": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c14649570af7"
+    },
+    "setup.errPaid": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "6f9e1809dcb6"
+    },
+    "setup.errPeriod": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "a871ce1db061"
+    },
+    "setup.errSource": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "df6fcb1d1773"
+    },
+    "setup.errMedian": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c19464138c83"
+    },
+    "setup.errSave": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "d15817ee4158"
+    },
+    "openingFund.stepTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4470e4d10030"
+    },
+    "openingFund.stepBody": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f3047a439303"
+    },
+    "openingFund.title": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "805986d40c87"
+    },
+    "openingFund.intro": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "36ae4897a03c"
+    },
+    "openingFund.amount": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "80a2952d6409"
+    },
+    "openingFund.amountHint": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c7028d228cc5"
+    },
+    "openingFund.asOf": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "8909df70d380"
+    },
+    "openingFund.save": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "2da4214e414d"
+    },
+    "openingFund.saving": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "cbf84dc74901"
+    },
+    "openingFund.saved": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "71bd25ae2013"
+    },
+    "openingFund.waiting": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "0b99e17f8082"
+    },
+    "openingFund.waitingYours": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "ba9f3954dae2"
+    },
+    "openingFund.signOff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "0278f834142d"
+    },
+    "openingFund.signingOff": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "9b961aab0898"
+    },
+    "openingFund.signedTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f7c7074046a4"
+    },
+    "openingFund.signed": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "998d5084be3e"
+    },
+    "openingFund.locked": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "164488901f0b"
+    },
+    "openingFund.changeTitle": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "f2ebf16cf926"
+    },
+    "openingFund.changeReason": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "488fa35250ec"
+    },
+    "openingFund.changeReasonHint": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "4db273142339"
+    },
+    "openingFund.changeSave": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c714581a936a"
+    },
+    "openingFund.changeSaving": {
+      "by": "Venkata Sai",
+      "at": "2026-10-23",
+      "hash": "c56078bce7e6"
+    }
+  }
 }
