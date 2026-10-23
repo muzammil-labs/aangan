@@ -45,6 +45,6 @@ describe("buildEmails", () => {
 
   it("writes in the person's language", () => {
     const [e] = buildEmails([item({ preferred_lang: "te" }), item({ id: "i2", preferred_lang: "te" })], abs);
-    expect(e!.subject).toBe("Lakeview Residency నుండి 2 అప్‌డేట్లు");
+    expect(e!.subject).toBe("Lakeview Residency నుండి 2 అప్‌డేట్‌లు");
   });
 });
