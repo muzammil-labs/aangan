@@ -8,6 +8,13 @@ const monorepoRoot = path.join(__dirname, "../..");
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source, so Next compiles them.
   transpilePackages: ["@aangan/ai", "@aangan/config", "@aangan/core", "@aangan/ui"],
+  // Next's build-time typecheck uses its own tsconfig, which excludes apps/web/tests. One test
+  // (report-picture.test.tsx) imports packages/db's test harness for a throwaway PGlite database;
+  // apps/web declares no dependency on @aangan/db, so a host that installs only this app's own
+  // dependencies (Netlify's scoped install) never fetches that harness's @electric-sql/pglite
+  // devDependency, and `next build`'s whole-project typecheck then fails on a module it can't find.
+  // `npm run typecheck` still uses the full tsconfig.json and checks tests, in CI's full install.
+  typescript: { tsconfigPath: "./tsconfig.build.json" },
   // Self-contained server bundle for the Cloud Run container (see Dockerfile).
   output: "standalone",
   // Complaint photos are compressed on the phone (≤1600px JPEG) but allow headroom for multipart overhead.
