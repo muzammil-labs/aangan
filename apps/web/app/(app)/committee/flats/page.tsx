@@ -2,46 +2,49 @@ import type { Metadata } from "next";
 import { CommitteeTabs } from "@/components/app/committee-tabs";
 import { PageHeader } from "@/components/app/page-header";
 import { requireCommittee } from "@/lib/committee";
-import { getT } from "@/lib/i18n-server";
-import { dateLabel } from "@/lib/money";
+import { dateFormats } from "@/lib/dues";
+import { getLocale, getT } from "@/lib/i18n-server";
 import { loadOpeningBalances } from "@/lib/opening-balances";
 import { ImportForm } from "./import-form";
 import { flatLabel, formatRupees } from "@aangan/core";
 
-export const metadata: Metadata = { title: "Flats" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("cm.flats.title") };
+}
 
 type Unit = { id: string; number: string; area_sqft: number | null; block: { name: string } | null };
 
 export default async function FlatsPage() {
   const { supabase, society, can } = await requireCommittee();
   const billing = can("billing.manage");
-  const [{ data }, t, balances] = await Promise.all([
+  const [{ data }, t, locale, balances] = await Promise.all([
     supabase.from("units").select("id, number, area_sqft, block:blocks(name, sort_order)").eq("society_id", society.id).order("number"),
     getT(),
+    getLocale(),
     billing ? loadOpeningBalances(supabase, society.id) : Promise.resolve([]),
   ]);
   const units = ((data ?? []) as unknown as Unit[]).sort((a, b) =>
     flatLabel(a).localeCompare(flatLabel(b), "en", { numeric: true }),
   );
+  const fmt = dateFormats(locale);
   const net = balances.reduce((s, b) => s + b.amountPaise, 0);
   const amountText = (paise: number) =>
     paise < 0 ? t("setup.advance", { amount: formatRupees(-paise) }) : t("setup.due", { amount: formatRupees(paise) });
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Flats" description={<>{units.length} flats in {society.name}</>} />
+      <PageHeader title={t("cm.flats.title")} description={t("cm.flats.count", { count: units.length, society: society.name })} />
       <CommitteeTabs />
 
       {can("society.manage") && (
         <section className="space-y-3 rounded-xl border bg-card p-5">
-          <h2 className="text-base font-semibold">Import from a spreadsheet</h2>
+          <h2 className="text-base font-semibold">{t("cm.flats.importTitle")}</h2>
           <ol className="list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
             <li>
-              <a href="/committee/flats/template" className="text-primary underline">Download the template</a>, or use your own sheet
-              with columns for block and flat (area, owner email/phone and opening due are optional).
+              <a href="/committee/flats/template" className="text-primary underline">{t("cm.flats.step1Link")}</a>{t("cm.flats.step1Rest")}
             </li>
-            <li>In Excel: File → Save As → <strong>CSV UTF-8</strong>.</li>
-            <li>Upload it below. Owners whose email is in the sheet are approved automatically when they join.</li>
+            <li>{t("cm.flats.step2Pre")}<strong>{t("cm.flats.step2Bold")}</strong></li>
+            <li>{t("cm.flats.step3")}</li>
           </ol>
           <ImportForm />
         </section>
@@ -49,13 +52,13 @@ export default async function FlatsPage() {
 
       <section className="rounded-xl border bg-card">
         {units.length === 0 ? (
-          <p className="p-5 text-sm text-muted-foreground">No flats yet.</p>
+          <p className="p-5 text-sm text-muted-foreground">{t("cm.flats.none")}</p>
         ) : (
           <ul className="grid grid-cols-3 gap-px bg-border sm:grid-cols-6">
             {units.map((u) => (
               <li key={u.id} className="bg-card p-3 text-center text-sm">
                 <span className="font-medium">{flatLabel(u)}</span>
-                {u.area_sqft && <span className="block text-xs text-muted-foreground">{u.area_sqft} sq ft</span>}
+                {u.area_sqft && <span className="block text-xs text-muted-foreground">{t("cm.flats.sqft", { area: u.area_sqft })}</span>}
               </li>
             ))}
           </ul>
@@ -95,9 +98,9 @@ export default async function FlatsPage() {
                       <th scope="row" className="py-2 pe-3 text-left font-medium">{b.flat}</th>
                       <td className="py-2 pe-3 text-muted-foreground">{b.owner ?? "—"}</td>
                       <td className="py-2 pe-3 text-right tabular-nums">{amountText(b.amountPaise)}</td>
-                      <td className="py-2 pe-3 text-muted-foreground">{dateLabel(b.asOf)}</td>
+                      <td className="py-2 pe-3 text-muted-foreground">{fmt.date(b.asOf)}</td>
                       <td className="py-2 text-muted-foreground">
-                        {b.signedOffAt ? t("setup.signedOn", { date: dateLabel(b.signedOffAt) }) : t("setup.waiting")}
+                        {b.signedOffAt ? t("setup.signedOn", { date: fmt.date(b.signedOffAt) }) : t("setup.waiting")}
                       </td>
                     </tr>
                   ))}

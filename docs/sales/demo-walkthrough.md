@@ -1,5 +1,7 @@
 # Committee demo: 12-minute walkthrough
 
+*Before a first call, see [call-script-and-outreach.md](call-script-and-outreach.md) for the outreach messages, the call script and what is safe to claim.*
+
 For a committee meeting, on your phone (resident) and laptop (president and treasurer) with the demo society ([demo-society.md](../runbooks/demo-society.md)). Open the deck ([committee-pitch.html](committee-pitch.html)) for slides 1–4 and 7–10 around the live part.
 
 **Before you go:**

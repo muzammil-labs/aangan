@@ -17,6 +17,7 @@ const base: MonthlyReport = {
     { category: "security", spent_paise: 4800000 },
     { category: "unknown_thing", spent_paise: 5000000 },
   ],
+  fund_basis: "bank",
   fund_start_paise: 41800000,
   fund_end_paise: 53650000,
   owed_paise: 8950000,
@@ -41,6 +42,20 @@ describe("buildReportView", () => {
     expect(by.owed!.note).toBe("29 flats · ₹1,200 held in advance");
     expect(by.billed!.note).toBe("₹2,70,000 of ₹3,60,000 paid · 75%");
     expect(v.monthLabel).toBe("September 2026");
+  });
+
+  it("only calls the number the society's fund when it starts from a signed-off bank balance (0040)", () => {
+    for (const basis of ["since_joining", undefined] as const) {
+      const v = buildReportView({ ...base, fund_basis: basis }, en, "en");
+      const fund = v.stats.find((s) => s.key === "fund")!;
+      expect(fund.label, String(basis)).toBe("Collected minus spent");
+      expect(fund.note).toBe("Since joining Aangan");
+      expect(fund.value).toBe("₹5,36,500");
+    }
+    const bank = buildReportView({ ...base, fund_basis: "bank" }, en, "en").stats.find((s) => s.key === "fund")!;
+    expect(bank.label).toBe("Society fund");
+    // Telugu has both wordings too.
+    expect(buildReportView({ ...base, fund_basis: "since_joining" }, te, "te").stats.find((s) => s.key === "fund")!.label).toBe("వసూలు − ఖర్చు");
   });
 
   it("shares of spending always add to 100, and unknown categories read as Other", () => {

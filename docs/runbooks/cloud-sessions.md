@@ -75,3 +75,13 @@ With these, a cloud session can run the app and `npm run test:journeys -w @aanga
    - Staging: the same workflow with target *staging* (the default). It needs the repo secret `STAGING_DATABASE_URL`: Supabase → aangan-staging → **Connect** → *Session pooler* URI (port 5432) with the database password filled in. Without that secret, use `AANGAN_ENV_FILE=apps/web/.env.staging node scripts/setup-supabase.mjs`. Apply to staging first, run the journey tests, then production.
 4. **Never commit `.env*` files** (gitleaks would also block it).
 5. Run the `aangan-quality-bar` skill before calling a feature done.
+
+## Browser control (Chrome DevTools MCP)
+The ECC plugin ships a Chrome DevTools server that timed out at start-up in cloud sessions (Chrome refuses to run as root
+without `--no-sandbox`, and the stock command passes no flags). The repo now defines its own: `/.mcp.json` runs
+`scripts/chrome-devtools-mcp.sh`, which uses Playwright's pre-installed Chromium headless and sandbox-off in the cloud and
+plain defaults on a laptop; `.claude/settings.json` enables it by name (`enabledMcpjsonServers`). Checked 22 Oct 2026 by
+driving the server over stdio: it starts in about 2 seconds and opens a page. It takes effect in a new session. The
+plugin's own server (`plugin:ecc:chrome-devtools`) may still show as failed; ignore it. The cloud sandbox cannot reach
+every site (for example Netlify and Wikimedia), so use it for the local app and public pages. This is a browser inside the
+sandbox, not the person's own Chrome.

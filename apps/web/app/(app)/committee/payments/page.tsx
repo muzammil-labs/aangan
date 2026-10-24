@@ -7,13 +7,16 @@ import { EmptyRow, SectionCard } from "@/components/app/dashboard";
 import { PageHeader } from "@/components/app/page-header";
 import { SubmitButton } from "@/components/app/submit-button";
 import { requireCommittee } from "@/lib/committee";
-import { dateLabel } from "@/lib/money";
+import { dateFormats } from "@/lib/dues";
+import { getLocale, getT } from "@/lib/i18n-server";
 import { confirmPayment, decideAdjustment, decideOfflinePayment, rejectPayment } from "./actions";
 import { AdjustmentForm } from "./adjustment-form";
 import { OfflineForm } from "./offline-form";
 import { StatementForm } from "./statement-form";
 
-export const metadata: Metadata = { title: "Payments" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("cm.payments.title") };
+}
 
 type Unit = { number: string; block: { name: string } | null } | null;
 type Sub = {
@@ -32,20 +35,27 @@ type Adjustment = {
 };
 type Recent = { id: string; receipt_number: string; amount_paise: number; received_on: string; method: string; unit: Unit };
 
-/** What the treasurer is told when an approval or confirmation didn't go through (the `err` codes come from ./actions.ts). */
-const ERRORS: Record<string, string> = {
-  decided: "Someone else already decided that, so nothing changed. The list below is up to date; check the result before doing anything again.",
-  own: "You can't decide something you recorded yourself. Another committee member has to.",
-  denied: "You don't have permission for that any more. Ask the president to check your role.",
-  amount: "That isn't a valid amount in rupees, so nothing was confirmed. Leave the box empty to confirm the amount the resident submitted.",
-  failed: "That didn't go through. Try again; if it keeps happening, tell Aangan support.",
-};
+/** The `err` codes the actions in ./actions.ts send the treasurer back with, and the catalog message for each. */
+const ERROR_KEYS = {
+  decided: "cm.payments.errDecided",
+  own: "cm.payments.errOwn",
+  denied: "cm.payments.errDenied",
+  amount: "cm.payments.errAmount",
+  failed: "cm.payments.errFailed",
+} as const;
 
-const METHOD = { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer", upi: "UPI" } as Record<string, string>;
+const PAGE = 20;
+const MOST = 1000;
 
-export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string; err?: string }> }) {
-  const { confirmed, of, err } = await searchParams;
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ confirmed?: string; of?: string; err?: string; n?: string }> }) {
+  const { confirmed, of, err, n } = await searchParams;
+  // "Recently confirmed" shows 20 to start; "Show more" adds 20 each time (one extra row is read to know whether more exist).
+  const asked = Number.parseInt(n ?? "", 10);
+  const shown = Number.isFinite(asked) ? Math.min(Math.max(asked, PAGE), MOST) : PAGE;
   const { supabase, user, society, can } = await requireCommittee();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const fmt = dateFormats(locale);
+  const methodLabel = (m: string) => (["cash", "cheque", "bank_transfer", "upi"].includes(m) ? t(`receipt.methods.${m as "upi"}`) : m);
   const confirmer = can("payments.confirm");
   const canRecord = confirmer || can("billing.manage");
   const canDecideOffline = confirmer || can("payments.approve") || can("billing.manage");
@@ -63,7 +73,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       : Promise.resolve({ data: [] }),
     supabase.from("payments")
       .select("id, receipt_number, amount_paise, received_on, method, unit:units(number, block:blocks(name))")
-      .eq("society_id", society.id).order("confirmed_at", { ascending: false }).limit(20),
+      .eq("society_id", society.id).order("confirmed_at", { ascending: false }).limit(shown + 1),
     canRecord ? supabase.from("units").select("id, number, block:blocks(name)").eq("society_id", society.id) : Promise.resolve({ data: [] }),
     canDecideAdjustment
       ? supabase.from("money_adjustments")
@@ -78,57 +88,56 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const subs = (queue ?? []) as unknown as Sub[];
   const offlineQueue = (offline ?? []) as unknown as Offline[];
-  const payments = (recent ?? []) as unknown as Recent[];
+  const hasMore = (recent ?? []).length > shown;
+  const payments = ((recent ?? []) as unknown as Recent[]).slice(0, shown);
   const adjustmentQueue = (adjustments ?? []) as unknown as Adjustment[];
+  const member = t("cm.common.memberFallback");
+  const errorKey = err ? (ERROR_KEYS[err as keyof typeof ERROR_KEYS] ?? ERROR_KEYS.failed) : null;
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Payments" description="Check each UPI payment against the bank statement, record cash and cheques, and confirm." />
+      <PageHeader title={t("cm.payments.title")} description={t("cm.payments.description")} />
       <CommitteeTabs />
 
-      {err && (
-        <Alert variant="error">
-          {ERRORS[err] ?? ERRORS.failed}
-        </Alert>
-      )}
+      {errorKey && <Alert variant="error">{t(errorKey)}</Alert>}
       {confirmed !== undefined && (
         <Alert variant={Number(confirmed) > 0 ? "success" : "warning"}>
-          {Number(confirmed)} of {Number(of ?? confirmed)} payments confirmed from your bank statement. Receipts were issued and residents were told.
+          {t("cm.payments.confirmedBanner", { done: Number(confirmed), of: Number(of ?? confirmed) })}
         </Alert>
       )}
       {confirmer && subs.length > 0 && <StatementForm />}
       {canRecord && <OfflineForm units={units} today={today} />}
       {canAdjust && <AdjustmentForm units={units} />}
 
-      <SectionCard title={`UPI payments waiting to be confirmed (${subs.length})`}>
+      <SectionCard title={t("cm.payments.upiTitle", { count: subs.length })}>
         {subs.length === 0 ? (
-          <EmptyRow>Nothing waiting.</EmptyRow>
+          <EmptyRow>{t("cm.payments.upiEmpty")}</EmptyRow>
         ) : (
           <ul className="divide-y">
             {subs.map((s) => (
               <li key={s.id} className="space-y-3 px-5 py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm font-medium">Flat {flatLabel(s.unit as never)} · <span className="tabular-nums">{formatRupees(s.amount_paise)}</span></p>
-                  <p className="text-xs text-muted-foreground">{s.person?.full_name ?? "Resident"} · {s.invoice?.number ?? "Whole statement"}</p>
+                  <p className="text-sm font-medium">{t("shell.flat", { flat: flatLabel(s.unit as never) })} · <span className="tabular-nums">{formatRupees(s.amount_paise)}</span></p>
+                  <p className="text-xs text-muted-foreground">{s.person?.full_name ?? t("cm.payments.residentFallback")} · {s.invoice?.number ?? t("cm.payments.wholeStatement")}</p>
                 </div>
-                <p className="text-sm">UTR <span className="font-mono text-base tracking-wider">{s.utr}</span> · paid {dateLabel(s.paid_on)}</p>
+                <p className="text-sm">UTR <span className="font-mono text-base tracking-wider">{s.utr}</span> · {t("cm.payments.paidOn", { date: fmt.date(s.paid_on) })}</p>
                 {confirmer && (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <form action={confirmPayment} className="flex items-end gap-2">
                       <input type="hidden" name="submission" value={s.id} />
                       <div className="space-y-1">
-                        <label htmlFor={`amt-${s.id}`} className="text-xs font-medium">Amount received (₹)</label>
+                        <label htmlFor={`amt-${s.id}`} className="text-xs font-medium">{t("cm.payments.amountReceived")}</label>
                         <Input id={`amt-${s.id}`} name="amount" inputMode="decimal" defaultValue={(s.amount_paise / 100).toFixed(2)} className="w-32" />
                       </div>
-                      <SubmitButton>Confirm</SubmitButton>
+                      <SubmitButton>{t("cm.payments.confirm")}</SubmitButton>
                     </form>
                     <form action={rejectPayment} className="flex flex-1 items-end gap-2">
                       <input type="hidden" name="submission" value={s.id} />
                       <div className="flex-1 space-y-1">
-                        <label htmlFor={`why-${s.id}`} className="text-xs font-medium">Reason if not received</label>
-                        <Input id={`why-${s.id}`} name="reason" placeholder="Not in bank statement" />
+                        <label htmlFor={`why-${s.id}`} className="text-xs font-medium">{t("cm.payments.reasonIfNot")}</label>
+                        <Input id={`why-${s.id}`} name="reason" placeholder={t("cm.payments.reasonHint")} />
                       </div>
-                      <SubmitButton variant="outline">Not received</SubmitButton>
+                      <SubmitButton variant="outline">{t("cm.payments.notReceived")}</SubmitButton>
                     </form>
                   </div>
                 )}
@@ -139,30 +148,30 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       </SectionCard>
 
       {canDecideOffline && (
-        <SectionCard title={`Cash and cheque payments waiting for a second confirmation (${offlineQueue.length})`}>
+        <SectionCard title={t("cm.payments.offlineTitle", { count: offlineQueue.length })}>
           {offlineQueue.length === 0 ? (
-            <EmptyRow>Nothing waiting. Payments you record above appear here until another committee member confirms them.</EmptyRow>
+            <EmptyRow>{t("cm.payments.offlineEmpty")}</EmptyRow>
           ) : (
             <ul className="divide-y">
               {offlineQueue.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
-                      Flat {flatLabel(o.unit as never)} · <span className="tabular-nums">{formatRupees(o.amount_paise)}</span> · {METHOD[o.method] ?? o.method}
+                      {t("shell.flat", { flat: flatLabel(o.unit as never) })} · <span className="tabular-nums">{formatRupees(o.amount_paise)}</span> · {methodLabel(o.method)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {dateLabel(o.received_on)}{o.reference ? ` · ${o.reference}` : ""} · recorded by {o.recorder?.full_name ?? "a committee member"}
+                      {fmt.date(o.received_on)}{o.reference ? ` · ${o.reference}` : ""} · {t("cm.common.recordedBy", { name: o.recorder?.full_name ?? member })}
                       {o.note ? ` · ${o.note}` : ""}
                     </p>
                   </div>
                   {o.recorded_by !== user.id ? (
                     <form action={decideOfflinePayment} className="flex gap-2">
                       <input type="hidden" name="id" value={o.id} />
-                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">Reject</SubmitButton>
-                      <SubmitButton name="decision" value="confirm" size="sm">Confirm received</SubmitButton>
+                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">{t("cm.common.reject")}</SubmitButton>
+                      <SubmitButton name="decision" value="confirm" size="sm">{t("cm.payments.confirmReceived")}</SubmitButton>
                     </form>
                   ) : (
-                    <span className="text-xs text-muted-foreground">Needs another committee member</span>
+                    <span className="text-xs text-muted-foreground">{t("cm.common.needsOther")}</span>
                   )}
                 </li>
               ))}
@@ -172,30 +181,29 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       )}
 
       {canDecideAdjustment && (
-        <SectionCard title={`Balance corrections waiting for approval (${adjustmentQueue.length})`}>
+        <SectionCard title={t("cm.payments.adjTitle", { count: adjustmentQueue.length })}>
           {adjustmentQueue.length === 0 ? (
-            <EmptyRow>Nothing waiting. Corrections you record above appear here until another committee member approves them.</EmptyRow>
+            <EmptyRow>{t("cm.payments.adjEmpty")}</EmptyRow>
           ) : (
             <ul className="divide-y">
               {adjustmentQueue.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
-                      Flat {flatLabel(a.unit as never)} · owes{" "}
-                      <span className="tabular-nums">{formatRupees(a.amount_paise)}</span> {a.direction === "credit" ? "less" : "more"}
+                      {t(a.direction === "credit" ? "cm.payments.adjLess" : "cm.payments.adjMore", { flat: flatLabel(a.unit as never), amount: formatRupees(a.amount_paise) })}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {a.reason} · recorded by {a.recorder?.full_name ?? "a committee member"} on {dateLabel(a.recorded_at.slice(0, 10))}
+                      {t("cm.payments.adjMeta", { reason: a.reason, name: a.recorder?.full_name ?? member, date: fmt.date(a.recorded_at.slice(0, 10)) })}
                     </p>
                   </div>
                   {a.recorded_by !== user.id ? (
                     <form action={decideAdjustment} className="flex gap-2">
                       <input type="hidden" name="id" value={a.id} />
-                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">Reject</SubmitButton>
-                      <SubmitButton name="decision" value="approve" size="sm">Approve</SubmitButton>
+                      <SubmitButton name="decision" value="reject" variant="outline" size="sm">{t("cm.common.reject")}</SubmitButton>
+                      <SubmitButton name="decision" value="approve" size="sm">{t("cm.common.approve")}</SubmitButton>
                     </form>
                   ) : (
-                    <span className="text-xs text-muted-foreground">Needs another committee member</span>
+                    <span className="text-xs text-muted-foreground">{t("cm.common.needsOther")}</span>
                   )}
                 </li>
               ))}
@@ -204,17 +212,17 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         </SectionCard>
       )}
 
-      <SectionCard title="Recently confirmed">
+      <SectionCard title={t("cm.payments.recentTitle")}>
         {payments.length === 0 ? (
-          <EmptyRow>No payments yet.</EmptyRow>
+          <EmptyRow>{t("cm.payments.recentEmpty")}</EmptyRow>
         ) : (
           <ul className="divide-y">
             {payments.map((p) => (
               <li key={p.id}>
                 <Link href={`/dues/receipts/${p.id}`} className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-muted/60">
                   <span className="min-w-0 text-sm">
-                    <span className="font-medium">Flat {flatLabel(p.unit as never)}</span>
-                    <span className="block text-xs text-muted-foreground">{dateLabel(p.received_on)} · {METHOD[p.method] ?? p.method}</span>
+                    <span className="font-medium">{t("shell.flat", { flat: flatLabel(p.unit as never) })}</span>
+                    <span className="block text-xs text-muted-foreground">{fmt.date(p.received_on)} · {methodLabel(p.method)}</span>
                   </span>
                   <span className="shrink-0 text-end text-sm">
                     <span className="block font-semibold tabular-nums">{formatRupees(p.amount_paise)}</span>
@@ -224,6 +232,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
               </li>
             ))}
           </ul>
+        )}
+        {hasMore && (
+          <Link href={`?n=${Math.min(shown + PAGE, MOST)}`} scroll={false} className="flex min-h-11 items-center border-t px-5 text-sm font-medium text-brand hover:underline">
+            {t("cm.payments.showMore")}
+          </Link>
         )}
       </SectionCard>
     </div>

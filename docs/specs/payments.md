@@ -115,6 +115,7 @@ One read, `public.my_dues(society)` / `public.dues_statement(unit)` (migration 0
 | Advance in hand | Advance account credit | A negative line, "used on your next bill" |
 | **To pay** | The sum of the lines above | One amount, used everywhere: Dues, Home and Ask Aangan |
 
+- **Corrections (migration 0041):** the statement also returns the flat's last 12 *approved* balance corrections (direction, amount, the committee's reason, the day approved; no names). The Dues page lists them under "Corrections to your balance" so a resident can see why the lines changed. They are history, not extra lines: the corrected amount is already inside the arrears, bills and advance above, so the rule below is unaffected.
 - **The rule:** the lines always add up to `unit_balance`. The database builds them from the same ledger sums. The screen checks it again (`statementView().adds_up`), and the PGlite tests and the resident journey test check it too.
 - **Overdue:** a bill is overdue from the day after its due date (India time). The statement shows "Overdue since 10 Oct · 10 days late" for the oldest late bill.
 - **Paying:** "Pay ₹5,750" pays the whole statement. The UTR goes in with no invoice (`submit_flat_utr`), and the treasurer sees "Whole statement". "Pay only October, ₹2,750" uses the bill page and `submit_utr`. A UTR waiting for confirmation is shown, but it never lowers "To pay" until it is confirmed.

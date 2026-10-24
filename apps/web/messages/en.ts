@@ -6,6 +6,7 @@ import { communityEn } from "./parts/community.en";
 import { facilitiesEn } from "./parts/facilities.en";
 import { everydayEn } from "./parts/everyday.en";
 import { entryEn } from "./parts/entry.en";
+import { committeeEn } from "./parts/committee.en";
 
 const core = {
   language: {
@@ -93,6 +94,10 @@ const core = {
     receipts: "Receipts",
     noReceipts: "No payments yet.",
     paidBills: "Paid bills",
+    corrections: "Corrections to your balance",
+    correctionUp: "Added to your dues",
+    correctionDown: "Taken off your dues",
+    correctionDetail: "{reason} · {date}",
     back: "Dues",
     status: { overdue: "Overdue", dueToday: "Due today", due: "Due", partPaid: "Part paid", paid: "Paid", cancelled: "Cancelled" },
   },
@@ -214,6 +219,53 @@ const core = {
     errSource: "Say where the numbers came from (3 to 300 characters).",
     errMedian: "Usual days to fix should be between 0 and 365.",
     errSave: "Couldn't save. Try again.",
+  },
+  openingFund: {
+    stepTitle: "Record the money in your bank account (optional)",
+    stepBody: "So the monthly report can show the society's fund honestly. A second member signs it off.",
+    title: "Money in the bank",
+    intro: "Enter what the society's bank account held at the start of a day, from the bank statement. When a second committee member has checked it against the statement, the monthly report and the Transparency page start from it. Until then they show \"Collected minus spent\" so nothing is called a bank balance by mistake. Residents see nothing about it before it is signed off.",
+    amount: "Balance in the bank (₹)",
+    amountHint: "For example: 5,00,000",
+    asOf: "At the start of this day",
+    save: "Save for checking",
+    saving: "Saving…",
+    saved: "Saved. A second committee member can now check it.",
+    waiting: "{amount} at the start of {date}, entered by {name}. Waiting for a second committee member to check it against the bank statement.",
+    waitingYours: "You entered this, so someone else on the committee signs it off. You can still correct it until then.",
+    signOff: "I checked it against the bank statement",
+    signingOff: "Signing off…",
+    signedTitle: "Signed off",
+    signed: "{amount} at the start of {date}. The monthly report and the Transparency page start from it.",
+    locked: "It can't be edited in place. If it was wrong, propose the right figure below; a second committee member has to approve it, and until then the signed figure stays in force.",
+    changeTitle: "Correct the figure",
+    changeReason: "Why it needs correcting",
+    changeReasonHint: "For example: the statement showed a different balance",
+    changeSave: "Propose the correction",
+    changeSaving: "Sending…",
+    changeSaved: "Proposed. A second committee member has to approve it.",
+    changePending: "{name} proposed {amount} at the start of {date}. Reason: {reason}",
+    changePendingYours: "You proposed this, so another committee member approves it. You can propose again to replace it.",
+    changeApprove: "Approve the correction",
+    changeReject: "Reject it",
+    changeDeciding: "Working…",
+    errReason: "Say why it needs correcting (3 to 200 characters).",
+    errNoChange: "That is the same as the signed figure, so there is nothing to correct.",
+    errNotSigned: "Only a signed-off figure can be corrected. Record it and have it signed off first.",
+    errChange: "Couldn't send that. Try again.",
+    errSamePropose: "You proposed this correction, so another committee member decides it.",
+    errNothingPending: "There is no correction waiting.",
+    errDecide: "Couldn't record that. Try again.",
+    errNotAllowed: "Only the treasurer or president can do this.",
+    errSamePerson: "You entered this, so another committee member signs it off.",
+    errAmount: "Enter an amount in rupees, for example 5,00,000.",
+    errDate: "Choose a date that isn't in the future.",
+    errLocked: "It is already signed off and can't be changed.",
+    errNothing: "There is nothing to sign off yet.",
+    errSave: "Couldn't save. Try again.",
+    errSign: "Couldn't sign off. Try again.",
+    reportHint: "This report shows \"Collected minus spent\", not the bank balance. To show the society's fund instead, record the bank balance once and have a second committee member check it.",
+    reportHintLink: "Record the bank balance",
   },
   job: {
     title: "Job #{number}",
@@ -497,6 +549,8 @@ const core = {
     spentNote: "Approved by two members",
     fund: "Society fund",
     fundNote: "{start} at the start of the month",
+    fundSince: "Collected minus spent",
+    fundSinceNote: "Since joining Aangan",
     owed: "Still owed",
     owedNote: "{count} flats · {advance} held in advance",
     owedNone: "Nothing owed",
@@ -542,6 +596,6 @@ const core = {
 };
 
 /** The English catalog: the core groups above plus one part file per area. */
-export const en = { ...core, ...complaintsEn, ...communityEn, ...facilitiesEn, ...everydayEn, ...entryEn };
+export const en = { ...core, ...complaintsEn, ...communityEn, ...facilitiesEn, ...everydayEn, ...entryEn, ...committeeEn };
 
 export type Messages = typeof en;

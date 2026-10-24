@@ -202,6 +202,12 @@ begin
     end if;
   end loop;
 
+  -- The money in the society's bank account (0040): the treasurer records it, the president signs it off against the
+  -- statement. Without it the monthly report would call "collected minus spent" the fund and show a negative start.
+  perform public.record_opening_fund(v_soc, 250000000, (date_trunc('month', current_date) - interval '1 month')::date);
+  perform pg_temp.act_as(p_president);
+  perform public.sign_off_opening_fund(v_soc);
+
   -- Notices.
   insert into public.notices (society_id, title, body, pinned, created_by)
   values (v_soc, 'Water tank cleaning on Sunday', 'The overhead tanks will be cleaned on Sunday from 10 am to 2 pm. Please store water the night before.', true, p_president);

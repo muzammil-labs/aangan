@@ -29,8 +29,8 @@ test("committee sends Suresh a job link, Suresh says he's on the way, and the re
   await staff.goto(new URL(url!).pathname);
   await expect(staff.getByRole("heading", { name: /Kitchen sink pipe leaking/ })).toBeVisible();
   await expect(staff.getByText("For Suresh")).toBeVisible();
+  // "On my way: I'll be there in" is the group's heading; each time button (15 min, 30 min, 1 hour…) sends the update itself.
   await staff.getByRole("button", { name: "30 min" }).click();
-  await staff.getByRole("button", { name: "On my way" }).click();
   await expect(staff.getByText(/You said you'd be there by/)).toBeVisible();
   // A staff job link never shows who raised it.
   await expect(staff.getByText(/@/)).toHaveCount(0);
@@ -44,8 +44,11 @@ test("committee sends Suresh a job link, Suresh says he's on the way, and the re
   // Leave the data as it was: stop the link.
   await committee.reload();
   await committee.getByRole("button", { name: "Stop the link" }).click();
+  // The stop is a server action: wait for the committee's page to drop "Stop the link" before the staff page is reloaded.
+  await expect(committee.getByRole("button", { name: "Stop the link" })).toHaveCount(0);
   await staff.reload();
-  await expect(staff.getByText(/expired or isn't valid/)).toBeVisible();
+  // A stopped link says the job is with someone else (job_view state "moved"); "expired or isn't valid" is for unknown or timed-out links.
+  await expect(staff.getByText(/now with someone else/)).toBeVisible();
 
   expect(errors).toEqual([]);
   expect(staffErrors).toEqual([]);

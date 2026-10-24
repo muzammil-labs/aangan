@@ -96,6 +96,11 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
     const small = await compress(file);
     setPhoto(small);
     if (!aiEnabled) return;
+    await readPhoto(small);
+  }
+
+  /** Asks the AI to read the (already shrunk) photo. Any miss shows a message and a retry, never a blank. */
+  async function readPhoto(small: File) {
     setReading({ state: "reading" });
     const data = new FormData();
     data.set("photo", small);
@@ -239,6 +244,16 @@ export function TicketForm({ units, aiEnabled }: { units: { id: string; label: s
           )}
           {reading.state === "no_issue" && (
             <p className="text-muted-foreground">{t("ticket.form.noIssue")}</p>
+          )}
+          {reading.state === "failed" && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3 text-muted-foreground">
+              <p className="min-w-0 flex-1">{t("ticket.form.readFailed")}</p>
+              {photo && (
+                <Button type="button" variant="outline" size="sm" onClick={() => readPhoto(photo)}>
+                  {t("ticket.form.readRetry")}
+                </Button>
+              )}
+            </div>
           )}
         </div>
       </div>

@@ -5,7 +5,7 @@ export { categorise, suggestTitle, type CategoryKey } from "./complaints/categor
 export { dueStatus, PRIORITY_LABELS, type DueDetail, type DueState } from "./complaints/due";
 export { isValidVpa, normaliseUtr, upiAmount, upiPayLink, type UpiLinkInput } from "./payments/upi";
 export { csvCell, toCsv } from "./export/csv";
-export { crc32, zipFiles, type ZipEntry } from "./export/zip";
+export { crc32, zipFiles, zipStream, type Deflater, type ZipEntry, type ZipStreamEntry } from "./export/zip";
 export { DOCUMENT_EXTENSION, sniffDocument, type DocumentMime } from "./documents/sniff";
 export { describeAudit, type AuditEntry } from "./audit/describe";
 export { amenitySlots, dateRange, istInstant, istToday, type Slot } from "./amenities/slots";

@@ -28,6 +28,10 @@ export default async function DuesPage() {
   const paid = statements
     .flatMap((s) => s.paid_invoices.map((i) => ({ ...i, flat: statementFlat(s) })))
     .sort((a, b) => b.due_date.localeCompare(a.due_date));
+  // Corrections the committee made to this flat's balance (approved by a second member), with the reason they gave.
+  const corrections = statements
+    .flatMap((s) => (s.corrections ?? []).map((c) => ({ ...c, flat: statementFlat(s) })))
+    .sort((a, b) => b.decided_on.localeCompare(a.decided_on));
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -48,6 +52,19 @@ export default async function DuesPage() {
           </ul>
         )}
       </section>
+
+      {corrections.length > 0 && (
+        <section aria-labelledby="corrections-h">
+          <h2 id="corrections-h" className="mb-2 text-sm font-medium text-muted-foreground">{t("dues.corrections")}</h2>
+          <ul className="divide-y rounded-xl border bg-card">
+            {corrections.map((c) => (
+              <StatementRow key={c.id} label={c.direction === "charge" ? t("dues.correctionUp") : t("dues.correctionDown")}
+                detail={[t("dues.correctionDetail", { reason: c.reason, date: fmt.date(c.decided_on) }), many ? t("shell.flat", { flat: c.flat }) : null].filter(Boolean).join(" · ")}
+                amountPaise={c.direction === "charge" ? c.amount_paise : -c.amount_paise} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {paid.length > 0 && (
         <section aria-labelledby="paid-h">

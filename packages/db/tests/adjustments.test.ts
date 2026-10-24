@@ -126,3 +126,37 @@ describe("the erasure bypass is not available to signed-in users (0039)", () => 
     expect((await db.query("select 1 from public.opening_balances where society_id = $1", [ids.societyA])).rows.length).toBeGreaterThan(0);
   });
 });
+
+// 0041: the flat's statement lists the approved corrections, so a resident can see why the lines changed.
+describe("corrections on the flat's statement (0041)", () => {
+  type Correction = { id: string; direction: "charge" | "credit"; amount_paise: number; reason: string; decided_on: string };
+  const statement = async (user: string, unit: string = ids.unitA101) =>
+    (await q<{ s: { balance_paise: number; corrections: Correction[] } }>(user, "select public.dues_statement($1) as s", [unit]))[0].s;
+
+  it("lists approved corrections for the flat, newest first, with the reason and no names", async () => {
+    expect((await statement(ids.resA)).corrections).toEqual([]);
+    await decide(ids.presA, await record(ids.treasA, "charge", 40_000));
+    await decide(ids.presA, await record(ids.treasA, "credit", 10_000));
+    const s = await statement(ids.resA);
+    expect(s.corrections.map((c) => [c.direction, c.amount_paise])).toHaveLength(2);
+    expect(new Set(s.corrections.map((c) => `${c.direction}:${c.amount_paise}`))).toEqual(new Set(["charge:40000", "credit:10000"]));
+    expect(s.corrections[0]).toMatchObject({ reason: "Opening balance was entered wrong" });
+    expect(Object.keys(s.corrections[0]!).sort()).toEqual(["amount_paise", "decided_on", "direction", "id", "reason"]);
+    // The lines still add up: 3,000 bill + 400 charge - 100 credit.
+    expect(s.balance_paise).toBe(300_000 + 40_000 - 10_000);
+  });
+
+  it("does not show pending or rejected corrections, or another flat's", async () => {
+    await record(ids.treasA, "charge", 50_000); // pending
+    await decide(ids.presA, await record(ids.treasA, "charge", 60_000), false); // rejected
+    expect((await statement(ids.resA)).corrections).toEqual([]);
+    await decide(ids.presA, await record(ids.treasA, "credit", 5_000, ids.unitA102));
+    expect((await statement(ids.resA)).corrections).toEqual([]);
+    expect((await statement(ids.presA, ids.unitA102)).corrections).toHaveLength(1);
+  });
+
+  it("is still refused to people who may not see the flat's money", async () => {
+    await decide(ids.presA, await record(ids.treasA, "charge", 40_000));
+    await expect(statement(ids.presB)).rejects.toThrow(/not_allowed/);
+  });
+});

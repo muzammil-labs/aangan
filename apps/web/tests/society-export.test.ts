@@ -3,7 +3,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildSocietyExport, EXPORT_TABLES, tableCsv } from "@/lib/society-export";
+import { zipStream } from "@aangan/core";
+import { deflateStream } from "@/lib/export-deflate";
+import { EXPORT_TABLES, societyExportEntries, tableCsv, type ExportSource } from "@/lib/society-export";
 
 // The whole-society export (lib/society-export.ts): readable spreadsheets, rupees beside paise, nothing missing.
 
@@ -20,13 +22,43 @@ describe("tableCsv", () => {
   });
 });
 
-describe("buildSocietyExport", () => {
-  it("has a README and one CSV per table, empty ones included, that unzip reads back", () => {
-    const zip = buildSocietyExport("Lakeview Residency", "2026-10-22", {
-      units: [{ id: "u1", number: "101" }],
-      payments: [{ id: "p1", unit_id: "u1", amount_paise: 100 }],
-      memberships: [{ id: "m1", unit_id: "u1", profile: { full_name: "Ravi Kumar", email: "ravi@example.com" } }],
-    });
+/** Every export table as a source, from rows given per table (a table with no rows is empty). Rows may arrive in several pages. */
+function sources(data: Record<string, Record<string, unknown>[][]>): ExportSource[] {
+  return EXPORT_TABLES.map((t) => {
+    const pages = data[t.table] ?? [];
+    return {
+      file: t.file,
+      table: t.table,
+      count: pages.reduce((n, p) => n + p.length, 0),
+      pages: (async function* () { for (const p of pages) yield p; })(),
+    };
+  });
+}
+
+async function zipBytes(src: ExportSource[]): Promise<Buffer> {
+  const parts: Buffer[] = [];
+  for await (const c of zipStream(societyExportEntries("Lakeview Residency", "2026-10-22", src), { deflate: deflateStream })) parts.push(Buffer.from(c));
+  return Buffer.concat(parts);
+}
+
+describe("societyExportEntries", () => {
+  it("joins pages into one CSV with a single header and one byte-order mark", async () => {
+    const zip = await zipBytes(sources({
+      payments: [[{ id: "p1", amount_paise: 100 }], [{ id: "p2", amount_paise: 250 }]],
+    }));
+    const dir = mkdtempSync(join(tmpdir(), "society-export-"));
+    writeFileSync(join(dir, "x.zip"), zip);
+    execFileSync("unzip", ["-q", join(dir, "x.zip"), "-d", join(dir, "o")]);
+    const csv = readFileSync(join(dir, "o", "payments.csv"), "utf8");
+    expect(csv).toBe("﻿id,amount_paise,amount_inr\r\np1,100,1.00\r\np2,250,2.50\r\n");
+  });
+
+  it("has a README and one CSV per table, empty ones included, that unzip reads back", async () => {
+    const zip = await zipBytes(sources({
+      units: [[{ id: "u1", number: "101" }]],
+      payments: [[{ id: "p1", unit_id: "u1", amount_paise: 100 }]],
+      memberships: [[{ id: "m1", unit_id: "u1", profile: { full_name: "Ravi Kumar", email: "ravi@example.com" } }]],
+    }));
     const dir = mkdtempSync(join(tmpdir(), "society-export-"));
     const path = join(dir, "x.zip");
     writeFileSync(path, zip);

@@ -113,6 +113,8 @@ discovery script and pipeline (`docs/specs/operations.md` §1.1–1.3), demo soc
 - `docs/sales/pilot-agreement.md`: one page both sides sign: what each commits to, data ownership, export and exit.
 - `docs/sales/one-page-proposal.md`: for the president to table at a committee meeting.
 - `docs/sales/whatsapp-messages.md`: the president's join post, reminders, and the day-14 check-in.
+- `docs/sales/call-script-and-outreach.md` (22 Oct): first-contact messages for five channels, the sales-call script,
+  objections with truthful answers, follow-ups, and what to say and not say today (no customers yet, Telugu is a draft).
 - `docs/runbooks/treasurer-guide.md`: confirm a UPI payment, record cash, approve, correct a balance; one page.
 - `docs/runbooks/join-day.md`: the lobby help desk, the join card text, the block champion's brief.
 
@@ -245,6 +247,15 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   billing on for the key's Google Cloud project before real residents use AI** (AI Studio → API keys → the key's project →
   "Usage tier"). Until then most residents' photo and voice requests would fall back to the keyword rules at busy times
   (join day), and the free tier may use data to improve Google's products, which the privacy page says never happens.
+- **Photo check, 22 Oct (run 24, after the "blank result" report): 22 real photos, 6 got no answer.** Every
+  unanswered photo came back in under 0.5 s with Google's `429 You exceeded your current quota`; the same run's burst test
+  got 30 of 60 requests answered and 28 refused. That is the free tier running out, not a bad photo. Of the 16 answered,
+  15 were scored: 12 right, 3 wrong (two "electricity meter and fuse box" photos and one garbage pile called "no
+  problem"; the labels came from search terms, so these are arguable). Answer times were 2.9 to 18.3 s (median about
+  7 s); 4 of the 15 took longer than the app's 8 s limit, so under that limit roughly 10 of 22 photos (about 45%) would
+  have shown no suggestion in this run. Caveat: several of today's other AI runs used the same key, so quota was
+  partly spent beforehand and the 429 share is likely higher than a quiet day's. Fixes: the form now says it couldn't
+  read the photo and offers Try again (shipped); Gemini billing is the real fix.
 - Screenshots ≥98% exact UTR (start with the ~20, then 50); voice: category right on ≥8 of 10, English title usable
   on ≥8; photos re-run on the paid tier. Record scores and failure kinds only, in the feature plans.
 
@@ -264,8 +275,16 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
 - **Hardened after review (22 Oct):** every table is read in primary-key order (a test checks the keys), the first page
   asks for the exact row count and a mismatch fails the export instead of handing over a file that only looks complete,
   and a society over 150,000 rows gets a clear "ask Aangan" message instead of a failed download. A negative amount
-  stays a number in the CSV. **Left:** a streamed export for very large societies, and the Netlify response-size limit
-  (about 6 MB) for a society with years of ledger rows: the pilot-sized society is far below both.
+  stays a number in the CSV.
+- **Streamed and compressed (22 Oct):** the zip was stored without compression and built whole in memory, so Netlify's
+  6 MB response limit would have stopped it at roughly 25,000 rows, long before the 150,000 cap. It is now deflated and
+  streamed (`zipStream` in `@aangan/core`, `lib/export-deflate.ts`, the route): the first page of every table is read
+  before anything is sent (exact counts, the size check, the audit entry, normal error codes), the rest as the download
+  proceeds, and a row-count mismatch or read error mid-way ends the download as a failure, never a complete-looking
+  file. Measured on 150,000 synthetic ledger rows with random ids: 13.8 MB zipped, 2.5 s, about 105 MB of memory;
+  checked with the real `unzip -t`. **Left:** run one real large export on Netlify. Netlify documents 20 MB for a
+  streamed response but its pages disagree about the time limit for one (10 s or 60 s), so the 150,000 cap stays until
+  that has been seen to work.
 
 ### E4. Privacy and DPDP basics — **drafted 22 Oct**: processors, rights and a grievance contact on `/privacy` (set `PRIVACY_EMAIL`), `docs/legal/dpa-draft.md`, `docs/runbooks/incident.md`. The page now says the database is in India (Mumbai) and some processors work outside India. **Left: lawyer review (owner), including whether that is enough under DPDP.**
 - `/privacy`: list every processor (Supabase, Netlify, Resend, Google Gemini, Sentry when on, Google sign-in) and what
@@ -313,7 +332,10 @@ outside join weeks. Never skip Supabase Pro once residents are on it.
   errors, has `--resume`, and never removes a platform admin's login.
 - **Left:** rehearse on staging (seed a throwaway society, dry run, erase); apply 0036 to 0039 to production.
 
-### E9. Opening fund for the monthly report — *before the first month-end of the first pilot*. Size S–M. Needs a migration and an owner decision.
+### E9. Opening fund for the monthly report — **built 22 Oct** (migration 0040; Committee → "Record the money in your bank account"). Was: *before the first month-end of the first pilot*. Size S–M. Needed a migration and an owner decision.
+- **Built:** `opening_funds` (one row per society), `record_opening_fund` and `sign_off_opening_fund` (a second member signs off; locked afterwards), `monthly_report` and `transparency_summary` return `fund_basis` (`bank` or `since_joining`). Without a signed-off fund the tiles read "Collected minus spent / Since joining Aangan" and show no bank balance, so it is opt-in: nothing about the bank balance is shown unless the committee records it. A committee-only hint on the report links to the screen; the demo society records ₹25,00,000. English and draft Telugu wording; PGlite tests in `packages/db/tests/opening-fund.test.ts`; spec in `docs/specs/database.md`.
+- **Decided by default (owner can change):** the fund is shown only after a second member signs off, never otherwise, which covers the "some committees won't want their bank balance on a forwarded report" concern.
+- **Left:** apply 0040 to staging, then production, before the code that reads `fund_basis` deploys (the code also works without it); a correction after sign-off has no screen (ask Aangan). The original problem statement follows.
 - **Found 22 Oct** by rendering the report picture from the demo society: the tile "Society fund" showed ₹8,750 with
   "-₹1,24,000 at the start of the month". The fund is all payments minus all approved expenses **since Aangan began**
   (`monthly_report`, `docs/specs/database.md`); there is no concept of the money a society already had in its bank when

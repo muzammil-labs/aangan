@@ -7,12 +7,14 @@ import { istToday, parseRupeesToPaise } from "@aangan/core";
 import { aiPhotoEnabled, takeAiQuota } from "@/lib/complaints";
 import { requireCommittee } from "@/lib/committee";
 import { EXPENSE_CATEGORIES, EXPENSE_KEYS } from "@/lib/expenses";
+import { getT } from "@/lib/i18n-server";
 
 export type ExpenseState = { ok?: string; message?: string };
 
 export async function recordExpense(_prev: ExpenseState, formData: FormData): Promise<ExpenseState> {
   const { supabase, user, society, can } = await requireCommittee();
-  if (!can("billing.manage")) return { message: "Only the treasurer or president can record expenses." };
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("cm.expenses.errOnlyBilling") };
 
   const category = String(formData.get("category") ?? "");
   const description = String(formData.get("description") ?? "").trim();
@@ -25,11 +27,11 @@ export async function recordExpense(_prev: ExpenseState, formData: FormData): Pr
     amount = null;
   }
 
-  if (!EXPENSE_KEYS.includes(category)) return { message: "Choose a category." };
-  if (description.length < 3 || description.length > 200) return { message: "Describe what was paid for (3–200 characters)." };
-  if (vendor.length > 120) return { message: "Keep the vendor name under 120 characters." };
-  if (!amount || amount <= 0) return { message: "Enter the amount in rupees." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(spentOn) || new Date(spentOn) > new Date(Date.now() + 86_400_000)) return { message: "Pick the date it was paid (not in the future)." };
+  if (!EXPENSE_KEYS.includes(category)) return { message: t("cm.expenses.errCategory") };
+  if (description.length < 3 || description.length > 200) return { message: t("cm.expenses.errDescribe") };
+  if (vendor.length > 120) return { message: t("cm.expenses.errVendor") };
+  if (!amount || amount <= 0) return { message: t("cm.expenses.errAmount") };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(spentOn) || new Date(spentOn) > new Date(Date.now() + 86_400_000)) return { message: t("cm.expenses.errDate") };
 
   const { error } = await supabase.from("expenses").insert({
     society_id: society.id,
@@ -40,9 +42,9 @@ export async function recordExpense(_prev: ExpenseState, formData: FormData): Pr
     amount_paise: amount,
     recorded_by: user.id,
   });
-  if (error) return { message: "Couldn't save that. Check the details and try again." };
+  if (error) return { message: t("cm.expenses.errSave") };
   revalidatePath("/committee/expenses");
-  return { ok: "Recorded. Another committee member needs to approve it before residents see it." };
+  return { ok: t("cm.expenses.recorded") };
 }
 
 export async function decideExpense(formData: FormData) {
@@ -73,7 +75,7 @@ export async function readBill(formData: FormData): Promise<BillSuggestion> {
   const photo = formData.get("photo");
   if (!(photo instanceof File) || photo.size === 0 || photo.size > 8 * 1024 * 1024 || !photo.type.startsWith("image/")) return { ok: false };
   if (process.env.MOCK_AI === "true") {
-    return { ok: true, isBill: true, vendor: "TSSPDCL", amount: "38500.00", date: istToday(), category: "electricity", description: "Power bill for common areas" };
+    return { ok: true, isBill: true, vendor: "TSSPDCL", amount: "38500.00", date: istToday(), category: "electricity", description: "Power bill for common areas" }; // i18n-ok: test-only canned reading
   }
   if (!(await takeAiQuota(supabase, society.id, "bill_photo"))) return { ok: false };
   let jpeg: Buffer;

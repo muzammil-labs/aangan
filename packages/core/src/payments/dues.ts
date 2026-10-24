@@ -15,6 +15,8 @@ export type DuesStatement = {
   payments: { id: string; receipt_number: string; method: string; amount_paise: number; received_on: string }[];
   pending: { id: string; utr: string; amount_paise: number; paid_on: string; invoice_id: string | null }[];
   rules: { name: string; method: "flat" | "per_sqft"; amount_paise: number; due_day: number }[];
+  /** Approved balance corrections for the flat, newest first (migration 0041). Absent on a database that hasn't run it. */
+  corrections?: { id: string; direction: "charge" | "credit"; amount_paise: number; reason: string; decided_on: string }[];
 };
 
 export type BillState = { state: "overdue" | "due_today" | "due"; days: number };

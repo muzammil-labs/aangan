@@ -31,6 +31,7 @@ Do these in order (the full list, with "done when" checks, is the owner track in
 2. [ ] As president: Committee → Flats → import the Excel. Fix any rows the import report lists.
 3. [ ] Opening balances: import them, then the treasurer checks **every flat** on Committee → Flats → Opening balances (or the CSV) against their register. **Someone other than the importer signs off** (the app refuses otherwise), so the president and treasurer both need accounts. After sign-off they can't be edited, only adjusted with logged entries.
    - [ ] Committee → Get your society ready → "Record where you're starting from": enter the baseline numbers from the committee.
+   - [ ] Optional: Committee → "Record the money in your bank account": the treasurer enters the bank balance at the start of a day from the statement, and a different member checks it against the statement. Until then the monthly report and Transparency show "Collected minus spent" and no bank balance. Ask the committee first whether it wants its bank balance on a report that residents forward. Once signed off it cannot be changed in the app.
 4. [ ] Committee → Billing → UPI ID and payee name → the treasurer does **₹1 tests from GPay, PhonePe and Paytm** (a UPI app refusing the ID is the most likely snag; the QR is the fallback).
 5. [ ] Add the maintenance rule. Don't issue invoices yet.
 6. [ ] Members → give the treasurer and secretary their roles.

@@ -18,7 +18,9 @@ import { getCommitteeToday, percent } from "@/lib/today";
 import { decideMembership, regenerateInvite } from "./actions";
 import { SignOffForm } from "./sign-off-form";
 
-export const metadata: Metadata = { title: "Committee" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("cm.home.title") };
+}
 
 /**
  * Committee Today (board review §6.2): one queue of what needs a decision, beside this month's numbers. A queue
@@ -30,11 +32,14 @@ export default async function CommitteePage() {
   const [t, locale] = await Promise.all([getT(), getLocale()]);
   const fmt = dateFormats(locale);
 
-  const [today, { data: soc }, { data: balances }] = await Promise.all([
+  const [today, { data: soc }, { data: balances }, { data: fund }] = await Promise.all([
     getCommitteeToday(supabase, society.id),
     supabase.from("societies").select("invite_code").eq("id", society.id).single(),
     can("billing.manage")
       ? supabase.from("opening_balances").select("amount_paise, signed_off_at, imported_by").eq("society_id", society.id)
+      : Promise.resolve({ data: null }),
+    can("billing.manage")
+      ? supabase.from("opening_funds").select("signed_off_at").eq("society_id", society.id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 
@@ -57,16 +62,20 @@ export default async function CommitteePage() {
   const waiting = queues.reduce((n, q) => n + (q?.total ?? 0), 0) + (unsigned.length > 0 ? 1 : 0);
   const s = today.setup;
   const steps = [
-    { key: "flats", title: "Add your flats", body: "Upload the flat list (blocks, numbers, areas) from a spreadsheet.", href: "/committee/flats", done: s.units > 0 },
+    { key: "flats", title: t("cm.home.stepFlatsTitle"), body: t("cm.home.stepFlatsBody"), href: "/committee/flats", done: s.units > 0 },
     { key: "balances", title: t("setup.stepBalancesTitle"), body: t("setup.stepBalancesBody"), href: "/committee/flats#balances", done: s.units > 0 && unsigned.length === 0 },
     { key: "baseline", title: t("setup.stepBaselineTitle"), body: t("setup.stepBaselineBody"), href: "/committee/baseline", done: can("billing.manage") ? s.baselines > 0 : true },
-    { key: "upi", title: "Set the society's UPI ID", body: "Where residents pay. Use the society account, never a personal one.", href: "/committee/billing", done: s.upi_set },
-    { key: "rule", title: "Add the monthly maintenance charge", body: "Per sq ft or the same for every flat.", href: "/committee/billing", done: s.rules > 0 },
-    { key: "invoices", title: "Send the first invoices", body: "One tap creates this month's invoices for every flat.", href: "/committee/billing", done: s.invoices > 0 },
-    { key: "invite", title: "Invite residents", body: "Share the link or QR in your WhatsApp group.", href: "/committee#invite", done: s.residents >= 3 },
-    { key: "notice", title: "Post a welcome notice", body: "Tell residents what Aangan is for and how to pay.", href: "/notices", done: s.notices > 0 },
+    // Optional (0040): without it the report's fund tile reads "Collected minus spent" and no bank balance is shown.
+    ...(can("billing.manage")
+      ? [{ key: "fund", title: t("openingFund.stepTitle"), body: t("openingFund.stepBody"), href: "/committee/opening-fund", done: !!fund?.signed_off_at, optional: true }]
+      : []),
+    { key: "upi", title: t("cm.home.stepUpiTitle"), body: t("cm.home.stepUpiBody"), href: "/committee/billing", done: s.upi_set },
+    { key: "rule", title: t("cm.home.stepRuleTitle"), body: t("cm.home.stepRuleBody"), href: "/committee/billing", done: s.rules > 0 },
+    { key: "invoices", title: t("cm.home.stepInvoicesTitle"), body: t("cm.home.stepInvoicesBody"), href: "/committee/billing", done: s.invoices > 0 },
+    { key: "invite", title: t("cm.home.stepInviteTitle"), body: t("cm.home.stepInviteBody"), href: "/committee#invite", done: s.residents >= 3 },
+    { key: "notice", title: t("cm.home.stepNoticeTitle"), body: t("cm.home.stepNoticeBody"), href: "/notices", done: s.notices > 0 },
   ];
-  const month = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "long", year: "numeric" });
+  const month = fmt.month(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
 
   return (
     <div className="space-y-8">
@@ -202,30 +211,30 @@ export default async function CommitteePage() {
       </div>
 
       <div id="invite" className="scroll-mt-24">
-        <SectionCard title="Invite residents">
+        <SectionCard title={t("cm.home.inviteTitle")}>
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start">
-            <div className="w-36 shrink-0 rounded-lg border bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label="QR code for the invite link" role="img" />
+            <div className="w-36 shrink-0 rounded-lg border bg-white p-2 [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} aria-label={t("cm.home.inviteQrAria")} role="img" />
             <div className="min-w-0 space-y-3">
-              <p className="text-sm text-muted-foreground">Share the link in your society&apos;s WhatsApp group, or print the poster for each lobby.</p>
+              <p className="text-sm text-muted-foreground">{t("cm.home.inviteIntro")}</p>
               <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">{inviteUrl}</p>
               <div className="flex flex-wrap gap-2">
                 <CopyButton text={inviteUrl} />
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`Join ${society.name} on Aangan: ${inviteUrl}`)}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(t("cm.home.inviteShare", { society: society.name, url: inviteUrl }))}`}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium transition-colors hover:bg-accent"
                 >
-                  Share on WhatsApp
+                  {t("cm.home.shareWhatsapp")}
                 </a>
                 <Link href="/committee/poster" className="inline-flex h-10 items-center rounded-lg border bg-card px-3 text-sm font-medium transition-colors hover:bg-accent">
-                  Lobby poster
+                  {t("cm.home.posterLink")}
                 </Link>
               </div>
               {can("society.manage") && (
                 <form action={regenerateInvite}>
                   <button type="submit" className="min-h-8 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
-                    Make a new link (the old one stops working)
+                    {t("cm.home.newLink")}
                   </button>
                 </form>
               )}
@@ -235,14 +244,11 @@ export default async function CommitteePage() {
       </div>
 
       {(can("society.manage") || can("billing.manage")) && (
-        <SectionCard title="Your society's data">
+        <SectionCard title={t("cm.home.dataTitle")}>
           <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-xl text-sm text-muted-foreground">
-              Download everything your society holds in Aangan (flats, members, dues, payments, receipts, the ledger,
-              complaints, expenses and more) as spreadsheets in one file. It belongs to your society; take it any time.
-            </p>
+            <p className="max-w-xl text-sm text-muted-foreground">{t("cm.home.dataIntro")}</p>
             <a href="/committee/export" className={cn(buttonVariants({ variant: "outline" }), "shrink-0 gap-2 bg-card")}>
-              <FileText className="size-4" aria-hidden="true" /> Download everything
+              <FileText className="size-4" aria-hidden="true" /> {t("cm.home.dataDownload")}
             </a>
           </div>
         </SectionCard>

@@ -16,5 +16,8 @@
   "enabledPlugins": {
     "ecc@ecc": true,
     "ui-ux-pro-max@ui-ux-pro-max-skill": true
-  }
+  },
+  "enabledMcpjsonServers": [
+    "chrome-devtools"
+  ]
 }

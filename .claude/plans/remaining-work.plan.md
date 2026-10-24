@@ -61,8 +61,10 @@ UPI screenshots for the live AI checks; a signed committee.
 Done in code and tests, waiting on you or on staging to be *verified*: **T2** error monitoring (no SDK: Sentry's HTTP
 endpoint, off without `SENTRY_DSN`), **T3** rate limits (0032), **T4** nightly money check (0033, workflow
 `money-check.yml`), **T5** remaining notification kinds (0031), **T6** push test button and stale-device cleanup (0034),
-**T9** pilot review page (0035, `/admin/review/<society>`). **T10**: the committee expenses page is part of a wholly
-English committee area; translating the committee screens is its own piece of work (see "Later"). Still open:
+**T9** pilot review page (0035, `/admin/review/<society>`). **T10**: the committee screens are now translated
+(catalog group `cm`, `messages/parts/committee.{en,te}.ts`; Telugu is a draft until the reviewer has been through it,
+`docs/runbooks/telugu-review.md`). Left in English on purpose: the audit-log sentences from `describeAudit` (a permanent
+record), the flat-import error lines from `@aangan/core`, and the printed lobby poster and join cards (bilingual by design). Still open:
 **T1** (needs staging variables), **T7** (needs real recordings and screenshots), **T8** (built: `.github/workflows/journeys.yml`,
 nightly and by hand, skips without the `STAGING_*` secrets; first run waits on T1), plus every owner item.
 
@@ -74,7 +76,10 @@ with a second approver (0037, Committee → Payments), and society erasure (0038
 
 Each task: goal, files, pattern to copy, how to check it. Sizes: S < 1 h, M 1–3 h, L > 3 h.
 
-### T1. Run the signed-in journeys on staging and fix what fails (M) — *needs the staging variables*
+### T1. Run the signed-in journeys on staging and fix what fails (M) — *done on a local stack; staging optional*
+- **Status (22 Oct 2026):** the "AI live check" workflow's `journeys-local` mode runs all journeys on a throwaway local
+  Supabase with `MOCK_AI`, no secrets needed. Run 23: 16 passed, 1 skipped, 0 failed. It found and fixed one real bug
+  (staff job link hid the "I'll be there in" buttons) and four wrong test expectations. Staging is no longer required.
 - **Goal:** every journey in `apps/web/e2e/journeys/` passes against staging (milestones 1–7), especially the two
   never run: `staff-job-link.e2e.ts`, `notifications.e2e.ts`.
 - **How:** `node scripts/seed-demo.mjs` if the demo society is missing (with `AANGAN_ENV_FILE` pointing at staging, never
@@ -149,10 +154,10 @@ Each task: goal, files, pattern to copy, how to check it. Sizes: S < 1 h, M 1–
   Mirror `committee_today` (0023) for the shape.
 
 ### T10. Small refinements (S each)
-- Committee expenses page (`app/(app)/committee/expenses/page.tsx`) still uses the old English `expenseLabel` and
-  hard-codes "approved by"; switch to `expenseLabelT` and catalog strings (committee screens aren't in the Telugu
-  guard test yet, so this is consistency, not a test failure).
+- Committee expenses page and the other committee screens: done (see the T10 note above).
 - Pagination for long committee lists (flats with dues, invoices, activity) once a society has a year of data.
+  *22 Oct: Billing → Recent invoices now shows 50 and has "Show more invoices" (`?n=`, up to 1,000); it used to stop at 30,
+  which hid most of a 150-flat society's monthly run. Activity (100) and Payments (20 recent) still have fixed caps.*
 - Uptime check: a free external monitor on `/` and `/login` (owner creates the account; document it in
   `docs/specs/operations.md`).
 

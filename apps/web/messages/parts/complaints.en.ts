@@ -119,6 +119,8 @@ export const complaintsEn = {
       confidence: "Confidence",
       looksLike: "Looks like {category}. We filled in the details; check them before sending.",
       noIssue: "We couldn't spot a problem in this photo. Describe it below.",
+      readFailed: "We couldn't read this photo just now. Your complaint still goes through: describe it below and choose a category, or try reading it again.",
+      readRetry: "Try again",
       whatsWrong: "What's wrong?",
       whatsWrongPlaceholder: "Kitchen tap leaking since morning",
       category: "Category",

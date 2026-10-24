@@ -6,7 +6,9 @@ import { getT } from "@/lib/i18n-server";
 import { dateLabel } from "@/lib/money";
 import { BaselineForm, type Baseline } from "./baseline-form";
 
-export const metadata: Metadata = { title: "Starting point" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("cm.home.baselineTitle") };
+}
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 

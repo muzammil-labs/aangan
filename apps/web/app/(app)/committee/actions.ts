@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { parseFlatImport } from "@aangan/core";
+import { parseFlatImport, parseRupeesToPaise } from "@aangan/core";
 import { requireCommittee } from "@/lib/committee";
 import { getT } from "@/lib/i18n-server";
 
@@ -87,6 +87,111 @@ export async function recordBaseline(_prev: SetupState, formData: FormData): Pro
   return { ok: true };
 }
 
+/** Records the money in the society's bank at the start of a day (0040). It counts only after a second member signs it off. */
+export async function recordOpeningFund(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+
+  let paise: number | null = null;
+  try {
+    paise = parseRupeesToPaise(String(formData.get("amount") ?? ""));
+  } catch {
+    paise = null;
+  }
+  if (paise === null || paise < 0) return { message: t("openingFund.errAmount") };
+  const asOf = String(formData.get("as_of") ?? "").trim();
+  if (!DATE.test(asOf)) return { message: t("openingFund.errDate") };
+
+  const { error } = await supabase.rpc("record_opening_fund", { p_society: society.id, p_amount_paise: paise, p_as_of: asOf });
+  if (error) {
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("bad_amount")) return { message: t("openingFund.errAmount") };
+    if (error.message.includes("bad_date")) return { message: t("openingFund.errDate") };
+    if (error.message.includes("locked")) return { message: t("openingFund.errLocked") };
+    return { message: t("openingFund.errSave") };
+  }
+  revalidatePath("/committee");
+  revalidatePath("/committee/opening-fund");
+  return { ok: true };
+}
+
+/** A second member confirms the opening fund against the bank statement; after this it can't change (0040). */
+export async function signOffOpeningFund(): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+  const { error } = await supabase.rpc("sign_off_opening_fund", { p_society: society.id });
+  if (error) {
+    if (error.message.includes("same_person")) return { message: t("openingFund.errSamePerson") };
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("nothing_to_sign")) return { message: t("openingFund.errNothing") };
+    if (error.message.includes("locked")) return { message: t("openingFund.errLocked") };
+    return { message: t("openingFund.errSign") };
+  }
+  // The report and the Transparency page now start from it.
+  revalidatePath("/committee");
+  revalidatePath("/committee/opening-fund");
+  revalidatePath("/transparency");
+  revalidatePath("/reports", "layout");
+  return { ok: true };
+}
+
+/** Proposes a correction to the signed-off opening fund; a different member approves it before it changes anything (0042). */
+export async function proposeOpeningFundChange(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+
+  let paise: number | null = null;
+  try {
+    paise = parseRupeesToPaise(String(formData.get("amount") ?? ""));
+  } catch {
+    paise = null;
+  }
+  if (paise === null || paise < 0) return { message: t("openingFund.errAmount") };
+  const asOf = String(formData.get("as_of") ?? "").trim();
+  if (!DATE.test(asOf)) return { message: t("openingFund.errDate") };
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length < 3 || reason.length > 200) return { message: t("openingFund.errReason") };
+
+  const { error } = await supabase.rpc("propose_opening_fund_change", { p_society: society.id, p_amount_paise: paise, p_as_of: asOf, p_reason: reason });
+  if (error) {
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("bad_amount")) return { message: t("openingFund.errAmount") };
+    if (error.message.includes("bad_date")) return { message: t("openingFund.errDate") };
+    if (error.message.includes("bad_reason")) return { message: t("openingFund.errReason") };
+    if (error.message.includes("no_change")) return { message: t("openingFund.errNoChange") };
+    if (error.message.includes("not_signed") || error.message.includes("nothing_to_correct")) return { message: t("openingFund.errNotSigned") };
+    return { message: t("openingFund.errChange") };
+  }
+  revalidatePath("/committee/opening-fund");
+  return { ok: true };
+}
+
+/** Approves or rejects the proposed correction. The database refuses the member who proposed it (0042). */
+export async function decideOpeningFundChange(_prev: SetupState, formData: FormData): Promise<SetupState> {
+  const { supabase, society, can } = await requireCommittee();
+  const t = await getT();
+  if (!can("billing.manage")) return { message: t("openingFund.errNotAllowed") };
+  const decision = formData.get("decision");
+  if (decision !== "approve" && decision !== "reject") return { message: t("openingFund.errDecide") };
+
+  const { error } = await supabase.rpc("decide_opening_fund_change", { p_society: society.id, p_approve: decision === "approve" });
+  if (error) {
+    if (error.message.includes("same_person")) return { message: t("openingFund.errSamePropose") };
+    if (error.message.includes("not_allowed")) return { message: t("openingFund.errNotAllowed") };
+    if (error.message.includes("nothing_pending")) return { message: t("openingFund.errNothingPending") };
+    return { message: t("openingFund.errDecide") };
+  }
+  // An approved correction changes the fund the report and the Transparency page start from.
+  revalidatePath("/committee");
+  revalidatePath("/committee/opening-fund");
+  revalidatePath("/transparency");
+  revalidatePath("/reports", "layout");
+  return { ok: true };
+}
+
 const ROLES = ["secretary", "treasurer", "committee_member", "facility_manager", "auditor", "president"];
 
 export async function addRole(formData: FormData) {
@@ -142,20 +247,21 @@ export type ImportState = {
 
 export async function importFlats(_prev: ImportState, formData: FormData): Promise<ImportState> {
   const { supabase, society, can } = await requireCommittee();
-  if (!can("society.manage")) return { status: "error", message: "Only the president or secretary can import flats." };
+  const t = await getT();
+  if (!can("society.manage")) return { status: "error", message: t("cm.home.errImportRole") };
 
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { status: "error", message: "Choose a CSV file first." };
-  if (file.size > 2_000_000) return { status: "error", message: "That file is too big (2 MB max)." };
+  if (!(file instanceof File) || file.size === 0) return { status: "error", message: t("cm.home.errChooseCsv") };
+  if (file.size > 2_000_000) return { status: "error", message: t("cm.home.errTooBig") };
   if (!/\.csv$/i.test(file.name) && file.type !== "text/csv") {
-    return { status: "error", message: "Save the spreadsheet as CSV (Excel: File → Save As → CSV UTF-8) and upload that." };
+    return { status: "error", message: t("cm.home.errNotCsv") };
   }
 
   const parsed = parseFlatImport(await file.text());
   if (parsed.errors.length) return { status: "invalid", errors: parsed.errors.slice(0, 50), warnings: parsed.warnings };
 
   const { data, error } = await supabase.rpc("import_units", { p_society: society.id, p_rows: parsed.rows });
-  if (error) return { status: "error", message: "The import didn't save. Nothing was changed. Try again." };
+  if (error) return { status: "error", message: t("cm.home.errImportSave") };
   revalidatePath("/committee");
   revalidatePath("/committee/flats");
   return { status: "done", summary: data as Record<string, number>, warnings: parsed.warnings };

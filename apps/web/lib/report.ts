@@ -17,6 +17,9 @@ export type MonthlyReport = {
   billed_paid_paise: number;
   spent_paise: number;
   spent_by_category: { category: string; spent_paise: number }[];
+  // 'bank': started from a signed-off bank balance (0040). 'since_joining': collected minus spent since Aangan began.
+  // Absent on a database that hasn't run 0040 yet, which means the same as 'since_joining'.
+  fund_basis?: "bank" | "since_joining";
   fund_start_paise: number;
   fund_end_paise: number;
   owed_paise: number;
@@ -70,7 +73,10 @@ export function buildReportView(r: MonthlyReport, t: Translate, locale: Locale):
           : t("report.billedNone"),
       },
       { key: "spent", label: t("report.spent"), value: formatRupees(r.spent_paise), note: t("report.spentNote") },
-      { key: "fund", label: t("report.fund"), value: formatRupees(r.fund_end_paise), note: t("report.fundNote", { start: formatRupees(r.fund_start_paise) }) },
+      // Only a signed-off bank balance may be called the society's fund; without one this is collected minus spent.
+      r.fund_basis === "bank"
+        ? { key: "fund", label: t("report.fund"), value: formatRupees(r.fund_end_paise), note: t("report.fundNote", { start: formatRupees(r.fund_start_paise) }) }
+        : { key: "fund", label: t("report.fundSince"), value: formatRupees(r.fund_end_paise), note: t("report.fundSinceNote") },
       {
         key: "owed",
         label: t("report.owed"),
