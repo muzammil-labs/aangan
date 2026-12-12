@@ -2,6 +2,16 @@
 
 **Your society, run transparently.** Complaints fixed, dues collected and money accounted for, for gated communities and apartments, in English, తెలుగు, हिंदी and اردو. Launching in Hyderabad.
 
+**Live:** https://aangan-society.netlify.app · Pre-pilot (no societies onboarded yet)
+
+## Engineering highlights
+- **AI with a safe fallback:** a vision-language model reads complaint photos (category, priority, description); any model failure falls back to deterministic keyword rules, so a ticket is never lost.
+- **Money rules enforced in the database, not the UI:** anything that moves money needs a second approver (`check (decided_by <> recorded_by)`); Aangan never holds residents' money.
+- **Tenant isolation tested:** row-level security on every society table, checked by tests that run all migrations in in-process Postgres (PGlite).
+- **Four scripts, including right-to-left Urdu**, WCAG 2.2 AA colour tokens, light and dark themes.
+- **CI:** lint, typecheck, tests, build and a gitleaks secret scan on every push.
+- Built with AI coding agents (Claude Code); architecture decisions in [docs/adr](docs/adr/README.md).
+
 - **AI helpdesk:** photo → category, priority, assignee and deadline; staff close with photo proof.
 - **Dues:** UPI pay links straight to the society's account, instant receipts, defaulter list.
 - **Transparency:** residents see what was collected and spent.
